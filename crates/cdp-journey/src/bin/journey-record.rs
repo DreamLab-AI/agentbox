@@ -22,8 +22,7 @@ options:\n\
                        (Page.startScreencast; for animated canvas/WebGL)\n\
   --frame-format F     png (default, lossless) or jpeg (screenshot mode)\n\
   --allow-origin URL   also allow this exact http origin (repeatable)\n\
-  --keep-tab           skip the explicit tab close (the tab still goes with its\n\
-                       isolated context when the recorder exits)\n\
+  --keep-tab           leave the tab open afterwards, in its isolated context\n\
 \n\
 environment:\n\
   CDP_URL              DevTools HTTP endpoint when --cdp is not given\n\

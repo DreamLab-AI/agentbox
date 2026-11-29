@@ -82,7 +82,7 @@ journey-record [--root DIR] --journey FILE --output DIR [--cdp URL]
 | `--mode M` | `screenshot` (default) polls `Page.captureScreenshot`. `screencast` uses `Page.startScreencast`, which suits animated canvas and WebGL. |
 | `--frame-format F` | `png` (default, lossless) or `jpeg`, in screenshot mode. |
 | `--allow-origin URL` | Also allow this exact `http` origin. Repeatable. |
-| `--keep-tab` | Skip the explicit tab close. The tab still goes with its isolated context when the recorder exits (`disposeOnDetach`), so this does not leave it open afterwards. |
+| `--keep-tab` | Leave the tab open after the run, still in its isolated context. Closing it is then up to you. |
 
 Progress lines prefixed `journey-record:` go to stderr. The binary exits with
 status 1 and a one-line message on any error. A failed step reads

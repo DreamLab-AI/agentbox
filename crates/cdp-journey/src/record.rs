@@ -95,12 +95,11 @@ pub struct Options {
     pub cdp: String,
     /// Constant output frame rate.
     pub fps: u32,
-    /// Skip the explicit close of the recording tab.
+    /// Leave the recording tab open after the run, for inspection.
     ///
-    /// The tab lives in a browser context created with `disposeOnDetach`, so
-    /// Chrome still disposes it, tab included, once [`run`] returns and its
-    /// browser connection closes. This flag therefore keeps the tab only for
-    /// the duration of the call.
+    /// The tab stays in its own isolated browser context, which is then *not*
+    /// disposed when the recorder disconnects: closing the tab and its context
+    /// is left to the caller.
     pub keep_tab: bool,
     /// Capture mode.
     pub mode: Mode,
@@ -1121,8 +1120,8 @@ fn emulate(cdp: &Mux, journey: &Journey) -> Result<(), String> {
 ///
 /// Refuses non-local URLs, unsafe paths and colliding
 /// [`Options::extra_receipt_fields`] before touching the browser. The recording
-/// tab is closed on every path (explicitly unless `keep_tab`; its context is
-/// disposed regardless), and no other tab is touched.
+/// tab and its context are closed on every path unless `keep_tab`, and no other
+/// tab is touched.
 /// `capture.mp4` is encoded beside its final name and moved in only when whole,
 /// so a failed run leaves an earlier recording in place.
 ///
@@ -1161,7 +1160,9 @@ pub fn run(opts: &Options) -> Result<Report, String> {
     // browser, and the context goes when this connection does, even on a kill.
     let context = browser.call(
         "Target.createBrowserContext",
-        json!({"disposeOnDetach": true}),
+        // A kept tab must outlive this connection; otherwise the context, and the tab with
+        // it, goes when the connection does (also on a kill).
+        json!({"disposeOnDetach": !opts.keep_tab}),
     )?["browserContextId"]
         .as_str()
         .ok_or("createBrowserContext returned no browserContextId")?

@@ -27,7 +27,7 @@
 //!   when the recorder's connection goes, even if the process is killed. No other
 //!   tab is navigated, resized or closed; the recording tab is closed on every
 //!   exit path, and in any case goes with its context when the connection
-//!   closes ([`record::Options::keep_tab`] skips only the explicit close).
+//!   closes (unless [`record::Options::keep_tab`] asks for it to be left open).
 //! * **Origin rules.** The journey URL, every absolute `goto` and every resolved
 //!   relative `goto` must be plain `http://` on a loopback, private-range,
 //!   link-local, `localhost`/`.localhost`/`.internal`/`.local` or single-label
