@@ -2,11 +2,11 @@
   "repo": "JavaScriptSolidServer/podkey",
   "workflow": ".github/workflows/ci.yml",
   "artifact": "podkey-extension",
-  "commit": "bd39ce83d931e92faa70041d17f66849647d832a",
-  "run_id": "38386898958",
-  "artifact_id": "11807381112",
-  "sha256": "d78107a0b73259e51a47f303209dcd9215661f8d911d2cdc7a328ea5311e64e5",
+  "commit": "51102e7329b8168c0a6d784e60f657a38fa33b76",
+  "run_id": "46267784223",
+  "artifact_id": "15312024234",
+  "sha256": "6711daa59cd1fd140ce0e95f728faf7688550507de3c8615f119f2aae816243f",
   "extension_name": "Podkey",
-  "version": "0.0.11",
-  "artifact_expires": "2027-01-11T10:57:32Z"
+  "version": "0.0.15",
+  "artifact_expires": "2027-02-27T13:30:14Z"
 }
