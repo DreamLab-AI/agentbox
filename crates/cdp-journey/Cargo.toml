@@ -1,0 +1,32 @@
+[package]
+name = "cdp-journey"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.88"
+license = "Apache-2.0"
+authors = ["DreamLab AI"]
+repository = "https://github.com/DreamLab-AI/agentbox"
+documentation = "https://docs.rs/cdp-journey"
+readme = "README.md"
+description = "Record a scripted browser walkthrough (journey/1) from Chrome over the DevTools Protocol into an MP4 plus timed event marks, confined to local origins"
+keywords = ["chrome", "devtools", "cdp", "screen-recording", "walkthrough"]
+categories = ["development-tools::testing", "multimedia::video", "command-line-utilities"]
+include = ["src/**", "tests/**", "Cargo.toml", "Cargo.lock", "README.md", "LICENSE"]
+
+[lib]
+name = "cdp_journey"
+
+[[bin]]
+name = "journey-record"
+path = "src/bin/journey-record.rs"
+
+[dependencies]
+serde_json = "1"
+sha2 = "0.10"
+data-encoding = "2"
+# Plain ws:// only (DevTools is not served over TLS): the handshake feature, no TLS stack.
+tungstenite = { version = "0.26", default-features = false, features = ["handshake"] }
+url = { version = "2", default-features = false }
+
+# Standalone: no enclosing workspace claims this crate.
+[workspace]
