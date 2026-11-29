@@ -63,6 +63,12 @@ Headline third-party / vendored components
       YuNet (MIT) and SFace (Apache-2.0), fetched at runtime into the ComfyUI
       models volume by the face-identity provisioning profile; not redistributed.
 
+  • ACE-Step 1.5 music weights                  MIT / Apache-2.0 (downloaded)
+      ACE-Step 1.5 XL turbo DiT, 4B LM and VAE (MIT, ACE-Step) and the Qwen3
+      0.6B text encoder (Apache-2.0), repackaged by Comfy-Org; fetched at runtime
+      into the ComfyUI models volume by the music provisioning profile; not
+      redistributed.
+
   • Agent Memory Ontology (memory-ontology)     CC BY 4.0
       Eljeffeg, https://github.com/eljeffeg/memory-ontology (namespace
       http://nova.dev/memory#). ontology/decision-layer.ttl and .ofn reference

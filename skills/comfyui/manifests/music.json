@@ -1,0 +1,32 @@
+{
+  "_comment": "comfy_client.py probe --manifest for workflows/ace-step-1.5-narration-bed.api.json. All nodes are core ComfyUI at the pinned revision (no node pack). BLOCKED is the correct result until the `music` profile is provisioned.",
+  "required_nodes": [
+    "ConditioningZeroOut",
+    "DualCLIPLoader",
+    "EmptyAceStep1.5LatentAudio",
+    "KSampler",
+    "ModelSamplingAuraFlow",
+    "PrimitiveFloat",
+    "PrimitiveInt",
+    "PrimitiveStringMultiline",
+    "SaveAudio",
+    "TextEncodeAceStepAudio1.5",
+    "UNETLoader",
+    "VAEDecodeAudio",
+    "VAELoader"
+  ],
+  "required_models": {
+    "UNETLoader.unet_name": [
+      "acestep_v1.5_xl_turbo_bf16.safetensors"
+    ],
+    "DualCLIPLoader.clip_name1": [
+      "qwen_0.6b_ace15.safetensors"
+    ],
+    "DualCLIPLoader.clip_name2": [
+      "qwen_4b_ace15.safetensors"
+    ],
+    "VAELoader.vae_name": [
+      "ace_1.5_vae.safetensors"
+    ]
+  }
+}

@@ -434,7 +434,7 @@ class Client:
         for node_id, output in history.get("outputs", {}).items():
             # ``files`` comes from nodes that expose arbitrary files with a sha256
             # (agentbox_video's AgentboxSplatDatasetExport); the hash is enforced.
-            for kind in ("images", "gifs", "videos", "files"):
+            for kind in ("images", "gifs", "videos", "audio", "files"):
                 for item in output.get(kind, []):
                     identity = json.dumps({"filename": item.get("filename", ""), "subfolder": item.get("subfolder", ""),
                                            "type": item.get("type", "output")}, sort_keys=True)

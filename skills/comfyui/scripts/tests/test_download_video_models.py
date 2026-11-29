@@ -174,5 +174,81 @@ class SplatProfileTests(unittest.TestCase):
         self.assertEqual(wanted - provisioned, set())
 
 
+class MusicProfileTests(unittest.TestCase):
+    """The `music` profile, manifests/music.json and the narration-bed graph agree exactly."""
+
+    SKILL = Path(__file__).parents[2]
+    FOLDERS = {"UNETLoader.unet_name": "diffusion_models", "DualCLIPLoader.clip_name1": "text_encoders",
+               "DualCLIPLoader.clip_name2": "text_encoders", "VAELoader.vae_name": "vae"}
+
+    def setUp(self):
+        self.manifest = json.loads((self.SKILL / "manifests" / "music.json").read_text())
+        self.graph = json.loads((self.SKILL / "workflows" / "ace-step-1.5-narration-bed.api.json").read_text())
+
+    def test_every_record_is_complete_and_pinned(self):
+        self.assertEqual(len(dvm.PROFILES["music"]), 4)
+        for m in dvm.PROFILES["music"]:
+            self.assertEqual(m["repo"], "Comfy-Org/ACE-Step-1.5")
+            self.assertRegex(m["revision"], r"^[0-9a-f]{40}$", m["file"])
+            self.assertRegex(m["sha256"], r"^[0-9a-f]{64}$", m["file"])
+            self.assertIsInstance(m["size"], int)
+            self.assertGreater(m["size"], 100_000_000, m["file"])
+            self.assertTrue(m["file"].endswith(".safetensors"))
+            self.assertNotIn("url", m)
+            self.assertTrue(dvm.model_url(m)[0].startswith(f"https://huggingface.co/{m['repo']}/resolve/{m['revision']}/"))
+            self.assertEqual(m["file"].split("/")[1], m["directory"])  # split_files/<folder>/<name>
+        self.assertEqual(sum(m["size"] for m in dvm.PROFILES["music"]), 19_882_894_104)
+
+    def test_manifest_and_profile_agree_both_ways_with_correct_folders(self):
+        named = {f: self.FOLDERS[key] for key, files in self.manifest["required_models"].items() for f in files}
+        provisioned = {Path(m["file"]).name: m["directory"] for m in dvm.PROFILES["music"]}
+        self.assertEqual(named, provisioned)
+
+    def test_graph_loads_exactly_the_manifest_models_and_uses_only_listed_nodes(self):
+        classes = {node["class_type"] for node in self.graph.values()}
+        self.assertEqual(classes, set(self.manifest["required_nodes"]))
+        loaded = {}
+        for node in self.graph.values():
+            for field, value in node["inputs"].items():
+                key = f'{node["class_type"]}.{field}'
+                if key in self.FOLDERS:
+                    loaded.setdefault(key, []).append(value)
+        self.assertEqual(loaded, self.manifest["required_models"])
+        blocked = _comfy_client().capability_snapshot(self.manifest, {})
+        self.assertEqual(blocked["status"], "BLOCKED")
+
+    def test_graph_is_instrumental_and_duration_and_seed_are_single_sourced(self):
+        by_title = {node["_meta"]["title"]: (key, node) for key, node in self.graph.items()}
+        duration, seed, prompt = (by_title[f"PARAM {n}"][0] for n in ("duration_s", "seed", "prompt"))
+        encode = next(n for n in self.graph.values() if n["class_type"] == "TextEncodeAceStepAudio1.5")["inputs"]
+        latent = next(n for n in self.graph.values() if n["class_type"] == "EmptyAceStep1.5LatentAudio")["inputs"]
+        sampler = next(n for n in self.graph.values() if n["class_type"] == "KSampler")["inputs"]
+        self.assertEqual(encode["lyrics"], "[Instrumental]")
+        self.assertEqual(encode["duration"], [duration, 0])
+        self.assertEqual(latent["seconds"], [duration, 0])  # the LM plan and the latent length cannot drift
+        self.assertEqual(encode["seed"], [seed, 0])
+        self.assertEqual(sampler["seed"], [seed, 0])
+        self.assertEqual(encode["tags"], [prompt, 0])
+        text = self.graph[prompt]["inputs"]["value"]
+        for phrase in ("instrumental only", "no vocals", "no drums", "soft even dynamics", "no big crescendo",
+                       "background under narration"):
+            self.assertIn(phrase, text)
+        self.assertEqual((sampler["steps"], sampler["cfg"]), (8, 1.0))  # turbo settings from the Comfy template
+        self.assertEqual(next(n for n in self.graph.values() if n["class_type"] == "SaveAudio")["class_type"], "SaveAudio")
+
+    def test_no_collision_and_not_in_the_default_campaign(self):
+        self.assertNotIn("music", dvm.CAMPAIGN.get("profiles", {}))
+        self.assertNotIn("music", dvm.CAMPAIGN.get("default_profiles", []))
+        for other in (n for n in dvm.PROFILES if n != "music" and not n.startswith("_")):
+            dvm.selected_models(["music", other])  # raises on a destination/hash conflict
+
+
+def _comfy_client():
+    spec = importlib.util.spec_from_file_location("comfy_client", Path(__file__).parents[1] / "comfy_client.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
 if __name__ == "__main__":
     unittest.main()

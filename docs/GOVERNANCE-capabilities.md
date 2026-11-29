@@ -1,10 +1,11 @@
 ---
 title: Agentbox Capability Governance
 doc_id: AB-GOVERNANCE
-version: 0.6.20
+version: 0.6.21
 status: draft-for-ratification
 verified_commit: 
 changelog:
+  - "0.6.21 (2026-11-29): ADR-2225 (proposed, partial, staged) under ADR-2150: `codebase-video` is the one entry skill for explainer and walkthrough video and advertises only the runtime's seven explainer binaries; its Python scripts are deleted. `video-production` keeps continuity films and shares the runtime; each names the other in its when-not. ADR-2224 adds the `music` profile to the ComfyUI skill. No registered-skill, section or routing-scope change beyond the regenerated routing table."
   - "0.6.20 (2026-11-14): ADR-2202 (accepted, complete, staged for rebuild): `paper-orchestra`, one arXiv-only skill ported from PaperOrchestra, beside `latex-documents`, `report-builder` and `book-publishing`, which keep their territory and gain one pointer each. Helpers are one Rust binary in skill-tools. 124 skills."
   - "0.6.19 (2026-11-11): ADR-2197 (accepted, complete, staged for rebuild) amends ADR-2024 for non-live repos only. An operator-delegated agent sweep (yolo mode, `/dream sweep`) may merge dream PRs the agent judged correct and green, oldest first, each with a comment stating that no human review is recorded. It may also fix candidate rot, close wrong PRs, answer code-design inbox questions with an agent prefix, dismiss stale alerts, withdraw resolved cases and push the ledger fast-forward outside the night. It never writes review.json, answers owner-fact questions, signs a 31403, touches protected or HANDOFF paths, force-pushes, or touches a repo on the gitignored exclusion list, and with no list it does not run. The engine still merges nothing and ACCEPT still triggers nothing. Invariants: the human-merge-gate invariant gains the sweep exception."
   - "0.6.18 (2026-11-11): ADR-2196: no skill ships half-installed. semgrep, gitleaks, trivy and jj baked; 13 uninstallable or superseded skills deleted with their build wiring; the router honours a skill's manifest gate. 123 skills (lichtfeld-studio removed in a second pass)."

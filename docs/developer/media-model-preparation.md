@@ -162,3 +162,20 @@ the pinned hash.
 The Krea 2 front end is under the Krea 2 Community License (commercial use only below
 USD 1M trailing annual revenue). Running the stages, judging camera paths and handing the
 dataset to LichtFeld are in `skills/comfyui/references/splatkit.md`.
+
+## Optional music beds (ACE-Step 1.5 XL turbo)
+
+Core ComfyUI at the pinned revision runs ACE-Step 1.5 natively, so no node pack or rebuild is
+needed for the nodes. The `music` profile adds four MIT/Apache-2.0 files (19,882,894,104 bytes)
+from `Comfy-Org/ACE-Step-1.5` at `371bb168`. It is an explicit optional profile, excluded from
+the default campaign. Until the sidecar is rebuilt, the baked downloader predates the profile,
+so copy the current script in first:
+
+```bash
+docker cp skills/comfyui/scripts/download_video_models.py comfyui:/tmp/download_video_models.py
+docker exec comfyui python /tmp/download_video_models.py --profile music --models-dir /opt/ComfyUI/models --plan
+docker exec comfyui python /tmp/download_video_models.py --profile music --models-dir /opt/ComfyUI/models
+docker exec comfyui python /tmp/download_video_models.py --profile music --models-dir /opt/ComfyUI/models --verify-only
+```
+
+Without the campaign manifest the 20 GiB default reserve applies (about 41.4 GB free needed). After a rebuild, use `run --rm model-provision --profile music --models-dir /opt/ComfyUI/models`: `--campaign` never reaches built-in profiles. The graph, probe manifest and licence evidence are in `skills/comfyui/references/music-models.md` (ADR-2224).

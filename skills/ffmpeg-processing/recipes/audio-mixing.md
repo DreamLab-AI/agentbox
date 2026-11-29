@@ -26,6 +26,17 @@ ffmpeg -y -i video.mp4 -i music.mp3 -filter_complex \
 
 `amix` halves perceived loudness with each input by default (sums then normalises). For predictable levels, set per-input volume explicitly.
 
+## Music bed under narration: constant level, one fixed gain
+
+For speech over music, keep the bed at a constant low level (about -38 LUFS) and do not duck it: ducking pumps. Sum with `amix=normalize=0`, measure the sum, and apply one fixed gain to reach the target, then a limiter:
+
+```bash
+ffmpeg -nostats -i mix-raw.wav -af ebur128 -f null - 2>&1 | grep -A8 'Summary:'   # read I: -NN.N LUFS
+ffmpeg -y -i mix-raw.wav -af "volume=<-16 minus measured I>dB,alimiter=limit=0.84:level=false" mix.wav
+```
+
+Single-pass `loudnorm` and `dynaudnorm` are dynamic: on a finished mix they ride the music up between lines, and applied per clip they make the bed jump at every cut (measured at about 5 dB). The explainer pipeline's `programme-mix` tool does this whole procedure; see the `codebase-video` skill.
+
 ## Crossfade two audio tracks
 
 ```bash

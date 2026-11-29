@@ -29,7 +29,7 @@ Seed evidence: [diagram router](../../mermaid-diagrams/SKILL.md),
 [diagram import](../../diagram-design/references/import-mermaid.md),
 [explainer hub](../../explainer/SKILL.md),
 [video production](../../codebase-video/references/production.md),
-[compositor implementation](../../codebase-video/scripts/video_project.py),
+[compositor implementation](../../video-production/runtime/src/explainer/compose.rs),
 [Blender handoff](../../blender/references/explainer-video.md), and
 [video-production](../../video-production/SKILL.md).
 

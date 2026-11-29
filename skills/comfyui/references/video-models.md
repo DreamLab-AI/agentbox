@@ -35,6 +35,8 @@ All four files below come from `Comfy-Org/MiniMax-H3` revision
 
 See [GPU compatibility and reference conditioning](h3-compatibility.md) for
 CUDA 13 kernel requirements, Ampere/Ada FP4 fallback, and I2V/R2V weights.
+See [prompt structure and control video](h3-prompting-and-control.md) for the
+six-section prompt and the Fun ControlNet route (community guidance, unqualified).
 
 ## API graphs
 

@@ -150,7 +150,9 @@ Workarounds:
 
 - Pre-boost with `volume`: `[0:a]volume=2[a0];[a0][1:a]amix=inputs=2`
 - Use `weights`: `amix=inputs=2:weights='1 0.3'` -- explicit per-input gains, no normalisation
-- Use `dynaudnorm` after amix to bring level back up
+- Use `amix=normalize=0`, then one fixed `volume=` gain from a measured `ebur128` pass
+
+Do not put `dynaudnorm` or single-pass `loudnorm` after the mix to bring the level back up when music sits under speech: a dynamic normaliser raises the music in every pause.
 
 ## `atempo` range is 0.5-2.0 per stage
 

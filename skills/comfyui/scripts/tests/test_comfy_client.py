@@ -185,6 +185,13 @@ class HarnessTest(unittest.TestCase):
             self.client.download_outputs(bad, Path(self.tmp.name) / "bad")
         self.assertEqual([p.name for p in (Path(self.tmp.name) / "bad").iterdir()], [])
 
+    def test_download_audio_kind_from_save_audio(self):
+        # Core SaveAudio/SaveAudioMP3/SaveAudioOpus report {"audio": [...]} (comfy_api/latest/_ui.py).
+        history = {"outputs": {"50": {"audio": [{"filename": "narration-bed_00001_.flac", "subfolder": "audio", "type": "output"}]}}}
+        saved = self.client.download_outputs(history, Path(self.tmp.name) / "audio")
+        self.assertEqual([(x["kind"], x["node_id"]) for x in saved], [("audio", "50")])
+        self.assertTrue(saved[0]["path"].endswith("narration-bed_00001_.flac"))
+
     def test_download_rejects_path_traversal(self):
         history = {"outputs": {"1": {"videos": [{"filename": "../escape.mp4"}]}}}
         with self.assertRaisesRegex(comfy.ComfyError, "Unsafe"):

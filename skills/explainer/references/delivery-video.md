@@ -88,8 +88,11 @@ a diagram that every other check had passed.
 
 ## Compose with the compositor, not with invention
 
-`codebase-video` ships a deterministic compositor with a validate step and a compose step,
-and a plan format that carries scenes, their assets and their measured narration. Use it.
+`codebase-video` ships a deterministic compositor (`explainer-compose`, in the shared video
+runtime) with a validate step and a compose step, and a plan format that carries scenes,
+recorded journeys, their assets and their measured narration. Use it. The same runtime
+records a walkthrough of the running product, measures the speech, builds one programme mix
+and times the captions; `codebase-video`'s production reference has the commands.
 
 A measured run ignored it and assembled the video with hand-written FFmpeg filter graphs
 instead. The result was 1920 by 1080, correctly timed to the narration, with captions that
@@ -119,6 +122,13 @@ grounds a machine can settle, and each of them sank a measured run:
 Run it before composing, not after rendering: the cheapest moment to reject a frame is
 before narration is timed to it. An engagement whose product legitimately uses one of the
 failure words passes it with `--allow-text`.
+
+**Gate the render as well.** The asset gate sees source pictures only. Text the compositor
+drew, stray text in a generated clip and anything visible only in motion appear first in the
+finished file, so run `render-gate` on the delivery: it samples every scene, tiles a contact
+sheet for the session that will look at it, reads the text off the frames, and scans frames,
+captions and transcript against the engagement's deny-list of names that must not appear.
+That list lives in the engagement record, never in a tracked file or in the pack.
 
 The gate settles only what a machine can see. Whether the capture shows what its name
 claims, whether the diagram is true, and whether the whole thing teaches anyone still need
@@ -174,8 +184,11 @@ arrives beside every earlier attempt, because iterating correctly means writing 
 delivery folder rather than overwriting a reviewed one. Both of those have to be resolved
 before the work leaves the workspace.
 
-**Encode for the destination.** Hand the accepted master to `ffmpeg-processing` with the
-constraint that actually applies: a repository has a per-file ceiling and a whole-clone
+**Encode for the destination.** Choose the compositor's encode profile for the constraint
+that actually applies (`repo-pack` at 2 MB a minute, `repo-motion` at 4, `web` at 9 for a
+site-hosted walkthrough with continuous camera motion, or a custom figure); it states the
+budget, searches for the quality that meets it and writes the measured size to the receipt.
+Use `ffmpeg-processing` only for a target the profiles do not cover. The constraint itself: a repository has a per-file ceiling and a whole-clone
 cost, a page has a first-paint budget, an email has neither. State the budget before
 encoding, then measure the result and write the measurement down. A CRF value is a setting,
 not an outcome; only the file on disk tells you the size, and only watching it tells you
@@ -206,7 +219,7 @@ path nobody has run in this engagement yet. Run it once, on a one-scene plan, be
 synthesise a line of speech, retime the scene from the measured audio, compose the clip. It takes
 two minutes and it answers the questions the items cannot.
 
-Doing that here found the one that would have cost the most. `video_project.py` refuses any scene
+Doing that here found the one that would have cost the most. The compositor refuses any scene
 without `evidence` — a non-empty list of repository-relative paths that exist — and says only
 "source evidence is required". A clip item that has written its narration, called the speech
 service and assembled its scenes discovers this at the last step, and a plan is not obviously

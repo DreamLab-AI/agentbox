@@ -236,6 +236,33 @@ SPLAT_MATRIX3D_LORA = dict(
 PROFILES["splat-pano"] = SPLAT_PANO_MODELS
 PROFILES["splat-matrix3d"] = [SPLAT_MATRIX3D_LORA]
 PROFILES["splat-dataset"] = SPLAT_DATASET_MODELS + [SPLAT_MATRIX3D_LORA]
+# Instrumental music beds (ADR-2224): ACE-Step 1.5 XL turbo, run by core ComfyUI nodes (no node
+# pack). Revision, size and sha256 come from the Hugging Face paths-info API at the pinned commit
+# and were cross-checked against the resolve endpoint's X-Linked-Size / X-Linked-ETag (2026-11-29).
+# Licences: MIT for the DiT, the 4B LM planner and the VAE (ACE-Step/acestep-v15-xl-turbo,
+# acestep-5Hz-lm-4B, Ace-Step1.5; the cards state generated music may be used commercially);
+# Apache-2.0 for the 0.6B text encoder (Qwen/Qwen3-Embedding-0.6B). See references/music-models.md
+# and manifests/music.json; workflows/ace-step-1.5-narration-bed.api.json loads exactly these files.
+ACE15_REV = "371bb1680f8c88d8c1083f6ffb6330d3d55bff76"
+MUSIC_MODELS = [
+    dict(repo="Comfy-Org/ACE-Step-1.5", revision=ACE15_REV,
+         file="split_files/diffusion_models/acestep_v1.5_xl_turbo_bf16.safetensors",
+         directory="diffusion_models", size=9974719892,
+         sha256="86a1afb0a1f711f0e3304ff65d874df3ae6783db683dcf982513fb9b6d14ae71"),
+    dict(repo="Comfy-Org/ACE-Step-1.5", revision=ACE15_REV,
+         file="split_files/text_encoders/qwen_0.6b_ace15.safetensors",
+         directory="text_encoders", size=1191588248,
+         sha256="fd4590c82153b8ddb67e15a2e7aaa8afa8b83a858c8a9b82a4831063156aa7a7"),
+    dict(repo="Comfy-Org/ACE-Step-1.5", revision=ACE15_REV,
+         file="split_files/text_encoders/qwen_4b_ace15.safetensors",
+         directory="text_encoders", size=8379154232,
+         sha256="ffe5ffb855086c2ab55e467e9859fb01894781020a0376484dd19de166b79873"),
+    dict(repo="Comfy-Org/ACE-Step-1.5", revision=ACE15_REV,
+         file="split_files/vae/ace_1.5_vae.safetensors",
+         directory="vae", size=337431732,
+         sha256="6de92e3a862acd287e08b024ac90f0783a8635451b728721a33ff03565bcb2bb"),
+]
+PROFILES["music"] = MUSIC_MODELS
 CAMPAIGN_PATH = Path(os.environ.get("COMFY_MODEL_MANIFEST", str(Path(__file__).resolve().parents[1] / "models" / "stopmotion-candidates.json")))
 CAMPAIGN = json.loads(CAMPAIGN_PATH.read_text()) if CAMPAIGN_PATH.is_file() else {}
 for profile_name, record in CAMPAIGN.get("profiles", {}).items():

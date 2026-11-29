@@ -1,6 +1,6 @@
 ---
 name: comfyui
-description: "Generate AI images and video with ComfyUI's node-based workflows (FLUX, Stable Diffusion, video models) on a local GPU or distributed Salad Cloud compute. Use when a task needs text-to-image, image-to-image, or text/image-to-video generation, an image or 360 panorama turned into a Gaussian-splat training dataset, ComfyUI workflow authoring, or scaling generation across GPUs."
+description: "Generate AI images and video with ComfyUI's node-based workflows (FLUX, Stable Diffusion, video models) on a local GPU or distributed Salad Cloud compute. Use when a task needs text-to-image, image-to-image, or text/image-to-video generation, an instrumental music bed (text-to-music), an image or 360 panorama turned into a Gaussian-splat training dataset, ComfyUI workflow authoring, or scaling generation across GPUs."
 depends_on_mcps:
   - comfyui
 ---
@@ -138,6 +138,9 @@ Detail lives in `references/` — pull the file that matches the task:
 - [`references/spede.md`](references/spede.md) — ComfyUI-SpEdE node pack (Gaussian-splat
   object remove/extract/replace): build gate, `spede`/`spede-replace` profiles, probe manifest,
   untested points.
+- [`references/music-models.md`](references/music-models.md) — instrumental music beds
+  (ACE-Step 1.5 XL turbo, core nodes): `music` profile, narration-bed graph, probe manifest,
+  licence evidence, duration measurement, hand-off to `programme-mix` (ADR-2224).
 
 Bundled runnable assets in this directory:
 - `comfyui-generate` — FLUX 2 one-shot generator (quick path above), on PATH

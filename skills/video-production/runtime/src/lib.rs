@@ -4,6 +4,7 @@
 //! * [`clock`] — exact rational frame-clock arithmetic and duration policy.
 //! * [`paths`] — production-root resolution and root-relative receipt paths.
 //! * [`comfy`] — hash-verified upload to a ComfyUI-compatible service.
+//! * [`explainer`] — explainer-video compositor (`explainer-compose`) and `render-gate`.
 //! * [`media`] — decoded frames, PCM and frame/packet hashes via ffmpeg raw pipes.
 //! * [`guide`] — decoded-clock and held-padding checks for guide video.
 //! * [`prompt_lint`] — static checks over film and performance plans before GPU spend.
@@ -14,6 +15,7 @@
 pub mod acceptance;
 pub mod clock;
 pub mod comfy;
+pub mod explainer;
 pub mod guide;
 pub mod media;
 pub mod paths;
