@@ -891,6 +891,8 @@
 
         # SuperSplat editor + splat-transform CLI — gated by supersplat (ADR-2177).
         supersplatLib = import ./lib/supersplat.nix { inherit lib pkgs; };
+        # glTF web optimisation: gltf-transform CLI + KTX-Software — gated by gltf_optimise.
+        gltfTransformLib = import ./lib/gltf-transform.nix { inherit lib pkgs; };
         # CAD (ADR-2195): text-to-cad's `cad`, pinned to config/cad/wheels.lock.json and run
         # offline from a baked wheelhouse. Lazy: nothing here is evaluated unless
         # [skills.spatial_and_3d].cad is true. See lib/cad.nix.
@@ -1663,6 +1665,10 @@
           ++ map wrapGpuAll gauss3dPackages
           # The editor itself is served by [program:supersplat]; only the CLI goes on PATH.
           ++ lib.optionals (spatialCfg.supersplat or false) [ supersplatLib.splatTransform ]
+          # glTF web optimisation: gltf-transform (meshopt/Draco/WebP/resize; its KTX2
+          # commands find ktx through the wrapper's PATH) and ktx/toktx directly.
+          ++ lib.optionals (spatialCfg.gltf_optimise or false)
+            [ gltfTransformLib.gltfTransform gltfTransformLib.ktxTools ]
           # CAD engine launcher (the wheelhouse rides in its closure) and the Xvfb its
           # snapshots draw on. cad_print adds the slicer the cad-print skill drives.
           ++ lib.optionals cadEnabled [ cadLib.launcher cadLib.xvfb ]
@@ -4596,6 +4602,7 @@ ${ragflowNetworkDecl}
           "ENABLE_QGIS=${boolEnv (spatialCfg.qgis or false)}"
           "ENABLE_BLENDER=${boolEnv (spatialCfg.blender or false)}"
           "ENABLE_CAD=${boolEnv cadEnabled}"
+          "ENABLE_GLTF_OPTIMISE=${boolEnv (spatialCfg.gltf_optimise or false)}"
           "ENABLE_BLENDER_LOCAL=${boolEnv ((spatialCfg.blender or false) && (spatialCfg.blender_local or true))}"
           "ENABLE_PYTORCH=${boolEnv (dataScienceCfg.pytorch or false)}"
           "ENABLE_JUPYTER=${boolEnv (dataScienceCfg.jupyter or false)}"
@@ -4899,6 +4906,7 @@ ${ragflowNetworkDecl}
           artex-defense = artexDefensePkg; # offline replay/receipt smoke gate (ADR-2208)
           supersplat = supersplatLib.editor; # ADR-2177; also resolves the pinned hashes
           splat-transform = supersplatLib.splatTransform;
+          gltf-transform = gltfTransformLib.gltfTransform; # resolves npmDepsHash before an image rebuild
           runtime = mkImage { tag = "runtime-${system}"; };
           full = mkImage {
             tag = "full-${system}";

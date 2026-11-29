@@ -100,5 +100,17 @@
     "entrypoint_path": "@NIX_STORE_BIN@/visioncraft",
     "required_for_readiness": false,
     "probe_command": "visioncraft --version && agentbox-manifest visioncraft-source-check --root /opt/agentbox"
+  },
+  {
+    "capability_id": "gltf-transform-cli",
+    "entrypoint_path": "@NIX_STORE_BIN@/gltf-transform",
+    "required_for_readiness": false,
+    "probe_command": "gltf-transform --version"
+  },
+  {
+    "capability_id": "ktx-cli",
+    "entrypoint_path": "@NIX_STORE_BIN@/ktx",
+    "required_for_readiness": false,
+    "probe_command": "ktx --version && toktx --version"
   }
 ]
