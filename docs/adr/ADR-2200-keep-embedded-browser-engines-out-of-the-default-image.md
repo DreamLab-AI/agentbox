@@ -7,7 +7,7 @@ implementation_status: complete
 activation_status: live
 supersedes: []
 superseded_by: []
-verified_commit: edf9118a73ca6699b4c9888eb2f5efe29729f6dc
+verified_commit: 7b610b630f256ae673c3d950d04690781fdcdd2a
 verified_paths: [agentbox.toml, flake.nix, management-api/lib/system-manifest.js, schema/agentbox.toml.schema.json, services/agentbox-manifest/src/tui_read.rs, services/agentbox-manifest/src/tui_fields.rs, skills/browser/references/latex-diagram-workflows.md]
 owner: jjohare
 review_trigger: Re-enable local QGIS or CAD printing; change PDF comparison workflow or nixpkgs pin
@@ -19,6 +19,21 @@ acceptance_boundary: Source gates, schema/setup round-trip tests and browser ras
 ---
 
 # ADR-2200 — Keep embedded browser engines out of the default image
+
+## Scoped source and deployment checks — 2026-11-29
+
+Reviewed the governed-path delta through `7b610b630f256ae673c3d950d04690781fdcdd2a`: `agentbox.toml`, `flake.nix`, `management-api/lib/system-manifest.js`, `schema/agentbox.toml.schema.json`.
+Shared composition changes are limited to gated glTF tooling, Home Assistant
+manifest/schema/catalogue and custody registration, and four npm CLI pin/lock/hash
+tuples. The Home Assistant lifecycle is separate from Agentbox; its rebuild now
+keeps the live service and cached layers until a successful build. Existing
+Agentbox supervisor, role, adapter, mount, ingress and retrieval policies are
+unchanged. Setup/schema, custody, 45 agent-registry checks, 25 supervisor
+contracts, OAuth/persistence/ingress tests and Ruflo no-mods/memory guards pass.
+The changed shared-file sections do not alter this record's governed behaviour.
+Existing decision/status axes and unrelated acceptance limits are retained;
+this scoped review does not claim a fresh whole-system rehearsal or a completed
+real-codebase video/music acceptance run.
 
 Scoped re-verification at `37db0ec52`: browser PDF examples now pass the explicit
 page ID required by the live connector. The sidecar-first routing and package

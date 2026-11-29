@@ -7,7 +7,7 @@ implementation_status: complete
 activation_status: live
 supersedes: []
 superseded_by: []
-verified_commit: 9263a39761c0c69e651e77ec1c91be33f015a1b5
+verified_commit: 7b610b630f256ae673c3d950d04690781fdcdd2a
 verified_paths: [skills/lint-skills.mjs, skills/gen-routing-table.mjs, skills/SKILL-DIRECTORY.md, skills/system-one/scripts/route-eval.mjs]
 owner: jjohare
 review_trigger: the next time a skill is demoted, merged, or added to a cluster that already shows measured overlap
@@ -15,6 +15,21 @@ repo: agentbox
 ---
 
 # ADR-2089 — Make skill availability a contract field and gate progressive discovery on measurement
+
+## Scoped source and deployment checks — 2026-11-29
+
+Reviewed the governed-path delta through `7b610b630f256ae673c3d950d04690781fdcdd2a`: `skills/SKILL-DIRECTORY.md`.
+Shared composition changes are limited to gated glTF tooling, Home Assistant
+manifest/schema/catalogue and custody registration, and four npm CLI pin/lock/hash
+tuples. The Home Assistant lifecycle is separate from Agentbox; its rebuild now
+keeps the live service and cached layers until a successful build. Existing
+Agentbox supervisor, role, adapter, mount, ingress and retrieval policies are
+unchanged. Setup/schema, custody, 45 agent-registry checks, 25 supervisor
+contracts, OAuth/persistence/ingress tests and Ruflo no-mods/memory guards pass.
+The sole skill-directory change expands the existing codebase-video description for journeys and gated delivery. Status/frontmatter and routing implementation are unchanged; skill lint passes. No routing-accuracy measurement is claimed.
+Existing decision/status axes and unrelated acceptance limits are retained;
+this scoped review does not claim a fresh whole-system rehearsal or a completed
+real-codebase video/music acceptance run.
 
 ## Scoped source check — 2026-11-15
 

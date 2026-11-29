@@ -7,7 +7,7 @@ implementation_status: complete
 activation_status: staged
 supersedes: []
 superseded_by: []
-verified_commit: b8240a223a8d61a1aecd3df139f0636e3a9f42aa
+verified_commit: 7b610b630f256ae673c3d950d04690781fdcdd2a
 verified_paths: [lib/factrail.nix, lib/lockfiles/factrail-4a41df38.Cargo.lock, lib/claude-code-binary.nix, config/entrypoint-unified.sh, config/claude-plugins/.claude-plugin/marketplace.json, scripts/factrail-store-migrate.mjs, tests/config/factrail-store-migrate.test.mjs, tests/config/factrail-projection.test.sh, schema/agentbox.toml.schema.json, scripts/bake-ruflo-console.sh, scripts/ruflo-console-project.mjs, tests/config/ruflo-console.test.mjs]
 owner: jjohare
 review_trigger: a factrail rev bump in lib/factrail.nix, the end of the post-rebuild residency soak, a Claude Code function-hook API change, or a decision to train a local judge on recorded Jev decisions
@@ -17,6 +17,21 @@ lineage: ADR-2093 (the decision this implements; amends its implementation, not 
 ---
 
 # ADR-2121 — Implement Jev compaction with factrail — fact rails in Rust, baked at a pinned commit
+
+## Scoped source and deployment checks — 2026-11-29
+
+Reviewed the governed-path delta through `7b610b630f256ae673c3d950d04690781fdcdd2a`: `schema/agentbox.toml.schema.json`.
+Shared composition changes are limited to gated glTF tooling, Home Assistant
+manifest/schema/catalogue and custody registration, and four npm CLI pin/lock/hash
+tuples. The Home Assistant lifecycle is separate from Agentbox; its rebuild now
+keeps the live service and cached layers until a successful build. Existing
+Agentbox supervisor, role, adapter, mount, ingress and retrieval policies are
+unchanged. Setup/schema, custody, 45 agent-registry checks, 25 supervisor
+contracts, OAuth/persistence/ingress tests and Ruflo no-mods/memory guards pass.
+The changed shared-file sections do not alter this record's governed behaviour.
+Existing decision/status axes and unrelated acceptance limits are retained;
+this scoped review does not claim a fresh whole-system rehearsal or a completed
+real-codebase video/music acceptance run.
 
 
 ## Scoped pin verification — 2026-11-26

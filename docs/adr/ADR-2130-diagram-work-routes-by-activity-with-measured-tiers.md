@@ -7,7 +7,7 @@ implementation_status: partial
 activation_status: inactive
 supersedes: []
 superseded_by: []
-verified_commit: b8240a223a8d61a1aecd3df139f0636e3a9f42aa
+verified_commit: 7b610b630f256ae673c3d950d04690781fdcdd2a
 verified_paths: [services/agentbox-manifest/src/routing.rs, agentbox.toml, schema/agentbox.toml.schema.json]
 owner: jjohare
 review_trigger: the sealmap skill landing (DESIGN §10 step 5) with the four routes and two hosts; a Loom model swap; a change of the GLM model behind [consultants.zai]; a seal review whose author and reviewer share a family; ADR-2079's router consolidating [model_routing.routes]
@@ -17,6 +17,21 @@ lineage: ADR-2079 (the routing table this extends; still proposed); ADR-2080 (th
 ---
 
 # ADR-2130 — Diagram work routes by activity, with measured tiers
+
+## Scoped source and deployment checks — 2026-11-29
+
+Reviewed the governed-path delta through `7b610b630f256ae673c3d950d04690781fdcdd2a`: `agentbox.toml`, `schema/agentbox.toml.schema.json`.
+Shared composition changes are limited to gated glTF tooling, Home Assistant
+manifest/schema/catalogue and custody registration, and four npm CLI pin/lock/hash
+tuples. The Home Assistant lifecycle is separate from Agentbox; its rebuild now
+keeps the live service and cached layers until a successful build. Existing
+Agentbox supervisor, role, adapter, mount, ingress and retrieval policies are
+unchanged. Setup/schema, custody, 45 agent-registry checks, 25 supervisor
+contracts, OAuth/persistence/ingress tests and Ruflo no-mods/memory guards pass.
+The changed shared-file sections do not alter this record's governed behaviour.
+Existing decision/status axes and unrelated acceptance limits are retained;
+this scoped review does not claim a fresh whole-system rehearsal or a completed
+real-codebase video/music acceptance run.
 
 
 ## Scoped consolidation check — 2026-11-22

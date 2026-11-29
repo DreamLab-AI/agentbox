@@ -7,7 +7,7 @@ implementation_status: partial
 activation_status: inactive
 supersedes: []
 superseded_by: []
-verified_commit: c556773556095e0b7a6e5736f28f1c95acf39ce9
+verified_commit: 7b610b630f256ae673c3d950d04690781fdcdd2a
 verified_paths: [lib/ontomark.nix]
 owner: jjohare
 review_trigger: Before shared workspace extraction or any consumer dependency or generation migration
@@ -15,6 +15,21 @@ repo: agentbox
 ---
 
 # ADR-2136 — Pin the shared ontology toolchain independently of the host application
+
+## Scoped source and deployment checks — 2026-11-29
+
+Reviewed the governed-path delta through `7b610b630f256ae673c3d950d04690781fdcdd2a`: `lib/ontomark.nix`.
+Shared composition changes are limited to gated glTF tooling, Home Assistant
+manifest/schema/catalogue and custody registration, and four npm CLI pin/lock/hash
+tuples. The Home Assistant lifecycle is separate from Agentbox; its rebuild now
+keeps the live service and cached layers until a successful build. Existing
+Agentbox supervisor, role, adapter, mount, ingress and retrieval policies are
+unchanged. Setup/schema, custody, 45 agent-registry checks, 25 supervisor
+contracts, OAuth/persistence/ingress tests and Ruflo no-mods/memory guards pass.
+Ontomark moves from 0.10.0 to 0.12.0 with the release checksum, Jev-enabled source revision/hash and exact corresponding lockfile. This adds dependency-cycle conflict reporting. Nix build and post-activation identity remain rollout checks, not established by this source review.
+Existing decision/status axes and unrelated acceptance limits are retained;
+this scoped review does not claim a fresh whole-system rehearsal or a completed
+real-codebase video/music acceptance run.
 
 ## Scoped source re-verification — 2026-11-03
 
