@@ -44,16 +44,21 @@
 # `ontomark memory` write commands (ADR-OM-014). A vocabulary 2 vault validates
 # as it did under 0.9.0. The podcast writers (ADR-2222) call this binary.
 #
+# 0.11.0 declares page-less is-a parents as owl:Class and emits data/ontology-dl.ttl.
+# 0.12.0 adds the DEPENDENCY_CYCLE conflict: a requires / depends-on cycle of any
+# length is a blocking `ontomark conflicts` finding (both properties are
+# transitive, so a cycle stalls ELK and HermiT).
+#
 # Repinning
 # ---------
 # Change `version`, `sha256` (from the release's .sha256 asset) and nothing else.
 # The asset name keeps the `-linux-gnu` suffix the first release used; the
 # binary itself is static-pie and runs on glibc and Nix hosts alike.
 
-{ lib, pkgs, jev ? false, version ? "0.10.0"
-, hash ? "sha256-lmXBpeWMXrok4H5m/uf28CUPDOAPGJUlleQPcJvRPKU=" }:
+{ lib, pkgs, jev ? false, version ? "0.12.0"
+, hash ? "sha256-PpDM11CBOZq6nl/ua81/exjSfbqP3pYDU9pBWxKwBl8=" }:
 
-# The release binary is built without the Jev feature. Build the same v0.10.0 source
+# The release binary is built without the Jev feature. Build the same v0.12.0 source
 # with `jev` only for the enabled suggestion consumer; off retains the release bytes.
 if jev then pkgs.rustPlatform.buildRustPackage {
   pname = "ontomark";
@@ -61,10 +66,10 @@ if jev then pkgs.rustPlatform.buildRustPackage {
   src = pkgs.fetchFromGitHub {
     owner = "DreamLab-AI";
     repo = "ontomark";
-    rev = "fa173a183e65a29944becb6eb4d55b52b9ba6b06"; # v0.10.0
-    hash = "sha256-pGo/N4RcMc7uy2J8npidgMOxJ3204bPVRWEEfnU4FLA=";
+    rev = "b903e060ecbb08e61d1e1d53b421d4c5dd9a614a"; # v0.12.0
+    hash = "sha256-66YTRsoh00pnaTDu5jl/ABC+9l9/X0cethBj6aKpjxU=";
   };
-  cargoLock.lockFile = ./lockfiles/ontomark-fa173a18.Cargo.lock;
+  cargoLock.lockFile = ./lockfiles/ontomark-b903e060.Cargo.lock;
   buildAndTestSubdir = "crates/ontomark-cli";
   buildFeatures = [ "jev" ];
   nativeBuildInputs = [ pkgs.pkg-config ];
