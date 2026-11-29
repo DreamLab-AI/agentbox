@@ -1,0 +1,52 @@
+[package]
+name = "programme-mix"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.88"
+authors = ["DreamLab AI"]
+license = "Apache-2.0"
+description = "Programme audio mix (voice over a constant music bed, fixed measured gains, true-peak limiter via ffmpeg) and WebVTT/SRT captions from measured sentence times"
+repository = "https://github.com/DreamLab-AI/agentbox"
+documentation = "https://docs.rs/programme-mix"
+readme = "README.md"
+keywords = ["audio", "loudness", "ffmpeg", "subtitles", "webvtt"]
+categories = ["multimedia::audio", "command-line-utilities"]
+include = ["src/**/*.rs", "tests/**/*.rs", "Cargo.toml", "README.md", "LICENSE"]
+
+[lib]
+name = "programme_mix"
+
+[[bin]]
+name = "programme-mix"
+path = "src/bin/programme-mix.rs"
+doc = false
+
+[[bin]]
+name = "caption-cues"
+path = "src/bin/caption-cues.rs"
+doc = false
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+
+[lints.rust]
+missing_docs = "warn"
+missing_debug_implementations = "warn"
+unreachable_pub = "warn"
+rust_2018_idioms = { level = "warn", priority = -1 }
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+missing_errors_doc = "warn"
+missing_panics_doc = "warn"
+allow_attributes = "warn"
+allow_attributes_without_reason = "warn"
+dbg_macro = "warn"
+todo = "warn"
+wildcard_imports = "warn"
+redundant_clone = "warn"
+
+# Standalone: keep this crate out of any enclosing workspace.
+[workspace]
