@@ -1,0 +1,31 @@
+[package]
+name = "generation-cache"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.85"
+authors = ["DreamLab AI"]
+license = "Apache-2.0"
+description = "Content-addressed cache and receipt ledger for paid or non-deterministic generative model outputs"
+repository = "https://github.com/DreamLab-AI/agentbox"
+documentation = "https://docs.rs/generation-cache"
+readme = "README.md"
+keywords = ["cache", "content-addressed", "generative", "sha256", "receipt"]
+categories = ["caching", "filesystem", "command-line-utilities"]
+include = ["src/**/*.rs", "Cargo.toml", "README.md", "LICENSE"]
+
+[lib]
+name = "generation_cache"
+
+[[bin]]
+name = "generation-cache"
+path = "src/bin/generation-cache.rs"
+# The binary shares the library's documentation name; its usage is documented on `run_cli`.
+doc = false
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+
+# Standalone: keep this crate out of any enclosing workspace.
+[workspace]
