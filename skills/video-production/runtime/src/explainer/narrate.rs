@@ -769,7 +769,11 @@ pub fn run(
                                 cost_usd: cost,
                                 gpu_seconds: None,
                                 output_sha256: None,
-                                data_classes: provider_ref.data_classes().to_vec(),
+                                data_classes: provider_ref
+                                    .data_classes()
+                                    .iter()
+                                    .map(ToString::to_string)
+                                    .collect(),
                             },
                         )
                     };

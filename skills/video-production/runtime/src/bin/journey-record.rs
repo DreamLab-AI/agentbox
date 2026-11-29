@@ -98,6 +98,7 @@ fn execute() -> Result<(), String> {
         mode,
         format,
         allow_origins,
+        extra_receipt_fields: video_production_runtime::acceptance::fields(),
     })?;
     println!(
         "journey-record: {} ({:.1} s, {}x{}, {:.2} captured frames/s); {}, {}",

@@ -18,6 +18,19 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "776dfebd015e2d8732c684a2c71003674ccb49457b539b9e82151ba38e96dd7c"
 
 [[package]]
+name = "cdp-journey"
+version = "0.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "28362d64c5fb22d310ca05abd26669e7861ee11ec4474606109af5d7452fa8cb"
+dependencies = [
+ "data-encoding",
+ "serde_json",
+ "sha2",
+ "tungstenite",
+ "url",
+]
+
+[[package]]
 name = "cfg-if"
 version = "1.0.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -76,6 +89,17 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "afa489199eaffb1211795df1c6236ce1ad0d41a6fa45250add73e3b02420f06e"
 dependencies = [
  "percent-encoding",
+]
+
+[[package]]
+name = "generation-cache"
+version = "0.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b4f86f27aa964fa23bb63130d14c91297b8589ccd4bc8bd179cb2b48669aeef8"
+dependencies = [
+ "serde",
+ "serde_json",
+ "sha2",
 ]
 
 [[package]]
@@ -281,6 +305,17 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "985e7ec9bb745e6ce6535b544d84d6cd6f7ad8bd711c398938ae983b91a766d9"
 dependencies = [
  "unicode-ident",
+]
+
+[[package]]
+name = "programme-mix"
+version = "0.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "eb2e8ad0bc7219d0b05b3080e002400b29a90db4deb736a9cd407044d2c28b75"
+dependencies = [
+ "serde",
+ "serde_json",
+ "sha2",
 ]
 
 [[package]]
@@ -547,13 +582,13 @@ checksum = "0b928f33d975fc6ad9f86c8f283853ad26bdd5b10b7f1542aa2fa15e2289105a"
 name = "video-production-runtime"
 version = "0.1.0"
 dependencies = [
- "data-encoding",
+ "cdp-journey",
+ "generation-cache",
+ "programme-mix",
  "roxmltree",
  "serde",
  "serde_json",
  "sha2",
- "tungstenite",
- "url",
 ]
 
 [[package]]

@@ -698,7 +698,7 @@ mod tests {
                 cost_usd: 0.6,
                 gpu_seconds: None,
                 output_sha256: None,
-                data_classes: classes.to_vec(),
+                data_classes: classes.iter().map(ToString::to_string).collect(),
             },
         )
         .unwrap();

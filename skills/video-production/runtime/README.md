@@ -16,6 +16,25 @@ Every tool resolves one root: `--root DIR`, else `$BLENDER_SHARE` (the Blender
 skill's exchange directory), else the current directory. All other paths are
 relative to it. Paths outside it are rejected.
 
+## Published crates
+
+Three parts of the explainer tools are standalone crates on crates.io, with their source in
+this repository under `crates/`. The runtime depends on the published versions and re-exports
+them as `explainer::{cdp, journey, record}`, `explainer::generation` and
+`explainer::{timing, wav, mix, captions}`; its binaries add only the estate defaults (the
+sidecar's DevTools address, `$BLENDER_SHARE` as the root variable, the editorial acceptance
+stamp on receipts).
+
+| Crate | What it holds |
+|---|---|
+| [`cdp-journey`](https://crates.io/crates/cdp-journey) | `journey/1`, the DevTools client and the recorder (`journey-record`) |
+| [`programme-mix`](https://crates.io/crates/programme-mix) | `explainer-timing/1`, the fixed-gain programme mix and the caption splitter |
+| [`generation-cache`](https://crates.io/crates/generation-cache) | the request-hash cache and receipt ledger |
+
+A change to one of them is made in `crates/<name>`, published as a new version, and then taken
+here by raising the version in `Cargo.toml`. The live recorder test lives with `cdp-journey`
+(`CDP_URL=http://browsercontainer:9223 cargo test --test journey_live -- --ignored`).
+
 ## Binaries
 
 | Binary | One line |
@@ -236,7 +255,7 @@ for the 90 ms of each press and release.
 Tests: unit tests run offline (schema, hold arithmetic, timeline, origin refusal,
 box clamping, protocol client against an in-process mock WebSocket server, an
 ffmpeg encode check that skips without ffmpeg). The live smoke test needs the
-sidecar: `cargo test --test journey_live -- --ignored --nocapture`.
+sidecar and lives in `crates/cdp-journey` (see *Published crates*).
 
 ### Dependencies
 

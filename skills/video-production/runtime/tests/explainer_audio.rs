@@ -796,7 +796,7 @@ fn generation_cache_round_trip_through_the_binary() {
     // A cloud-tier store through this command is refused: only the gated provider path may record it.
     let cloud = run("store", &["--output", "out.png", "--tier", "cloud"]);
     assert!(
-        !cloud.status.success() && text(&cloud).contains("authorisation gate"),
+        !cloud.status.success() && text(&cloud).contains("tool that made the paid call"),
         "{}",
         text(&cloud)
     );
@@ -919,8 +919,7 @@ fn generation_cache_refuses_paths_outside_the_root_but_accepts_a_weight_digest()
         let out = key(flag, value);
         assert!(
             !out.status.success()
-                && (text(&out).contains("outside the production root")
-                    || text(&out).contains("unsafe receipt path")),
+                && (text(&out).contains("outside the root") || text(&out).contains("unsafe path")),
             "{flag} {value}: {}",
             text(&out)
         );

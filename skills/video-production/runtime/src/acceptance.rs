@@ -70,7 +70,27 @@ where
 /// assert_eq!(r["acceptance_backing"], false);
 /// ```
 pub fn stamp(receipt: &mut Value) {
+    for (key, value) in fields() {
+        receipt[key] = value;
+    }
+}
+
+/// The stamp as a map, for a tool from a published crate that merges caller-supplied
+/// top-level fields into its own receipt.
+///
+/// ```
+/// use video_production_runtime::acceptance::fields;
+/// assert_eq!(fields()["acceptance"], "editorial");
+/// assert_eq!(fields().len(), 3);
+/// ```
+#[must_use]
+pub fn fields() -> serde_json::Map<String, Value> {
+    let mut receipt = json!({});
     receipt["provisional"] = json!(true);
     receipt["acceptance_backing"] = json!(false);
     receipt["acceptance"] = json!(EDITORIAL);
+    match receipt {
+        Value::Object(map) => map,
+        _ => serde_json::Map::new(),
+    }
 }

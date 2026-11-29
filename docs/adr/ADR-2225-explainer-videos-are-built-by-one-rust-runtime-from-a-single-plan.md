@@ -8,7 +8,7 @@ activation_status: staged
 supersedes: []
 superseded_by: []
 verified_commit:
-verified_paths: [skills/video-production/runtime/src/explainer, skills/video-production/runtime/README.md, skills/codebase-video/SKILL.md, skills/codebase-video/references/production.md, skills/codebase-video/references/generation-tier.md, skills/codebase-video/references/review.md, skills/explainer/references/delivery-video.md]
+verified_paths: [crates/cdp-journey, crates/programme-mix, crates/generation-cache, skills/video-production/runtime/src/explainer, skills/video-production/runtime/README.md, skills/codebase-video/SKILL.md, skills/codebase-video/references/production.md, skills/codebase-video/references/generation-tier.md, skills/codebase-video/references/review.md, skills/explainer/references/delivery-video.md]
 owner: jjohare
 review_trigger: a change to the plan, timing or journey-events schemas; a browser sidecar change that alters DevTools reachability or emulation; a Pocket speech service change; the first authorised cloud generation call; a measured delivery that misses its loudness target or size budget; a render-gate miss found in review
 repo: agentbox
@@ -45,7 +45,7 @@ acceptance_boundary: one real codebase explainer delivered through every stage (
 - **Align captions with ASR.** Not possible with the installed service.
 
 ## Consequences
-- Two new dependencies: `tungstenite` (handshake only, no TLS) for the DevTools WebSocket, and `url`, so a recorded origin is parsed by the rules Chrome follows.
+- Three estate-neutral parts are published on crates.io at 0.1.0 (Apache-2.0, source in `crates/`): `cdp-journey` (recorder), `programme-mix` (mix and captions) and `generation-cache` (cache and ledger). The runtime consumes the published versions; its binaries add only estate defaults and the acceptance stamp. The crates bring `tungstenite` (handshake only, no TLS) for the DevTools WebSocket and `url`, so a recorded origin is parsed by the rules Chrome follows.
 - One path rule in all seven tools: `--root`, else `$BLENDER_SHARE`, else the current directory, with every path in a plan or on a command line relative to it.
 - A journey against a build that needs a login signs in as a step; off-site subresources do not load and are listed in `events.json`.
 - Screenshot capture measured about four to five full-resolution frames a second on a quiet browser and one to three under load; screencast mode is smoother but 1600 by 900. Journeys suit interface work where little moves between actions.

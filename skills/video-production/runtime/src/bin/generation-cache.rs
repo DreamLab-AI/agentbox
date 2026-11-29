@@ -8,6 +8,7 @@ use std::process::ExitCode;
 fn main() -> ExitCode {
     match video_production_runtime::explainer::generation::run_cli(
         std::env::args_os().skip(1).collect(),
+        video_production_runtime::paths::ROOT_ENV,
     ) {
         Ok(true) => ExitCode::SUCCESS,
         Ok(false) => ExitCode::FAILURE,
