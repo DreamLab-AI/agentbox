@@ -7,7 +7,7 @@ implementation_status: partial
 activation_status: live
 supersedes: []
 superseded_by: []
-verified_commit: 7b610b630f256ae673c3d950d04690781fdcdd2a
+verified_commit: 33daf858a91f3809db66b18ef918091861ba321c
 verified_paths: [scripts/ci/check-ports-loopback.sh, scripts/ci/check-ports-loopback.mjs, tests/security/ports-gate.test.mjs, .github/workflows/invariants.yml, flake.nix, docker-compose*.yml]
 owner: jjohare
 review_trigger: Any new entry on the SANCTIONED list, or a new compose overlay file
@@ -17,6 +17,15 @@ lineage: legacy ADR-045 (sovereign ingress front door), R-003 (loopback publish 
 ---
 
 # ADR-2013 — Loopback-only compose publishes except the sanctioned-exposure list
+
+## Scoped CI verification — 2026-11-29
+
+Reviewed through `33daf858a91f3809db66b18ef918091861ba321c`. The workflow delta only adds
+Ruflo helper-copy/no-mods regression tests and their path triggers. Existing
+port, source-match, mount and non-disruptive activation gates are unchanged.
+Nine permission tests pass; patched init and forced re-init succeed as uid 1000
+in an isolated image with no network, credentials or production volumes.
+No whole-system acceptance or change of status is claimed.
 
 ## Scoped source and deployment checks — 2026-11-29
 

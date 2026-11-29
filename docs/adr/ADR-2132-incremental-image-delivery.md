@@ -7,7 +7,7 @@ implementation_status: complete
 activation_status: live
 supersedes: []
 superseded_by: []
-verified_commit: 7b610b630f256ae673c3d950d04690781fdcdd2a
+verified_commit: 33daf858a91f3809db66b18ef918091861ba321c
 verified_paths: [agentbox.sh, scripts/runtime-delivery.*, scripts/refresh-compose.sh, config/build-registry.json, lib/image-layers.nix, flake.nix, tests/config/runtime-delivery*, .github/workflows/invariants.yml, docs/developer/incremental-builds.md]
 owner: jjohare
 review_trigger: layer grouping, delivery transport, candidate validation or cache retention changes
@@ -16,6 +16,15 @@ domain: BASELINE-container
 ---
 
 # ADR-2132 — Incremental image delivery and explicit activation
+
+## Scoped CI verification — 2026-11-29
+
+Reviewed through `33daf858a91f3809db66b18ef918091861ba321c`. The workflow delta only adds
+Ruflo helper-copy/no-mods regression tests and their path triggers. Existing
+port, source-match, mount and non-disruptive activation gates are unchanged.
+Nine permission tests pass; patched init and forced re-init succeed as uid 1000
+in an isolated image with no network, credentials or production volumes.
+No whole-system acceptance or change of status is claimed.
 
 ## Scoped source and deployment checks — 2026-11-29
 
