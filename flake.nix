@@ -577,10 +577,10 @@
         #    nix-prefetch-url https://registry.npmjs.org/ruvector/-/ruvector-0.3.3.tgz
         ruvectorPkg = mkNpmCli {
           pkgName         = "ruvector";
-          version         = "0.3.28";
-          packageLock = ./config/npm-locks/ruvector-0.3.28.package-lock.json;
-          sha256          = "sha256-NIatcpL8/DncfgA45CcFjv4zSbi93qCsKkuDapfWv4Q=";
-          nodeModulesHash = "sha256-5nLECb7XwTgCCPRoW6+oZWpjZeqhLqsDyCvLfrlhHXg=";
+          version         = "0.3.29";
+          packageLock = ./config/npm-locks/ruvector-0.3.29.package-lock.json;
+          sha256          = "sha256-0052UjzMR5RoTTBUO7l25BaZ5LLZ+I7ItqPVVoAqvAU=";
+          nodeModulesHash = "sha256-+BiUvq5H2QgScMFcdeozOzK8cbab0y/wSbyMixg2mAE=";
           bin             = "ruvector";
         };
 
@@ -624,10 +624,10 @@
         #    (hook-handler.cjs, which registered-hooks.txt prunes, is unchanged).
         rufloPkg = mkNpmCli {
           pkgName         = "ruflo";
-          version         = "3.80.1";
-          packageLock = ./config/npm-locks/ruflo-3.80.1.package-lock.json;
-          sha256          = "sha256-iMJnAVJMBVGCFrdewiiK6ll0qFxrZNRmXBKPqeSvjPg=";
-          nodeModulesHash = "sha256-T4KpX0wEJJhqdlxfQBHWJuJ7ChiKZXyIeAZAMHjN6pE=";
+          version         = "3.80.9";
+          packageLock = ./config/npm-locks/ruflo-3.80.9.package-lock.json;
+          sha256          = "sha256-maTHjuUatN9Fk+Ilfg7HWx0c+QGUsFIednMxp8Koh8Q=";
+          nodeModulesHash = "sha256-mwHxuad690atasAasqnhJsX2KuKd2b+SiC9mi+Uf6KE=";
           bin             = "ruflo";
           extraBins = {
             "claude-flow"     = "node_modules/@claude-flow/cli/bin/cli.js";
@@ -742,10 +742,10 @@
           # opt-in qe-browser engine) moved from a dependency to an optional
           # peer (^26.8.21), so the closure no longer carries vibium 0.1.8;
           # qe-browser remains outside this adoption; no init/template dump.
-          version         = "3.15.22";
-          packageLock = ./config/npm-locks/agentic-qe-3.15.22.package-lock.json;
-          sha256          = "sha256-/FRW3Do8T/sTEF1oSwcNz7IfFhVEAsh3ueU0VW8d7dE=";
-          nodeModulesHash = "sha256-lXiDmwqJFVeleGabd/d4SCZaer4vcIOFFjYZVx4+Ujc=";
+          version         = "3.15.23";
+          packageLock = ./config/npm-locks/agentic-qe-3.15.23.package-lock.json;
+          sha256          = "sha256-hoir0tSRCNv+bpkCz0jN4ZIzScKYvraFoJNtbe8RBpE=";
+          nodeModulesHash = "sha256-tEO/y3sEu0UbbMoTMCXNsK84NFeg2uk+QKkkjtqFHnQ=";
           bin             = "aqe";
         };
 
@@ -819,10 +819,10 @@
           pkgName         = "wrangler";
           # 4.151.3 (2026-10-20T12:05Z): newest release beyond the 72-hour
           # cool-off on the 23 October estate-wide upgrade.
-          version         = "4.166.0";
-          packageLock = ./config/npm-locks/wrangler-4.166.0.package-lock.json;
-          sha256          = "sha256-MzO9C5SRx2wnF1gvacsNGrLascAU6GqoWbw84E+pHUA=";
-          nodeModulesHash = "sha256-pbJrSmQMhY+QkRzhkiEBJEgaiNRMnyc+aSzu5dlEnmY=";
+          version         = "4.168.0";
+          packageLock = ./config/npm-locks/wrangler-4.168.0.package-lock.json;
+          sha256          = "sha256-zneZg2OGJzJsnmmB6rB5XQBOtDXf2u2W3Nk2jRvoczU=";
+          nodeModulesHash = "sha256-LwHksC3cO6GPHnmWSyucKZ8rNrEbGhjbonri+og7gF4=";
           bin             = "wrangler";
           # wrangler's devDependencies reference private @cloudflare/*
           # packages not on the public npm registry — strip them so npm
