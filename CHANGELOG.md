@@ -4,6 +4,31 @@ All notable changes to agentbox are documented here. Format inspired by [Keep a 
 
 ## [Unreleased]
 
+### Home Assistant sidecar (2026-11-28, ADR-2223)
+
+- Optional, TOML-gated Home Assistant Core sidecar: `docker-compose.homeassistant.yml`,
+  `homeassistant-sidecar/`, `./agentbox.sh homeassistant <up|down|restart|logs|status|health|validate|rebuild|shell>`
+  and a new `[home_assistant]` / `[home_assistant.llm]` manifest section (schema, apply-class
+  `live`, catalogue entry, setup default off). Not part of the agentbox image, so no image
+  rebuild. `up` refuses unless `[home_assistant].enabled = true`; `down` never removes the
+  config volume.
+- Directory tenant contract: other repositories mount a read-only tenants directory whose
+  sub-directories contribute packages, `www` files and custom components (see
+  `docs/user/homeassistant.md`). `www` is copied rather than linked because Home Assistant's
+  static route 404s symlinks that resolve outside `/config/www`.
+- The tenant contract, boot projection and health check are the `hass-tenants` crate
+  (crates.io, DreamLab-AI/hass-tenants), installed at a pinned version by the image build;
+  agentbox holds only the switch, the compose file and the image recipe.
+  `./agentbox.sh homeassistant validate` runs its checker against the mounted tenants.
+- Local language model scaffold: generated `rest_command.local_llm_chat` plus the baked
+  `skye-harris/hass_local_openai_llm` 1.16.0 integration (domain `local_openai`, pinned by
+  tarball SHA-256).
+- Deployment values come from the environment, then the gitignored `.env`, then the TOML.
+  New custody classifications for the `HOMEASSISTANT_*`, `HASS_TENANTS_LLM_*` and `TZ` names.
+- Host validation (2026-11-29): the deployed sidecar passes `hass-tenants health`
+  and the static tenant, custody and loopback guards. Conversation-agent setup
+  and end-to-end LLM calls remain unverified.
+
 ### Gemini / Antigravity provisioning (2026-11-12)
 
 - Pin official Antigravity CLI 1.5.7 for both architectures; release checks now

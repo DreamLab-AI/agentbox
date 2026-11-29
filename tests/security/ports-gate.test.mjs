@@ -86,6 +86,12 @@ const CASES = [
   ['sidecar bind variable with a non-loopback default', 1, {
     'docker-compose.gui-tools.yml': 'services:\n  fixture:\n    image: fixture:no-launch\n    ports:\n      - "${AGENTBOX_SIDECAR_BIND:-0.0.0.0}:5905:5905"\n',
   }],
+  ['Home Assistant bind variable outside its own file', 1, {
+    'docker-compose.yml': 'services:\n  fixture:\n    image: fixture:no-launch\n    ports:\n      - "${HOMEASSISTANT_BIND:-127.0.0.1}:${HOMEASSISTANT_PORT:-8123}:8123"\n',
+  }],
+  ['Home Assistant bind variable with a non-loopback default', 1, {
+    'docker-compose.homeassistant.yml': 'services:\n  fixture:\n    image: fixture:no-launch\n    ports:\n      - "${HOMEASSISTANT_BIND:-0.0.0.0}:${HOMEASSISTANT_PORT:-8123}:8123"\n',
+  }],
   ['sidecar port left on 0.0.0.0 (no longer sanctioned)', 1, {
     'docker-compose.browsercontainer.yml': 'services:\n  fixture:\n    image: fixture:no-launch\n    ports:\n      - "0.0.0.0:5903:5903"\n',
   }],
@@ -157,6 +163,9 @@ const CASES = [
   }],
   ['sidecar bind variable with loopback default in a sidecar file', 0, {
     'docker-compose.gui-tools.yml': 'services:\n  fixture:\n    image: x\n    ports:\n      - "${AGENTBOX_SIDECAR_BIND:-127.0.0.1}:5905:5905"\n',
+  }],
+  ['Home Assistant bind variable with loopback default in its own file', 0, {
+    'docker-compose.homeassistant.yml': 'services:\n  fixture:\n    image: x\n    ports:\n      - "${HOMEASSISTANT_BIND:-127.0.0.1}:${HOMEASSISTANT_PORT:-8123}:8123"\n',
   }],
   ['comments and block scalars do not confuse the parser', 0, {
     'docker-compose.yml': 'services:\n  fixture:\n    image: x   # trailing comment\n    command: |\n      ports:\n        - "0.0.0.0:45678:45678"\n    ports:\n      # a comment inside the block\n      - "127.0.0.1:45678:45678"\n',

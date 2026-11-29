@@ -655,6 +655,12 @@ cad_print = false
 # plus the splat-transform CLI on PATH. Open http://agentbox:8795/editor/ in the
 # browser sidecar; WebGPU only. Skill: supersplat. REBUILD-class.
 supersplat = true
+# glTF web optimisation (operator request 2026-11-28): the gltf-transform CLI
+# (@gltf-transform/cli 4.5.1, lib/gltf-transform.nix) and KTX-Software (nixpkgs
+# ktx-tools: ktx, toktx, ktxinfo, ...) on PATH, for compressing Blender GLB exports
+# for phone web apps: meshopt/Draco geometry, KTX2 (ETC1S/UASTC via ktx), WebP,
+# resize. No service, no port. REBUILD-class.
+gltf_optimise = true
 
 [skills.data_science]
 pytorch = true
@@ -1016,6 +1022,42 @@ key_env = ""
 local = true
 timeout_ms = 20000
 usd_per_mtok_in = 0.0
+
+# ── Home Assistant sidecar (optional; off in the shipped default, ADR-2223) ────
+# Open-source Home Assistant Core (home-assistant/core container) as its own
+# compose sidecar (docker-compose.homeassistant.yml /
+# `./agentbox.sh homeassistant <up|down|restart|logs|status|health|rebuild|shell>`).
+# NOT part of the agentbox image: enabling, upgrading or removing it never needs
+# an agentbox rebuild. `up` refuses unless enabled = true.
+#
+# Other repositories plug in through the directory tenant contract: each
+# sub-directory of the tenants mount (HOMEASSISTANT_TENANTS_DIR, read-only) is a
+# tenant whose packages, www files and custom components are projected into
+# /config at start. See docs/user/homeassistant.md.
+#
+# Precedence for the deployment values below: a variable already in the
+# environment or in the gitignored .env wins, and agentbox.sh exports the TOML
+# value only when neither sets it. Keep LAN addresses and hostnames in .env, not
+# here (this file is tracked):
+#   HOMEASSISTANT_BIND (bind), HOMEASSISTANT_PORT (port), HOMEASSISTANT_VERSION
+#   (version), HOMEASSISTANT_TZ (time_zone), HOMEASSISTANT_TENANTS_DIR,
+#   HOMEASSISTANT_LLM_ENABLED / _BASE_URL / _MODEL / _MAX_TOKENS ([home_assistant.llm]).
+[home_assistant]
+enabled   = true
+version   = "2026.11.3"            # upstream image tag; bump to upgrade
+port      = 8123                   # published host port
+bind      = "127.0.0.1"            # loopback; set HOMEASSISTANT_BIND in .env to a LAN address to publish on the LAN
+time_zone = "Europe/London"
+
+# Local OpenAI-compatible language model. Writes a rest_command.local_llm_chat
+# package and bakes the hass_local_openai_llm integration; adding the
+# conversation agent itself is three clicks in the UI (docs/user/homeassistant.md).
+# base_url and model are deployment values: set them in .env.
+[home_assistant.llm]
+enabled    = true
+base_url   = ""                    # e.g. an OpenAI-compatible /v1 root; HOMEASSISTANT_LLM_BASE_URL
+model      = ""                    # HOMEASSISTANT_LLM_MODEL
+max_tokens = 1536                  # reasoning models need >= 1536
 
 [features.sovereign_system_one]
 # ADR-2094 — Sovereign System One: the local, capacity-adapting typed-decision

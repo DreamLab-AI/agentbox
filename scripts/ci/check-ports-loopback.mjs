@@ -33,7 +33,8 @@
 // resolved, so `ports: *public_ports` is audited on the value it resolves to.
 //
 // Still rejected as unauditable, in every syntax:
-//   - environment interpolation in a port value (${HOST:-0.0.0.0})
+//   - environment interpolation in a port value (${HOST:-0.0.0.0}), except the
+//     two exact loopback-default forms accepted below (SIDECAR_BIND_FILES, HA_BIND_FILE)
 //   - port ranges (8000-8005:8000-8005)
 //   - bare container-only ports (- 80) — no host binding is stated
 //   - non-loopback host_ip that is not on the SANCTIONED list
@@ -92,10 +93,16 @@ import { fileURLToPath } from 'node:url';
 // Sidecar compose files whose publishes may take the host address from
 // ${AGENTBOX_SIDECAR_BIND:-127.0.0.1}. The default is loopback; setting the one
 // variable moves every sidecar port to a LAN address together. This is the ONLY
-// interpolation the gate accepts, and only in these files and only with that
-// exact loopback default, so an unauditable `${X:-0.0.0.0}` is still rejected.
+// interpolation the gate accepts for the sidecar overlays (Home Assistant has its
+// own exact-string form below), and only in these files and only with that exact
+// loopback default, so an unauditable `${X:-0.0.0.0}` is still rejected.
 const SIDECAR_BIND_FILES = ['docker-compose.browsercontainer.yml', 'docker-compose.gui-tools.yml', 'docker-compose.xr-runtime.yml', 'docker-compose.bonsai.yml'];
 const SIDECAR_BIND_PREFIX = '${AGENTBOX_SIDECAR_BIND:-127.0.0.1}:';
+// ADR-2223: the Home Assistant sidecar takes its host address (and host port)
+// from its own variables so a LAN publish does not move the unauthenticated GUI
+// sidecars with it. Only this exact string is accepted, only in its own file.
+const HA_BIND_FILE = 'docker-compose.homeassistant.yml';
+const HA_BIND_MAPPING = '${HOMEASSISTANT_BIND:-127.0.0.1}:${HOMEASSISTANT_PORT:-8123}:8123';
 
 const SANCTIONED = [
   { file: 'docker-compose.yml', host_ip: null, published: 9096, target: 9096, protocol: 'tcp' },
@@ -535,6 +542,11 @@ export function normalisePort(node) {
   if (typeof v !== 'string') return { ok: false, why: `unsupported ports entry type ${typeof v}` };
   const text = v.trim();
   if (text === '') return { ok: false, why: 'empty ports entry' };
+  if (text === HA_BIND_MAPPING) {
+    const inner = normalisePort({ kind: 'scalar', value: '127.0.0.1:8123:8123' });
+    if (inner.ok) inner.mapping.haBind = true;
+    return inner;
+  }
   if (text.startsWith(SIDECAR_BIND_PREFIX) && !/[${(]/.test(text.slice(SIDECAR_BIND_PREFIX.length))) {
     const inner = normalisePort({ kind: 'scalar', value: `127.0.0.1:${text.slice(SIDECAR_BIND_PREFIX.length)}` });
     if (inner.ok) inner.mapping.sidecarBind = true;
@@ -656,6 +668,10 @@ function checkFile(file) {
       const m = r.mapping;
       if (m.sidecarBind && !SIDECAR_BIND_FILES.includes(base)) {
         violations.push(`${base}:${entry.line}: ${where}: AGENTBOX_SIDECAR_BIND interpolation is only accepted in ${SIDECAR_BIND_FILES.join(', ')}`);
+        continue;
+      }
+      if (m.haBind && base !== HA_BIND_FILE) {
+        violations.push(`${base}:${entry.line}: ${where}: HOMEASSISTANT_BIND interpolation is only accepted in ${HA_BIND_FILE}`);
         continue;
       }
       if (m.host_ip === LOOPBACK) continue;

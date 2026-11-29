@@ -115,6 +115,7 @@ updates:
       - "/comfyui-sidecar"
       - "/concatcontainer"
       - "/gui-tools-sidecar"
+      - "/homeassistant-sidecar"
       - "/isaac-sim-sidecar"
       - "/openmed-sidecar"
       - "/services/laya-engine"

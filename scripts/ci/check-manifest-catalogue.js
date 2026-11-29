@@ -56,6 +56,7 @@ const BASELINE = [
     reason: 'sub-option of a catalogued capability — /v1/system reports the parent gate',
     keys: [
       'model_routing.neural.trajectory',  // ADR-2080 knob under the model-routing-neural gate
+      'home_assistant.llm.enabled',       // ADR-2223: scaffold option under the catalogued home_assistant.enabled gate
       // ADR-2139: a declared property of a backend (LAN/loopback or cloud), reported under the
       // catalogued system_one gate; it selects no capability.
       'system_one.backends.typesafe.local', 'system_one.backends.subq.local',

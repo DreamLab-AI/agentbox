@@ -1,0 +1,71 @@
+# Home Assistant sidecar (optional, TOML-gated, default-off).
+#
+#   ./agentbox.sh homeassistant <up|down|restart|logs|status|health|validate|rebuild|shell>
+#   enable with [home_assistant].enabled = true in agentbox.toml; see
+#   docs/user/homeassistant.md and docs/adr/ADR-2223-*.
+#
+# Separate compose file, NOT part of the agentbox image: no rebuild of agentbox
+# is needed to add, remove or upgrade it.
+#
+# Networking: bridge networking on visionclaw_network is the deliberate first
+# step. mDNS/SSDP discovery and USB radios (Zigbee/Z-Wave) need host networking
+# or device mounts; that switch is a recorded future decision (ADR-2223), not
+# something to add here ad hoc. No privileged mode, no device mounts.
+#
+# Deployment values (HOMEASSISTANT_*) come from .env, then the environment, then
+# [home_assistant] in agentbox.toml (agentbox.sh exports the TOML value only for
+# a variable neither already sets). Compose reads .env from this directory.
+#
+# Tenant secrets are mounted at run time through the read-only /tenants volume
+# and never baked into an image layer or committed.
+services:
+  homeassistant:
+    container_name: homeassistant
+    hostname: homeassistant
+    build:
+      context: ./homeassistant-sidecar
+      dockerfile: Dockerfile
+      args:
+        HA_VERSION: ${HOMEASSISTANT_VERSION:-2026.11.3}
+        HASS_TENANTS_VERSION: ${HOMEASSISTANT_TENANTS_VERSION:-0.1.0}
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "hass-tenants", "health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 120s
+    environment:
+      - TZ=${HOMEASSISTANT_TZ:-Europe/London}
+      - HASS_TENANTS_LLM_ENABLED=${HOMEASSISTANT_LLM_ENABLED:-false}
+      - HASS_TENANTS_LLM_BASE_URL=${HOMEASSISTANT_LLM_BASE_URL:-}
+      - HASS_TENANTS_LLM_MODEL=${HOMEASSISTANT_LLM_MODEL:-}
+      - HASS_TENANTS_LLM_MAX_TOKENS=${HOMEASSISTANT_LLM_MAX_TOKENS:-1536}
+    ports:
+      # Loopback by default. Set HOMEASSISTANT_BIND in .env to a LAN address to publish it.
+      - "${HOMEASSISTANT_BIND:-127.0.0.1}:${HOMEASSISTANT_PORT:-8123}:8123"
+    volumes:
+      - homeassistant-config:/config
+      # Directory tenant contract (hass-tenants, contract version 1): one
+      # sub-directory per tenant, owned by the tenant's own repository. Read-only here.
+      - ${HOMEASSISTANT_TENANTS_DIR:-./homeassistant-sidecar/tenants}:/tenants:ro
+    networks:
+      - visionclaw
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    deploy:
+      resources:
+        limits:
+          cpus: "2"
+          memory: 2G
+
+volumes:
+  homeassistant-config:
+    # Holds the owner's Home Assistant state. `agentbox.sh homeassistant down`
+    # never passes -v.
+    name: agentbox-homeassistant-config
+
+networks:
+  visionclaw:
+    external: true
+    name: visionclaw_network

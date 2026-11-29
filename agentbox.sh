@@ -58,6 +58,7 @@ Local lifecycle commands:
   ${GREEN}gui-tools${NC}        Manage GPU Blender + QGIS sidecar [up|down|logs|health|status|rebuild|shell|gpu]
   ${GREEN}isaac-sim${NC}        Manage headless Isaac Sim physics sidecar [up|down|logs|health|status|preflight|smoke|rebuild]
   ${GREEN}openmed${NC}          Manage optional clinical-PHI redaction sidecar [up|down|logs|health|status|rebuild|shell]
+  ${GREEN}homeassistant${NC}    Manage optional Home Assistant sidecar (tenant directory contract) [up|down|restart|logs|status|health|validate|rebuild|shell]
   ${GREEN}bonsai${NC}           Manage optional Ternary Bonsai 27B LLM sidecar (OpenAI API, one GPU) [up|down|logs|health|status|rebuild|shell]
   ${GREEN}voice${NC}            Manage/open the operator cockpit + web voice stack [open|up|down|logs|health|status|certs|rebuild|shell]
   ${GREEN}config${NC}           Manifest tools [validate [file]|plan "<request>"] (AB-05-S1-01 plan is read-only, propose-only)
@@ -590,6 +591,8 @@ ISAAC_SIM_FILE="${SCRIPT_DIR}/docker-compose.isaac-sim.yml"
 ISAAC_SIM_COMPOSE_ARGS=(--project-name agentbox -f "$ISAAC_SIM_FILE")
 OPENMED_FILE="${SCRIPT_DIR}/docker-compose.openmed.yml"
 OPENMED_COMPOSE_ARGS=(--project-name agentbox -f "$OPENMED_FILE")
+HOMEASSISTANT_FILE="${SCRIPT_DIR}/docker-compose.homeassistant.yml"
+HOMEASSISTANT_COMPOSE_ARGS=(--project-name agentbox -f "$HOMEASSISTANT_FILE")
 BONSAI_FILE="${SCRIPT_DIR}/docker-compose.bonsai.yml"
 BONSAI_COMPOSE_ARGS=(--project-name agentbox-bonsai -f "$BONSAI_FILE")
 SYSTEMONE_FILE="${SCRIPT_DIR}/docker-compose.system-one.yml"
@@ -2055,7 +2058,7 @@ while [[ $# -gt 0 ]]; do
             usage
             exit 0
             ;;
-        ssh|vnc|browser|code|api|all|status|ip|provision|setup|start-browser|backup|restore|up|down|build|prepare|activate|rebuild|update|ruvector|ruvnet-brain|logs|shell|health|browsercontainer|gui-tools|isaac-sim|openmed|bonsai|voice|config|systemone|model-router|xr-runtime|android|concat|migrate-workspace|migrate-claude-home|preflight|security)
+        ssh|vnc|browser|code|api|all|status|ip|provision|setup|start-browser|backup|restore|up|down|build|prepare|activate|rebuild|update|ruvector|ruvnet-brain|logs|shell|health|browsercontainer|gui-tools|isaac-sim|openmed|homeassistant|bonsai|voice|config|systemone|model-router|xr-runtime|android|concat|migrate-workspace|migrate-claude-home|preflight|security)
             CMD="$1"
             shift
             break
@@ -2387,6 +2390,130 @@ ${CYAN}openmed — optional, gated clinical-PHI redaction sidecar (ADR-008 local
 Default-off. Enable via [privacy_filter.openmed] in agentbox.toml after resolving
 the licence, ONNX runtime, and governance prerequisites. See docs/user/openmed.md.
 OM_HELP
+            ;;
+    esac
+}
+
+# ---------------------------------------------------------------------------
+# homeassistant lifecycle — optional Home Assistant Core sidecar (ADR-2223)
+# ---------------------------------------------------------------------------
+# Separate compose file, not part of the agentbox image. `up` refuses unless
+# [home_assistant].enabled = true. Deployment values come from the environment,
+# then the gitignored .env (compose reads .env from this directory because the
+# compose file lives here), then [home_assistant] in agentbox.toml: the TOML
+# value is exported only when neither of the first two sets the variable.
+# `down` never passes -v: the config volume holds the owner's Home Assistant state.
+
+# Read KEY from [SECTION] of agentbox.toml. Section-scoped (stops at the next
+# table header), strips quotes and trailing comments. Prints nothing when absent.
+_ha_toml() {
+    local section="$1" key="$2"
+    awk -v sec="[${section}]" -v key="$key" '
+        /^[[:space:]]*\[/ {
+            cur = $0; sub(/[[:space:]]*(#.*)?$/, "", cur); sub(/^[[:space:]]+/, "", cur)
+            insec = (cur == sec); next
+        }
+        insec && $0 ~ ("^[[:space:]]*" key "[[:space:]]*=") {
+            v = $0; sub(/^[^=]*=[[:space:]]*/, "", v)
+            if (v ~ /^"/) { sub(/^"/, "", v); sub(/".*$/, "", v) }
+            else { sub(/[[:space:]]*#.*$/, "", v); sub(/[[:space:]]+$/, "", v) }
+            print v; exit
+        }
+    ' "${SCRIPT_DIR}/agentbox.toml" 2>/dev/null
+}
+
+# Export VAR=value from the TOML only when the environment and .env both leave
+# VAR unset (a shell export would otherwise beat .env in compose interpolation).
+_ha_export_default() {
+    local var="$1" val="$2"
+    [[ -n "${!var+x}" ]] && return 0
+    grep -qs "^${var}=" "$ENV_FILE" && return 0
+    [[ -n "$val" ]] && export "${var}=${val}"
+    return 0
+}
+
+_ha_project_toml() {
+    _ha_export_default HOMEASSISTANT_VERSION        "$(_ha_toml home_assistant version)"
+    _ha_export_default HOMEASSISTANT_PORT           "$(_ha_toml home_assistant port)"
+    _ha_export_default HOMEASSISTANT_BIND           "$(_ha_toml home_assistant bind)"
+    _ha_export_default HOMEASSISTANT_TZ             "$(_ha_toml home_assistant time_zone)"
+    _ha_export_default HOMEASSISTANT_LLM_ENABLED    "$(_ha_toml home_assistant.llm enabled)"
+    _ha_export_default HOMEASSISTANT_LLM_BASE_URL   "$(_ha_toml home_assistant.llm base_url)"
+    _ha_export_default HOMEASSISTANT_LLM_MODEL      "$(_ha_toml home_assistant.llm model)"
+    _ha_export_default HOMEASSISTANT_LLM_MAX_TOKENS "$(_ha_toml home_assistant.llm max_tokens)"
+}
+
+cmd_homeassistant() {
+    local subcmd="${1:-help}"
+    shift 2>/dev/null || true
+    case "$subcmd" in
+        up)
+            if [[ "$(_ha_toml home_assistant enabled)" != "true" ]]; then
+                echo -e "${RED}Home Assistant is not enabled.${NC} Set enabled = true under [home_assistant] in agentbox.toml, then run: $0 homeassistant up" >&2
+                exit 1
+            fi
+            _ensure_visionclaw_network
+            _ha_project_toml
+            local tdir="${HOMEASSISTANT_TENANTS_DIR:-}"
+            [[ -z "$tdir" ]] && tdir="$(sed -n 's/^HOMEASSISTANT_TENANTS_DIR=//p' "$ENV_FILE" 2>/dev/null | tail -1 || true)"
+            if [[ -n "$tdir" && ! -e /.dockerenv && ! -d "$tdir" ]]; then
+                echo -e "${YELLOW}Tenants directory $tdir does not exist on this host; docker will create it empty (root-owned). Create it first if a tenant repo owns it.${NC}"
+            fi
+            echo -e "${CYAN}Building and starting the Home Assistant sidecar...${NC}"
+            echo -e "${YELLOW}Bridge networking only: mDNS/SSDP discovery and USB radios are out of scope (ADR-2223).${NC}"
+            docker compose "${HOMEASSISTANT_COMPOSE_ARGS[@]}" up -d --build || {
+                echo -e "${RED}Build or start failed. Logs: $0 homeassistant logs${NC}" >&2
+                exit 1
+            }
+            echo -e "${GREEN}homeassistant dispatched.${NC} First boot takes a minute or two. Check: $0 homeassistant health / $0 homeassistant logs"
+            local ha_bind="${HOMEASSISTANT_BIND:-}" ha_port="${HOMEASSISTANT_PORT:-}"
+            [[ -z "$ha_bind" ]] && ha_bind="$(sed -n 's/^HOMEASSISTANT_BIND=//p' "$ENV_FILE" 2>/dev/null | tail -1 || true)"
+            [[ -z "$ha_port" ]] && ha_port="$(sed -n 's/^HOMEASSISTANT_PORT=//p' "$ENV_FILE" 2>/dev/null | tail -1 || true)"
+            echo -e "  ${GREEN}URL:${NC} http://${ha_bind:-127.0.0.1}:${ha_port:-8123}"
+            ;;
+        down)
+            # Never -v: the agentbox-homeassistant-config volume holds the owner's state.
+            docker compose "${HOMEASSISTANT_COMPOSE_ARGS[@]}" down
+            echo -e "${GREEN}homeassistant stopped.${NC} Config volume agentbox-homeassistant-config kept."
+            ;;
+        restart)
+            # Needed after adding or removing a tenant or a tenant file.
+            docker compose "${HOMEASSISTANT_COMPOSE_ARGS[@]}" restart homeassistant
+            ;;
+        logs)    docker compose "${HOMEASSISTANT_COMPOSE_ARGS[@]}" logs -f --tail 100 ;;
+        status)  docker compose "${HOMEASSISTANT_COMPOSE_ARGS[@]}" ps ;;
+        health)
+            docker exec homeassistant hass-tenants health \
+                && echo -e "${GREEN}homeassistant healthy${NC}" \
+                || { echo -e "${RED}homeassistant unhealthy (still starting? see logs)${NC}"; exit 1; }
+            ;;
+        rebuild)
+            # Build before replacement, retaining cached layers and the live service
+            # if compilation fails. `up --build` below reuses the successful build.
+            cmd_homeassistant up
+            ;;
+        validate)
+            # What the next start would skip, and hygiene warnings, per tenant.
+            docker exec homeassistant hass-tenants validate /tenants "$@"
+            ;;
+        shell)   docker exec -it homeassistant sh ;;
+        help|*)
+            cat <<HA_HELP
+${CYAN}homeassistant — optional Home Assistant Core sidecar with a directory tenant contract (ADR-2223)${NC}
+
+  $0 homeassistant up        Build + start (refuses unless [home_assistant].enabled = true)
+  $0 homeassistant down      Stop and remove the container (never removes the config volume)
+  $0 homeassistant restart   Restart in place (after adding or removing a tenant or tenant file)
+  $0 homeassistant logs      Follow logs
+  $0 homeassistant status    Compose ps
+  $0 homeassistant health    In-container healthcheck
+  $0 homeassistant validate  Check the mounted tenants against the contract (--strict, --json)
+  $0 homeassistant rebuild   Build with cached layers, then replace on success
+  $0 homeassistant shell     Shell into the container
+
+Off by default. Deployment values: environment, then .env (HOMEASSISTANT_*), then
+[home_assistant] in agentbox.toml. See docs/user/homeassistant.md.
+HA_HELP
             ;;
     esac
 }
@@ -2938,6 +3065,7 @@ case "${CMD:-}" in
     gui-tools)         cmd_gui_tools "$@" ;;
     isaac-sim)         cmd_isaac_sim "$@" ;;
     openmed)           cmd_openmed "$@" ;;
+    homeassistant)     cmd_homeassistant "$@" ;;
     bonsai)            cmd_bonsai "$@" ;;
     voice)             cmd_voice "$@" ;;
     config)            cmd_config "$@" ;;

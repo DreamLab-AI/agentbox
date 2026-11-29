@@ -919,6 +919,19 @@ reason = "nostr-rs-relay SQLite journal and WAL require a writable durable path"
 writable_volumes = ["consultations-data:/var/lib/agentbox/consultations"]
 reason = "consultant tier writes JSONL audit log per call"
 
+[home_assistant]
+enabled = true
+version = "2026.11.3"
+port = 8123
+bind = "127.0.0.1"
+time_zone = "Europe/London"
+
+[home_assistant.llm]
+enabled = true
+base_url = ""
+model = ""
+max_tokens = 1536
+
 [dream_machine]
 enabled = true
 hp_host = "${CONNECTED_NODE_SSH}"

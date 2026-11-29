@@ -433,6 +433,10 @@
             "supersplat": {
               "type": "boolean",
               "description": "ADR-2177: build the pinned SuperSplat editor (served by [program:supersplat] on 0.0.0.0:8795, docker network only) and put splat-transform on PATH. Default false when absent."
+            },
+            "gltf_optimise": {
+              "type": "boolean",
+              "description": "Put the pinned gltf-transform CLI and KTX-Software (ktx, toktx) on PATH for glTF web optimisation (meshopt, Draco, KTX2, WebP). No service. Default false when absent."
             }
           }
         },
@@ -3258,6 +3262,63 @@
         "record_events": {
           "type": "boolean",
           "description": "Register the voice-paned event-spool hooks: Claude Code Stop and Notification (root session and every profile) and the Codex notify program. BOOT-class. Takes effect only when enabled is true; never replaces an existing Codex notify."
+        }
+      }
+    },
+    "home_assistant": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Optional Home Assistant Core sidecar (ADR-2223): its own compose file (docker-compose.homeassistant.yml, ./agentbox.sh homeassistant), not part of the agentbox image. Other repositories plug in through a read-only tenants directory (docs/user/homeassistant.md). Deployment values are overridden by HOMEASSISTANT_* in the environment or the gitignored .env.",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "default": false,
+          "description": "Allow `./agentbox.sh homeassistant up`. Off = the command refuses."
+        },
+        "version": {
+          "type": "string",
+          "pattern": "^[0-9]{4}\\.[0-9]{1,2}\\.[0-9]{1,2}$",
+          "description": "Upstream home-assistant/home-assistant image tag (HA_VERSION build arg). Bump to upgrade."
+        },
+        "port": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65535,
+          "description": "Published host port (container port is 8123)."
+        },
+        "bind": {
+          "type": "string",
+          "description": "Host address the port is published on. Loopback by default; set HOMEASSISTANT_BIND in .env to a LAN address to publish on the LAN."
+        },
+        "time_zone": {
+          "type": "string",
+          "description": "IANA time zone for the container (TZ), e.g. Europe/London."
+        },
+        "llm": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Local OpenAI-compatible language model scaffold: a generated rest_command.local_llm_chat package plus the baked hass_local_openai_llm integration.",
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "default": false,
+              "description": "Generate the rest_command package at start. Needs base_url."
+            },
+            "base_url": {
+              "type": "string",
+              "description": "OpenAI-compatible /v1 root. A deployment value: set HOMEASSISTANT_LLM_BASE_URL in .env."
+            },
+            "model": {
+              "type": "string",
+              "description": "Model id sent in each chat completion. A deployment value: set HOMEASSISTANT_LLM_MODEL in .env."
+            },
+            "max_tokens": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1536,
+              "description": "max_tokens for each completion. Reasoning models need at least 1536."
+            }
+          }
         }
       }
     },

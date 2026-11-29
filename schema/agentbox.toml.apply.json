@@ -61,6 +61,11 @@
       "name": "Sovereign System One (local typed decisions)",
       "summary": "ADR-2094: repoints BOTH System One consumers (the live skill router, ADR-2091, and Jev verbatim compaction, ADR-2093) from api.typesafe.ai at a LAN sidecar — system-one-facade on systemone:8097 over a loopback-only laya engine (services/laya-engine, open weights, Apache-2.0). The façade absorbs the capacity gap the cloud never had: option shortlisting (embedding-ranked top shortlist_k, always retaining none/other) and state windowing (top window_k), then re-expands so the answer names one of the CALLER'S original options with probability mass over ALL of them. BOOT-class HERE: the entrypoint runs `agentbox-manifest sso-project` and projects AGENTBOX_SKILL_ROUTE_API/_MODEL into runtime-env.sh and the router hook, plus baseUrl/model/backendLocal into the jev-compaction plugin userConfig — a flip applies on container restart and needs no image rebuild. The SIDECAR is a separate lifecycle (./agentbox.sh systemone up, docker-compose.system-one.yml, GPU, ~1.7 GB of weights on a named volume); enabling the gate without the sidecar running leaves the consumers failing open to their built-in paths. Disabled ⇒ NOTHING is projected and the cloud path is byte-identical (ADR-2020). An endpoint that is not LAN/loopback is REFUSED, not projected (E075), and the email taint fence keys off the explicit backendLocal boolean, never off the URL (ADR-2094 §5). Validator: E075/W073; W071/W072 stand down when this gate is on because TYPESAFE_API_KEY is no longer on the path."
     },
+    "home_assistant.enabled": {
+      "class": "live",
+      "name": "Home Assistant sidecar (optional)",
+      "summary": "ADR-2223: upstream Home Assistant Core as its own compose sidecar (docker-compose.homeassistant.yml), not part of the agentbox image. Bridge network, config on the agentbox-homeassistant-config volume, other repositories plug in through a read-only tenants directory; [home_assistant.llm] adds a local OpenAI-compatible model scaffold. ./agentbox.sh homeassistant; refuses to start unless enabled."
+    },
     "integrations.activity_sink": {
       "class": "boot",
       "name": "Activity sink hook",
@@ -370,6 +375,11 @@
       "class": "rebuild",
       "name": "3DGS stack",
       "summary": "Gaussian-splatting toolchain (E006), CUDA-gated."
+    },
+    "skills.spatial_and_3d.gltf_optimise": {
+      "class": "rebuild",
+      "name": "glTF web optimisation (gltf-transform + KTX-Software)",
+      "summary": "The pinned @gltf-transform/cli (lib/gltf-transform.nix) and nixpkgs ktx-tools (ktx, toktx, ktxinfo) on PATH: meshopt/Draco geometry compression, KTX2 ETC1S/UASTC textures (gltf-transform finds ktx through its wrapper PATH), WebP and resize via the bundled sharp. No service, no port. REBUILD-class — package set resolved at image composition. Default false when absent."
     },
     "skills.spatial_and_3d.qgis": {
       "class": "rebuild",

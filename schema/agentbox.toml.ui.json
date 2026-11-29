@@ -186,6 +186,10 @@
       "label": "Security",
       "group": "security"
     },
+    "home_assistant": {
+      "label": "Home Assistant sidecar",
+      "group": "platform"
+    },
     "privacy_filter": {
       "label": "Privacy filter",
       "group": "security"
