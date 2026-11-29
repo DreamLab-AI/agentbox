@@ -31,6 +31,11 @@ source assertions from locally inferred mappings; an external equivalence link
 requires stronger evidence than a related-topic link. Validate vocabulary
 changes as schema changes before importing pages that depend on new fields.
 
+When a converted seed asserts prerequisites, keep `requires` and `depends-on`
+one-way and acyclic (they are transitive; a cycle makes every member require
+itself). Map a seed's symmetric or "see also" relationship to `related-to`, not
+to a pair of `requires`.
+
 Validate a staged overlay of the full corpus: an isolated directory containing
 `vault.toml`, `ontology/vocabulary.yaml` and the proposed `knowledge/`/`working/`
 trees. Run the same `ontomark validate`, `ontomark conflicts` and relevant build checks

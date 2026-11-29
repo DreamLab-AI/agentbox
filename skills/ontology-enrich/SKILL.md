@@ -52,6 +52,15 @@ that each bridge has a defensible meaning and that the chosen relation is
 actually emitted into the intended consumer; provisional keys may be valid
 without appearing in Turtle.
 
+`requires` and `depends-on` are one-way and acyclic. Both are transitive, so a
+cycle of any length makes every member require itself and stalls ELK and
+HermiT. Use `requires` only when the source cannot exist or function without
+the target, and point it at the more foundational class. A return path between
+two pages is never a second `requires`: use `related-to`, `bridges-to`, `uses`,
+`supports` or `enables`, whichever says what the link means. Before adding a
+`requires`, check the target does not already reach the source;
+`ontomark conflicts` reports `DEPENDENCY_CYCLE` (ontomark 0.12.0 and later).
+
 Read [../ontology-core/references/obsidian-authoring.md](../ontology-core/references/obsidian-authoring.md)
 for the authoring contract and licensed seed conversion. Use `ontology-core`
 for new domains or schema work and `ontology-augment` for live graph queries.
