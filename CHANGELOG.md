@@ -4,6 +4,14 @@ All notable changes to agentbox are documented here. Format inspired by [Keep a 
 
 ## [Unreleased]
 
+### Ruflo Nix template compatibility (2026-11-29)
+
+- Scope a packaging fix to Ruflo 3.80.9: copied helpers and skill templates remain
+  owner-writable even when their Nix sources are read-only. Source bytes and signed
+  helper contents are unchanged; linked or foreign-owned destinations are refused.
+- Cover first init and forced re-init as a non-root user, plus nine permission
+  regressions. Fix a `pipefail`/`grep -q` false-SKIP in the live no-mods test.
+
 ### Home Assistant sidecar (2026-11-28, ADR-2223)
 
 - Optional, TOML-gated Home Assistant Core sidecar: `docker-compose.homeassistant.yml`,

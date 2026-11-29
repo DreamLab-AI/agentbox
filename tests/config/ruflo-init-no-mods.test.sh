@@ -8,6 +8,7 @@
 # @claude-flow/cli bin/cli.js (or `claude-flow` is on PATH).
 set -euo pipefail
 root="$(cd "$(dirname "$0")/../.." && pwd)"
+node --test "$root/tests/config/ruflo-helper-copies.test.cjs"
 fail=0
 # grep exits 1 for "no match" (fine) and >1 for an error (never a pass).
 set +e
@@ -32,12 +33,21 @@ cli=()
 if [[ -n "${RUFLO_CLI:-}" ]]; then cli=(node "$RUFLO_CLI")
 elif command -v claude-flow >/dev/null 2>&1; then cli=(claude-flow)
 else echo 'SKIP: live check (no RUFLO_CLI and no claude-flow on PATH)'; exit 0; fi
-if ! "${cli[@]}" init --help 2>/dev/null | grep -q -- '--mods'; then
+if ! cli_help="$("${cli[@]}" init --help 2>&1)"; then
+  echo "FAIL: live CLI help failed: $cli_help"; exit 1
+fi
+# Do not pipe the producer into grep -q under pipefail: an early reader exit
+# can SIGPIPE Node and falsely turn this real regression test into SKIP.
+if ! grep -q -- '--mods' <<< "$cli_help"; then
   echo 'SKIP: live check (this ruflo has no --mods flag)'; exit 0
 fi
 work="$(mktemp -d)"; trap 'rm -rf "$work"' EXIT
 mkdir -p "$work/home" "$work/proj"
-( cd "$work/proj" && HOME="$work/home" "${cli[@]}" init --force --no-mods >/dev/null 2>&1 )
+( cd "$work/proj" && HOME="$work/home" "${cli[@]}" init --force --no-mods --no-skills-sh --no-codex-detect >"$work/init.log" 2>&1 ) || { cat "$work/init.log"; exit 1; }
+# Nix source templates are 0444: first init must leave its copies writable,
+# and forcing init again must not fail overwriting them (2026-11-29 regression).
+node -e 'const fs=require("fs");const s=fs.statSync(process.argv[1]);if(!(s.mode & 0o200))throw Error("statusline copy is not owner-writable")' "$work/proj/.claude/helpers/statusline.cjs"
+( cd "$work/proj" && HOME="$work/home" "${cli[@]}" init --force --no-mods --no-skills-sh --no-codex-detect >"$work/reinit.log" 2>&1 ) || { cat "$work/reinit.log"; exit 1; }
 node -e '
 const s = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"));
 const bad = [];

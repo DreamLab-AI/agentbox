@@ -31,6 +31,8 @@ on:
       - 'tests/config/declared-vs-running.test.js'
       - 'tests/config/fixtures/runtime-state.json'
       - 'tests/config/ruflo-console.test.mjs'
+      - 'tests/config/ruflo-helper-copies.test.cjs'
+      - 'tests/config/ruflo-init-no-mods.test.sh'
       - 'tests/config/runtime-delivery.test.cjs'
       - 'config/build-registry.json'
       - 'agentbox.sh'
@@ -86,6 +88,8 @@ on:
       - 'tests/config/declared-vs-running.test.js'
       - 'tests/config/fixtures/runtime-state.json'
       - 'tests/config/ruflo-console.test.mjs'
+      - 'tests/config/ruflo-helper-copies.test.cjs'
+      - 'tests/config/ruflo-init-no-mods.test.sh'
       - 'tests/config/runtime-delivery.test.cjs'
       - 'config/build-registry.json'
       - 'agentbox.sh'
@@ -144,6 +148,9 @@ jobs:
 
       - name: Non-disruptive preparation and scoped activation (ADR-2132)
         run: node --test tests/config/runtime-delivery.test.cjs
+
+      - name: Ruflo template-copy permissions and no-mods contract
+        run: bash tests/config/ruflo-init-no-mods.test.sh
 
       - name: check-seccomp (high-value syscall denials intact)
         run: sh scripts/ci/check-seccomp.sh

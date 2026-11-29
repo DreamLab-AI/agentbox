@@ -1,0 +1,80 @@
+--- a/node_modules/@claude-flow/cli/dist/src/init/executor.js
++++ b/node_modules/@claude-flow/cli/dist/src/init/executor.js
+@@ -1476,10 +1476,24 @@
+  * packages pinned to this CLI's version on the pinned channel.
+  */
+ function copyHelperPinned(sourcePath, destPath, file, options) {
++    // Nix source templates are read-only. Only adjust this user's regular,
++    // unlinked destination; never chmod through a link or modify source bytes.
++    let existing;
++    try {
++        existing = fs.lstatSync(destPath);
++    } catch (error) {
++        if (error.code !== 'ENOENT') throw error;
++    }
++    if (existing) {
++        if (!existing.isFile() || existing.nlink !== 1 || existing.uid !== process.getuid())
++            throw new Error('Refusing non-owned or linked helper destination: ' + destPath);
++        fs.chmodSync(destPath, (existing.mode & 0o777) | 0o200);
++    }
+     if (isSignedHelper(file))
+         fs.copyFileSync(sourcePath, destPath);
+     else
+         copyFilePinned(sourcePath, destPath, options.channel, true);
++    fs.chmodSync(destPath, (fs.statSync(destPath).mode & 0o777) | 0o200);
+ }
+ /**
+  * Find source .claude directory for statusline files
+--- a/node_modules/@claude-flow/cli/dist/src/init/pinning.js
++++ b/node_modules/@claude-flow/cli/dist/src/init/pinning.js
+@@ -191,18 +191,32 @@
+-export function copyFilePinned(src, dest, channel = 'pinned', script = false) {
+-    const version = pinnedVersion();
+-    if (channel !== 'pinned' || !version) {
+-        fs.copyFileSync(src, dest);
+-        return;
+-    }
+-    const raw = fs.readFileSync(src);
+-    if (raw.includes(0)) {
+-        fs.copyFileSync(src, dest);
+-        return;
+-    }
+-    // Package docs name old releases in prose; only floating tags are pinned.
+-    const { text, changes } = rewriteOurRefs(raw.toString('utf-8'), version, undefined, 'none', script);
+-    if (changes.length === 0)
+-        fs.copyFileSync(src, dest);
+-    else
+-        fs.writeFileSync(dest, text, 'utf-8');
+-}
++export function copyFilePinned(src, dest, channel = 'pinned', script = false) {
++    // Nix templates are read-only; only change owned, unlinked copies.
++    let existing;
++    try { existing = fs.lstatSync(dest); } catch (error) {
++        if (error.code !== 'ENOENT') throw error;
++    }
++    if (existing) {
++        if (!existing.isFile() || existing.nlink !== 1 || existing.uid !== process.getuid())
++            throw new Error('Refusing non-owned or linked template destination: ' + dest);
++        fs.chmodSync(dest, (existing.mode & 0o777) | 0o200);
++    }
++    const copyWritable = () => {
++        fs.copyFileSync(src, dest);
++        fs.chmodSync(dest, (fs.statSync(dest).mode & 0o777) | 0o200);
++    };
++    const version = pinnedVersion();
++    if (channel !== 'pinned' || !version) {
++        copyWritable();
++        return;
++    }
++    const raw = fs.readFileSync(src);
++    if (raw.includes(0)) {
++        copyWritable();
++        return;
++    }
++    // Package docs name old releases in prose; only floating tags are pinned.
++    const { text, changes } = rewriteOurRefs(raw.toString('utf-8'), version, undefined, 'none', script);
++    if (changes.length === 0)
++        copyWritable();
++    else
++        fs.writeFileSync(dest, text, 'utf-8');
++}

@@ -320,6 +320,15 @@ in
         mkdir -p $out/lib/${pname}
         cp -r ./. $out/lib/${pname}/
 
+        ${lib.optionalString (pkgName == "ruflo" && version == "3.80.9") ''
+          # 2026-11-29: Nix templates are 0444. init copies signed helpers byte-for-byte
+          # then regenerates statusline.cjs; re-init also overwrites skills. Both fail
+          # EACCES as a non-root user unless copied destinations are owner-writable.
+          # Change destination permissions only; never template bytes/signatures.
+          # Drop when upstream copies helpers owner-writable and non-root init/re-init pass.
+          patch -d "$out/lib/${pname}" -p1 < ${./patches/ruflo-writable-helper-copies.patch}
+        ''}
+
         # ---- Sharp <0.33 native-binary loader bridge --------------------
         # Stage 2's `npm install --ignore-scripts` skips sharp's postinstall
         # hook, which is the step that copies the platform native binary
