@@ -7,8 +7,8 @@ implementation_status: partial
 activation_status: staged
 supersedes: []
 superseded_by: []
-verified_commit: d754bd382d53739c5373450f47da7e60624a18aa
-verified_paths: []
+verified_commit: 50984e97c676dfefc42b1314ca558192f173facd
+verified_paths: [config/hooks/lib/transcript-repair.cjs, config/hooks/transcript-repair.cjs, config/entrypoint-unified.sh, config/registered-hooks.txt, services/agentbox-manifest/src/stacks.rs, tests/config/transcript-repair.test.mjs, services/agentbox-manifest/tests/golden/stacks.claude-core.settings.json, docs/reference/claude-context/runtime-files.md]
 owner: operator
 review_trigger: Claude Code fixes how a function-hook session.compact install persists replayed rows, or factrail repins past 0.1.3
 repo: agentbox

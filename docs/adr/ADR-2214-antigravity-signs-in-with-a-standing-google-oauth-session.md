@@ -7,7 +7,7 @@ implementation_status: partial
 activation_status: inactive
 supersedes: []
 superseded_by: []
-verified_commit: 7b610b630f256ae673c3d950d04690781fdcdd2a
+verified_commit: 50984e97c676dfefc42b1314ca558192f173facd
 verified_paths: [flake.nix, docker-compose.yml, agentbox.toml, scripts/provision-antigravity.cjs, mcp/consultants/antigravity/server.js, config/entrypoint-unified.sh, skills/mcp.json, tests/config/antigravity-provision.test.cjs, tests/config/antigravity-consultant-auth.test.cjs, tests/config/compose-persistence.test.cjs]
 owner: jjohare
 review_trigger: an agy upgrade that moves its token or changes refresh behaviour, a change to the ~/.gemini mount, or a return to API billing
@@ -18,6 +18,21 @@ acceptance_boundary: Offline provisioning and consultant tests pass and agy 1.5.
 ---
 
 # ADR-2214 — Antigravity signs in with a standing Google OAuth session
+
+## Scoped transcript-repair verification — 2026-11-30
+
+Reviewed the governed delta through `50984e97c676dfefc42b1314ca558192f173facd`: `config/entrypoint-unified.sh`.
+The boot/profile changes add only the silent PostCompact, Stop and SessionEnd
+repair hooks and a detached 45-day transcript sweep (ADR-2226). Typed UUID
+validation and an fsynced write-ahead undo journal guard same-length edits;
+journal failure leaves history untouched. Public repair switches/paths are
+classified, the profile golden includes the three hooks, and CI runs the
+11-case repair suite. The manifest crate tests, 45 agent reconciliation checks,
+boot and supervisor contracts, custody inventory and port gates pass.
+Existing adapters, model pins, memory geometry, role authority, published ports
+and persistent mounts are unchanged. The native-compactor circuit breaker
+remains an upstream limitation, not a claimed fix. Existing status axes and
+unrelated acceptance limits remain; activation is not claimed by this source check.
 
 ## Scoped source and deployment checks — 2026-11-29
 

@@ -7,7 +7,7 @@ implementation_status: complete
 activation_status: live
 supersedes: []
 superseded_by: []
-verified_commit: 7b610b630f256ae673c3d950d04690781fdcdd2a
+verified_commit: 50984e97c676dfefc42b1314ca558192f173facd
 verified_paths: [agentbox.toml, setup/agentbox.default.toml, schema/agentbox.toml.schema.json, config/entrypoint-unified.sh, mcp/servers/lib/ontology-local.js, mcp/servers/lib/ontology-index-build.js, scripts/ontology-condense-scheduler.mjs, scripts/ontology-condense-refresh.sh, skills/podcast-knowledge-ingest/SKILL.md, skills/ontology-core/SKILL.md, skills/ontology-enrich/SKILL.md, skills/ontology-augment/SKILL.md, skills/web-summary/SKILL.md]
 owner: jjohare
 review_trigger: any new skill, MCP server, or supervised program that reads or writes authored markdown
@@ -17,6 +17,21 @@ lineage: ADR-2003 (manifest-driven composition), ADR-2008 (single source of trut
 ---
 
 # ADR-2028 — `[vault]` is the single path authority for the authored corpus
+
+## Scoped transcript-repair verification — 2026-11-30
+
+Reviewed the governed delta through `50984e97c676dfefc42b1314ca558192f173facd`: `config/entrypoint-unified.sh`.
+The boot/profile changes add only the silent PostCompact, Stop and SessionEnd
+repair hooks and a detached 45-day transcript sweep (ADR-2226). Typed UUID
+validation and an fsynced write-ahead undo journal guard same-length edits;
+journal failure leaves history untouched. Public repair switches/paths are
+classified, the profile golden includes the three hooks, and CI runs the
+11-case repair suite. The manifest crate tests, 45 agent reconciliation checks,
+boot and supervisor contracts, custody inventory and port gates pass.
+Existing adapters, model pins, memory geometry, role authority, published ports
+and persistent mounts are unchanged. The native-compactor circuit breaker
+remains an upstream limitation, not a claimed fix. Existing status axes and
+unrelated acceptance limits remain; activation is not claimed by this source check.
 
 ## Scoped source and deployment checks — 2026-11-29
 

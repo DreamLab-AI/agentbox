@@ -7,7 +7,7 @@ implementation_status: complete
 activation_status: staged
 supersedes: []
 superseded_by: []
-verified_commit: 7b610b630f256ae673c3d950d04690781fdcdd2a
+verified_commit: 50984e97c676dfefc42b1314ca558192f173facd
 verified_paths: [lib/factrail.nix, lib/lockfiles/factrail-4a41df38.Cargo.lock, lib/claude-code-binary.nix, config/entrypoint-unified.sh, config/claude-plugins/.claude-plugin/marketplace.json, scripts/factrail-store-migrate.mjs, tests/config/factrail-store-migrate.test.mjs, tests/config/factrail-projection.test.sh, schema/agentbox.toml.schema.json, scripts/bake-ruflo-console.sh, scripts/ruflo-console-project.mjs, tests/config/ruflo-console.test.mjs]
 owner: jjohare
 review_trigger: a factrail rev bump in lib/factrail.nix, the end of the post-rebuild residency soak, a Claude Code function-hook API change, or a decision to train a local judge on recorded Jev decisions
@@ -17,6 +17,21 @@ lineage: ADR-2093 (the decision this implements; amends its implementation, not 
 ---
 
 # ADR-2121 — Implement Jev compaction with factrail — fact rails in Rust, baked at a pinned commit
+
+## Scoped transcript-repair verification — 2026-11-30
+
+Reviewed the governed delta through `50984e97c676dfefc42b1314ca558192f173facd`: `config/entrypoint-unified.sh`.
+The boot/profile changes add only the silent PostCompact, Stop and SessionEnd
+repair hooks and a detached 45-day transcript sweep (ADR-2226). Typed UUID
+validation and an fsynced write-ahead undo journal guard same-length edits;
+journal failure leaves history untouched. Public repair switches/paths are
+classified, the profile golden includes the three hooks, and CI runs the
+11-case repair suite. The manifest crate tests, 45 agent reconciliation checks,
+boot and supervisor contracts, custody inventory and port gates pass.
+Existing adapters, model pins, memory geometry, role authority, published ports
+and persistent mounts are unchanged. The native-compactor circuit breaker
+remains an upstream limitation, not a claimed fix. Existing status axes and
+unrelated acceptance limits remain; activation is not claimed by this source check.
 
 ## Scoped source and deployment checks — 2026-11-29
 

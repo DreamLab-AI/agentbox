@@ -7,7 +7,7 @@ implementation_status: partial
 activation_status: live
 supersedes: [ADR-2002, ADR-2063, ADR-2079]
 superseded_by: []
-verified_commit: 7b610b630f256ae673c3d950d04690781fdcdd2a
+verified_commit: 50984e97c676dfefc42b1314ca558192f173facd
 verified_paths: [services/agentbox-sessions, config/session-plane, lib/agentbox-sessions.nix, flake.nix, flake.lock, agentbox.toml, config/entrypoint-unified.sh, config/role-accounts.json, config/custody/session-plane-acl.json, config/tab0-bridge, config/nostr-gateway/gateway.cjs, config/nip98-proxy, config/tmux-autostart.sh, config/hooks/session-state.cjs, config/registered-hooks.txt, scripts/session-provision.mjs, scripts/session-control.cjs, scripts/activation/session-plane-acceptance.mjs, management-api/lib/system-manifest.js, schema/agentbox.toml.schema.json, services/agentbox-manifest/src/stacks.rs, services/agentbox-manifest/src/stacks_env.rs, tests/cli/session-launch-contract.test.mjs, tests/cli/session-control.test.cjs, tests/config/session-plane-notify.test.sh]
 owner: jjohare
 review_trigger: Antigravity signed in and OpenRouter answering the canned round trip (closes §11 acceptance → implementation complete); any AoE consumer found to have been missed
@@ -15,6 +15,21 @@ repo: agentbox
 ---
 
 # ADR-2153 — Replace Agent of Empires with an owned, tmux-backed session plane that reconciles to the manifest
+
+## Scoped transcript-repair verification — 2026-11-30
+
+Reviewed the governed delta through `50984e97c676dfefc42b1314ca558192f173facd`: `config/entrypoint-unified.sh`, `config/registered-hooks.txt`, `services/agentbox-manifest/src/stacks.rs`.
+The boot/profile changes add only the silent PostCompact, Stop and SessionEnd
+repair hooks and a detached 45-day transcript sweep (ADR-2226). Typed UUID
+validation and an fsynced write-ahead undo journal guard same-length edits;
+journal failure leaves history untouched. Public repair switches/paths are
+classified, the profile golden includes the three hooks, and CI runs the
+11-case repair suite. The manifest crate tests, 45 agent reconciliation checks,
+boot and supervisor contracts, custody inventory and port gates pass.
+Existing adapters, model pins, memory geometry, role authority, published ports
+and persistent mounts are unchanged. The native-compactor circuit breaker
+remains an upstream limitation, not a claimed fix. Existing status axes and
+unrelated acceptance limits remain; activation is not claimed by this source check.
 
 ## Scoped source and deployment checks — 2026-11-29
 

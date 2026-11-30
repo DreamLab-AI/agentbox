@@ -7,7 +7,7 @@ implementation_status: partial
 activation_status: live
 supersedes: []
 superseded_by: []
-verified_commit: 33daf858a91f3809db66b18ef918091861ba321c
+verified_commit: 50984e97c676dfefc42b1314ca558192f173facd
 verified_paths: [scripts/ci/check-ports-loopback.sh, scripts/ci/check-ports-loopback.mjs, tests/security/ports-gate.test.mjs, .github/workflows/invariants.yml, flake.nix, docker-compose*.yml]
 owner: jjohare
 review_trigger: Any new entry on the SANCTIONED list, or a new compose overlay file
@@ -17,6 +17,21 @@ lineage: legacy ADR-045 (sovereign ingress front door), R-003 (loopback publish 
 ---
 
 # ADR-2013 — Loopback-only compose publishes except the sanctioned-exposure list
+
+## Scoped transcript-repair verification — 2026-11-30
+
+Reviewed the governed delta through `50984e97c676dfefc42b1314ca558192f173facd`: `.github/workflows/invariants.yml`.
+The boot/profile changes add only the silent PostCompact, Stop and SessionEnd
+repair hooks and a detached 45-day transcript sweep (ADR-2226). Typed UUID
+validation and an fsynced write-ahead undo journal guard same-length edits;
+journal failure leaves history untouched. Public repair switches/paths are
+classified, the profile golden includes the three hooks, and CI runs the
+11-case repair suite. The manifest crate tests, 45 agent reconciliation checks,
+boot and supervisor contracts, custody inventory and port gates pass.
+Existing adapters, model pins, memory geometry, role authority, published ports
+and persistent mounts are unchanged. The native-compactor circuit breaker
+remains an upstream limitation, not a claimed fix. Existing status axes and
+unrelated acceptance limits remain; activation is not claimed by this source check.
 
 ## Scoped CI verification — 2026-11-29
 
