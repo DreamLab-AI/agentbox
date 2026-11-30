@@ -35,6 +35,7 @@
 own   nostr-live-mirror.cjs            SessionStart,UserPromptSubmit,Stop,SessionEnd  8
 own   fleet-session-start.sh           SessionStart                                   8
 own   ontology-monitor.cjs             SessionEnd                                     10
+own   transcript-repair.cjs            PostCompact,Stop,SessionEnd                    15
 own   turn-sink.cjs                    UserPromptSubmit,Stop                          5
 own   colloquy-reflect-candidates.cjs  Stop,SubagentStop                              10
 own   trajectory-recorder.cjs          Stop,SubagentStop                              10

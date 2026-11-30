@@ -1738,6 +1738,42 @@ else { console.log('  [fleet] fleet-session-start hook already registered'); }
 FLEETJS
 fi
 
+# ── Transcript repair (ADR-2226): resume must not drop history behind a compaction ──
+# A function-hook compaction (factrail) replays the kept history after compact_boundary
+# but leaves each tool_result pointing at its pre-boundary parent, so resume prints
+# "Earlier messages in this session weren't loaded" and starts from an orphan.
+# config/hooks/transcript-repair.cjs patches the uuids in place (same length, undoable).
+# Reconcile-not-append: a stale command self-heals. Boot also sweeps recent transcripts,
+# detached, so the first resume after a rebuild is already repaired. Off: AGENTBOX_TRANSCRIPT_REPAIR=0.
+_TR_HOOK="/opt/agentbox/config/hooks/transcript-repair.cjs"
+if [ -f "$_TR_HOOK" ] && command -v node >/dev/null 2>&1; then
+  TR_HOOK="$_TR_HOOK" SETTINGS="$_CLAUDE_SETTINGS" node <<'TRJS' || true
+const fs = require('fs');
+const f = process.env.SETTINGS, hook = process.env.TR_HOOK, MARK = 'transcript-repair.cjs';
+let s = {}; try { s = JSON.parse(fs.readFileSync(f, 'utf8')); } catch {}
+s.hooks = s.hooks || {};
+let changed = false;
+for (const evt of ['PostCompact', 'Stop', 'SessionEnd']) {
+  const want = `node ${hook} ${evt} || true`;
+  s.hooks[evt] = s.hooks[evt] || [];
+  let found = false;
+  for (const g of s.hooks[evt]) for (const h of (g.hooks || [])) {
+    if (!String(h.command || '').includes(MARK)) continue;
+    found = true;
+    if (h.command !== want || h.timeout !== 15) { h.command = want; h.timeout = 15; changed = true; }
+  }
+  if (!found) { s.hooks[evt].push({ hooks: [{ type: 'command', command: want, timeout: 15 }] }); changed = true; }
+}
+if (changed) { fs.writeFileSync(f, JSON.stringify(s, null, 2)); console.log('  [transcript-repair] registered PostCompact/Stop/SessionEnd hooks in settings.json'); }
+else { console.log('  [transcript-repair] hooks already registered'); }
+TRJS
+  if [ "${AGENTBOX_TRANSCRIPT_REPAIR:-1}" != "0" ]; then
+    ( run_as_devuser env HOME=/home/devuser WORKSPACE="${WORKSPACE:-/home/devuser/workspace}" \
+        node --max-old-space-size=4096 "$_TR_HOOK" sweep --days 45 >/dev/null 2>&1 || true ) &
+    echo "  [transcript-repair] boot sweep started in the background (log: ~/.claude/transcript-repair/hook.log)"
+  fi
+fi
+
 # ── Ontology monitor: register the gated SessionEnd hook in the ROOT settings.json ──
 # ADR-2068. `[ontology_monitor] enabled` already reaches every PROFILE session via
 # `agentbox-manifest provision-stacks` (stacks.rs `learning_hooks()` + the settings `env`

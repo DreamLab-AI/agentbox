@@ -59,7 +59,7 @@ detect changes to files it already lists — it is structurally blind to **addit
 is exactly how a new crate landed unlicensed under ADR-2030 while the record still read as
 verified and its `review_trigger` ("any new crate under `services/`") sat unactioned.
 
-_178 record(s). Regenerate with_ `node scripts/adr-index-gen.js docs/adr`.
+_179 record(s). Regenerate with_ `node scripts/adr-index-gen.js docs/adr`.
 
 | ID | Title | Domain | Date | Decision | Impl | Activation | Supersedes | Superseded by | Owner | Repo |
 |----|-------|--------|------|----------|------|------------|------------|---------------|-------|------|
@@ -241,3 +241,4 @@ _178 record(s). Regenerate with_ `node scripts/adr-index-gen.js docs/adr`.
 | [ADR-2223](ADR-2223-home-assistant-as-an-optional-sidecar-with-a-directory-tenant-contract.md) | Home Assistant as an optional sidecar with a directory tenant contract | — | 2026-11-28 | proposed | partial | inactive | — | — | jjohare | agentbox |
 | [ADR-2224](ADR-2224-instrumental-music-beds-are-ace-step-1-5-on-core-comfyui-nodes.md) | Instrumental music beds are ACE-Step 1.5 XL turbo on core ComfyUI nodes, provisioned by a pinned profile | BASELINE-container | 2026-11-29 | proposed | partial | staged | — | — | jjohare | agentbox |
 | [ADR-2225](ADR-2225-explainer-videos-are-built-by-one-rust-runtime-from-a-single-plan.md) | Explainer videos are built by one Rust runtime from a single plan, with recorded journeys, a fixed-gain programme mix, a request-hash generation cache and a post-render gate | BASELINE-container | 2026-11-29 | proposed | partial | staged | — | — | jjohare | agentbox |
+| [ADR-2226](ADR-2226-repair-compaction-transcripts-so-resume-keeps-the-history.md) | Repair compaction transcripts so resume keeps the history | — | 2026-11-30 | accepted | partial | staged | — | — | operator | agentbox |

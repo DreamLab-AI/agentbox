@@ -338,6 +338,21 @@ fn build_profile(name: &str, config: &Value, env: &Env, gates: &Gates) -> Result
     if let Some(sink) = &gates.activity_sink {
         add_activity_sink_hooks(&mut hooks, env, sink, name);
     }
+    // ADR-2226: a function-hook compaction leaves tool_result rows pointing before
+    // compact_boundary, so resume drops the history. Isolated profiles do not inherit
+    // root settings; repair their transcripts too. The hook honours
+    // AGENTBOX_TRANSCRIPT_REPAIR=0 and the path comes from the hook input.
+    for event in ["PostCompact", "Stop", "SessionEnd"] {
+        hooks.as_object_mut().unwrap()
+            .entry(event.to_string())
+            .or_insert_with(|| Value::Array(Vec::new()))
+            .as_array_mut().unwrap()
+            .push(serde_json::json!({"hooks": [{
+                "type": "command",
+                "command": format!("node /opt/agentbox/config/hooks/transcript-repair.cjs {event} || true"),
+                "timeout": 15
+            }]}));
+    }
 
     let settings = serde_json::json!({
         "stack": name,
