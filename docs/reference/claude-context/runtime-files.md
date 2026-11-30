@@ -87,6 +87,15 @@ other results keep head, fact lines and tail, and the full output is saved under
 `/factrail on|off|status` is the switch. Without a key or on judge failure, `fallback`
 (`rules` | `summary`) decides.
 
+Function-hook transcript repair (ADR-2226) keeps replayed tool results linked to
+the kept history across resume. Root and profile settings register the silent,
+fail-open `transcript-repair.cjs` on `PostCompact`, `Stop` and `SessionEnd`;
+boot sweeps the last 45 days in the background. Repairs validate UUID shape and
+fsync an undo journal before same-length, in-place edits; journal failures leave
+history untouched. State and undo logs live under `~/.claude/transcript-repair/`.
+`AGENTBOX_TRANSCRIPT_REPAIR=0` disables automatic repair. This is not a native
+compactor circuit breaker; that still needs an upstream change.
+
 Jev times the advisor (ADR-2135): `[features.jev_checkpoints]` installs the `jev-checkpoints`
 function-hook plugin (`config/claude-plugins/jev-checkpoints`, baked while the gate is on, tests
 stripped). Checkpoints: done-without-verification, repeated failure (local), plan, and subagent

@@ -32,6 +32,7 @@ const path = require('path');
 const crypto = require('crypto');
 
 const UUID_LEN = 36;
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 // Guard for per-turn and boot passes; `AGENTBOX_TRANSCRIPT_REPAIR_MAX_MB` raises it for a manual repair.
 const MAX_FILE_BYTES = (Number(process.env.AGENTBOX_TRANSCRIPT_REPAIR_MAX_MB) || 768) * 1024 * 1024;
 const HEAD_WINDOW = 600; // `"parentUuid"` is the first key of a row; never patch a nested occurrence
@@ -201,7 +202,7 @@ function plan(buf, parsed) {
       let ok = true;
       const rowPatches = [];
       for (const e of edits) {
-        if (e.old.length !== UUID_LEN || e.next.length !== UUID_LEN) { ok = false; unpatchable.push({ line: i, reason: 'uuid is not 36 characters' }); break; }
+        if (typeof e.old !== 'string' || typeof e.next !== 'string' || !UUID_PATTERN.test(e.old) || !UUID_PATTERN.test(e.next)) { ok = false; unpatchable.push({ line: i, reason: 'invalid UUID shape' }); break; }
         const needle = Buffer.from(`"${e.key}":"${e.old}"`);
         const at = buf.indexOf(needle, row.off);
         const optional = e.key !== 'parentUuid';
@@ -277,6 +278,10 @@ function repairFile(file, { dryRun = false, log = true } = {}) {
       res.approx = p.patches.filter((x) => x.kind === 'parentUuid' && x.approx).length;
       return res;
     }
+    // Record and fsync the intended replacements before touching history. If
+    // journal creation fails, the hook still fails open but leaves the file alone.
+    // A concurrent owner may make an intent stale; undo already checks new bytes.
+    if (log) writeUndoLog(file, p.patches);
     const applied = [];
     for (const pt of p.patches) {
       const check = Buffer.alloc(UUID_LEN);
@@ -289,7 +294,6 @@ function repairFile(file, { dryRun = false, log = true } = {}) {
     res.patched = applied.length;
     res.exact = applied.filter((x) => x.kind === 'parentUuid' && !x.approx).length;
     res.approx = applied.filter((x) => x.kind === 'parentUuid' && x.approx).length;
-    if (log && applied.length) writeUndoLog(file, applied);
     const after = Buffer.alloc(size);
     let g2 = 0;
     while (g2 < size) { const n = fs.readSync(fd, after, g2, size - g2, g2); if (n <= 0) break; g2 += n; }
@@ -312,12 +316,14 @@ function undoLogPath(file) {
 }
 
 function writeUndoLog(file, applied) {
+  const p = undoLogPath(file);
+  fs.mkdirSync(path.dirname(p), { recursive: true, mode: 0o700 });
+  const ts = new Date().toISOString();
+  const fd = fs.openSync(p, 'a', 0o600);
   try {
-    const p = undoLogPath(file);
-    fs.mkdirSync(path.dirname(p), { recursive: true });
-    const ts = new Date().toISOString();
-    fs.appendFileSync(p, applied.map((a) => JSON.stringify({ ts, file: path.resolve(file), off: a.off, old: a.old, new: a.new, kind: a.kind, approx: a.approx })).join('\n') + '\n');
-  } catch { /* the log is a convenience; the repair stands without it */ }
+    fs.writeFileSync(fd, applied.map((a) => JSON.stringify({ ts, file: path.resolve(file), off: a.off, old: a.old, new: a.new, kind: a.kind, approx: a.approx })).join('\n') + '\n');
+    fs.fsyncSync(fd);
+  } finally { fs.closeSync(fd); }
 }
 
 /** Reverse the logged patches for a file, newest first, where the bytes still read as written. */

@@ -33,6 +33,7 @@ on:
       - 'tests/config/ruflo-console.test.mjs'
       - 'tests/config/ruflo-helper-copies.test.cjs'
       - 'tests/config/ruflo-init-no-mods.test.sh'
+      - 'tests/config/transcript-repair.test.mjs'
       - 'tests/config/runtime-delivery.test.cjs'
       - 'config/build-registry.json'
       - 'agentbox.sh'
@@ -90,6 +91,7 @@ on:
       - 'tests/config/ruflo-console.test.mjs'
       - 'tests/config/ruflo-helper-copies.test.cjs'
       - 'tests/config/ruflo-init-no-mods.test.sh'
+      - 'tests/config/transcript-repair.test.mjs'
       - 'tests/config/runtime-delivery.test.cjs'
       - 'config/build-registry.json'
       - 'agentbox.sh'
@@ -151,6 +153,9 @@ jobs:
 
       - name: Ruflo template-copy permissions and no-mods contract
         run: bash tests/config/ruflo-init-no-mods.test.sh
+
+      - name: Transcript repair preserves history and undo safety (ADR-2226)
+        run: node --test tests/config/transcript-repair.test.mjs
 
       - name: check-seccomp (high-value syscall denials intact)
         run: sh scripts/ci/check-seccomp.sh

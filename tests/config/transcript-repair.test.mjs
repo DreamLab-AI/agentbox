@@ -83,6 +83,29 @@ test('is idempotent and undo restores the original bytes', () => {
   assert.ok(fs.readFileSync(f).equals(orig));
 });
 
+test('rejects malformed 36-character replacement UUIDs without changing transcript bytes', () => {
+  for (const invalid of ['"' + 'a'.repeat(35), '\u00e9'.repeat(36), 'z'.repeat(36)]) {
+    const d = sandbox();
+    const { rows, copy } = faulty();
+    copy.a.uuid = invalid;
+    const f = write(d, rows), before = fs.readFileSync(f);
+    const res = lib.repairFile(f);
+    assert.equal(res.patched, 0);
+    assert.ok(res.unpatchable > 0);
+    assert.ok(fs.readFileSync(f).equals(before));
+  }
+});
+
+test('an unwritable undo journal prevents changes to the transcript', () => {
+  const d = sandbox();
+  fs.writeFileSync(path.join(d, 'state'), 'not a directory');
+  const f = write(d, faulty().rows), before = fs.readFileSync(f);
+  const res = lib.repairFile(f);
+  assert.equal(res.status, 'error');
+  assert.equal(res.patched, 0);
+  assert.ok(fs.readFileSync(f).equals(before));
+});
+
 test('a parent with no replayed copy is attached to the nearest earlier row and flagged approx', () => {
   const d = sandbox();
   const { rows } = faulty();

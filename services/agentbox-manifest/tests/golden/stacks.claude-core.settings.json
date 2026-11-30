@@ -101,6 +101,15 @@
             "timeout": 10
           }
         ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node /opt/agentbox/config/hooks/transcript-repair.cjs SessionEnd || true",
+            "timeout": 15
+          }
+        ]
       }
     ],
     "Stop": [
@@ -119,6 +128,15 @@
             "type": "command",
             "command": "node /opt/agentbox/config/hooks/session-state.cjs Stop || true",
             "timeout": 3
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node /opt/agentbox/config/hooks/transcript-repair.cjs Stop || true",
+            "timeout": 15
           }
         ]
       }
@@ -161,6 +179,17 @@
             "type": "command",
             "command": "node /opt/agentbox/config/hooks/session-state.cjs Notification || true",
             "timeout": 3
+          }
+        ]
+      }
+    ],
+    "PostCompact": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node /opt/agentbox/config/hooks/transcript-repair.cjs PostCompact || true",
+            "timeout": 15
           }
         ]
       }
