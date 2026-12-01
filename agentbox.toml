@@ -2099,7 +2099,9 @@ peg_script             = "51205e05b5bae0b9eff8dfd893444817558f67a6acfc8d47b0b650
 announce_mirror        = "https://raw.githubusercontent.com/DreamLab-AI/sidestr-dreamlab-txbt4/main"
 mirror                 = true    # its own Git repo; Pages builds are disabled
 mirror_checkout        = "/home/devuser/workspace/sidestr/mirror-dreamlab-txbt4"
-faucet                 = true    # plain sats; no asset on this chain
+faucet                 = true    # sats plus BLAKES7 per grant
+faucet_asset           = "BLAKES7"  # the chain's issued asset (treasury held 8.25M at 2026-12-01); "" = sats only
+faucet_units           = 1000    # BLAKES7 per grant, as DREAM on sidestr:dreamlab
 faucet_key_file        = "/home/devuser/workspace/sidestr/agents/treasury-dreamlab-txbt4.key"
 faucet_sats            = 1000
 checkpoint_every       = 0       # SC5: off. To anchor: N > 0 plus checkpoint_wallet (ADR-2103 Open)
