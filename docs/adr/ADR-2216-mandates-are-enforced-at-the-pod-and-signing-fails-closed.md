@@ -7,7 +7,7 @@ implementation_status: complete
 activation_status: staged
 supersedes: []
 superseded_by: []
-verified_commit: 2ebab0fc626250bc5e6b07dd3b77301f62837756
+verified_commit: 9588fda5997abaf3224c73428852fa9c5860b363
 verified_paths: [management-api/routes/sessions-boundary.js, management-api/lib/mandate-runtime.js, management-api/lib/journal-lock.js, management-api/lib/mandate.js, management-api/lib/mandate-acl.js, management-api/lib/mandate-grant.js, management-api/lib/mandate-revocation.js, management-api/lib/mandate-registry.js, management-api/lib/mandate-signer.js, management-api/lib/mandate-publish.js, management-api/routes/mandate.js, management-api/routes/voice-intent.js, services/nostr-pod-bridge/src/identity_port, config/custody/identity-port-acl.json]
 owner: jjohare
 review_trigger: management-api moving to its own uid, a second pod owner per container, a session-DID pod signer, solid-pod-rs changing its ACL sidecar layout, or the identity port gaining a generic 30078 grant
@@ -21,7 +21,7 @@ acceptance_boundary: Unit, lifecycle and Rust port tests pass, and the integrati
 
 ## Scoped forum-v2 relay verification — 2026-12-01
 
-Reviewed the governed delta through `2ebab0fc626250bc5e6b07dd3b77301f62837756`: `config/custody/identity-port-acl.json`. The change repoints every forum consumer from the retired v1 workers to the v2 workers (`forum_relay_url`, `forum_auth_api`, the governance and poker relay values, code defaults, identity-port relay allow-lists), adds the `check-no-v1-forum-endpoints` invariant and corrects the JunkieJarvis start-up log's brain label. Nothing this record governs (ADR-2216 — Mandates are enforced at the pod, and mandate signing fails closed) changes meaning; the decision holds. Activation is not claimed by this source check.
+Reviewed the governed delta through `9588fda5997abaf3224c73428852fa9c5860b363`: `config/custody/identity-port-acl.json`. The change repoints every forum consumer from the retired v1 workers to the v2 workers (`forum_relay_url`, `forum_auth_api`, the governance and poker relay values, code defaults, identity-port relay allow-lists), adds the `check-no-v1-forum-endpoints` invariant and corrects the JunkieJarvis start-up log's brain label. Nothing this record governs (ADR-2216 — Mandates are enforced at the pod, and mandate signing fails closed) changes meaning; the decision holds. Activation is not claimed by this source check.
 
 ## Context
 ADR-043 D4.5 mounted `/v1/mandate` and let a mandate be minted unsigned when no signer existed. The design pass at `3f66d51ff` found a mandate was never enforced anywhere: `acl_turtle` was rendered but never PUT, it targeted `<container>/.acl` while solid-pod-rs reads `<container-without-slash>.acl`, and it used root-relative IRIs with no owner block. The kind-30078 event was signed and never published. voice-intent accepted a presented `revoked:false` event forever. `ensureMandate` re-minted over a revoked record. Revoke only rewrote the local registry, signed with the operator stack (unsigned without one), and cached a failed signer lookup for the process. ADR-2064 made pod requests fail closed, ADR-2078 chose the sovereign identity as the pods signer, ADR-2122 put signing behind the identity port, and ADR-2100 keeps authority-increasing settlement behind the gate; the mandate path honoured none of these.

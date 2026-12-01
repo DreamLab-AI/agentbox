@@ -7,7 +7,7 @@ implementation_status: complete
 activation_status: staged
 supersedes: []
 superseded_by: []
-verified_commit: 2ebab0fc626250bc5e6b07dd3b77301f62837756
+verified_commit: 9588fda5997abaf3224c73428852fa9c5860b363
 verified_paths: [services/dream-engine/src/*.rs, scripts/dream-inbox.mjs]
 owner: jjohare
 review_trigger: any estate repo going live or gaining external users (contributors, customers, a public deployment others depend on); a forge identity that separates agent merges from human merges (ADR-2190's trigger); any engine change that makes a merge, an inbox answer or a governance decision happen without an agent session acting
@@ -23,7 +23,7 @@ acceptance_boundary: "Source at 21318b600 shows the engine opens draft PRs only 
 
 ## Scoped forum-v2 relay verification — 2026-12-01
 
-Reviewed the governed delta through `2ebab0fc626250bc5e6b07dd3b77301f62837756`: `services/dream-engine/src/relay.rs`. The change repoints every forum consumer from the retired v1 workers to the v2 workers (`forum_relay_url`, `forum_auth_api`, the governance and poker relay values, code defaults, identity-port relay allow-lists), adds the `check-no-v1-forum-endpoints` invariant and corrects the JunkieJarvis start-up log's brain label. Nothing this record governs (ADR-2197 — An operator-delegated agent sweep (yolo mode) may merge dream PRs and clear the dream backlog on non-live repos) changes meaning; the decision holds. Activation is not claimed by this source check.
+Reviewed the governed delta through `9588fda5997abaf3224c73428852fa9c5860b363`: `services/dream-engine/src/relay.rs`. The change repoints every forum consumer from the retired v1 workers to the v2 workers (`forum_relay_url`, `forum_auth_api`, the governance and poker relay values, code defaults, identity-port relay allow-lists), adds the `check-no-v1-forum-endpoints` invariant and corrects the JunkieJarvis start-up log's brain label. Nothing this record governs (ADR-2197 — An operator-delegated agent sweep (yolo mode) may merge dream PRs and clear the dream backlog on non-live repos) changes meaning; the decision holds. Activation is not claimed by this source check.
 
 ## Context
 
