@@ -4281,7 +4281,17 @@
             "faucet_sats": {
               "type": "integer",
               "minimum": 0,
-              "description": "Plain sats per grant (no asset is issued on this chain)."
+              "description": "Plain fee sats per grant."
+            },
+            "faucet_asset": {
+              "type": "string",
+              "pattern": "^[A-Z0-9]{0,16}$",
+              "description": "The issued asset each grant also carries (BLAKES7 on this chain). Empty or absent ⇒ sats only."
+            },
+            "faucet_units": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Units of faucet_asset per grant (default 100; ignored when faucet_asset is empty)."
             },
             "checkpoint_every": {
               "type": "integer",
