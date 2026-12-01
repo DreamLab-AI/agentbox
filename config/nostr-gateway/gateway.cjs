@@ -85,7 +85,7 @@ const { execFile, execFileSync } = require('child_process');
 const { clip, clipTail, splitParts } = require(path.join(__dirname, 'dm-parts.cjs'));
 
 // ── constants (mirror parity) ───────────────────────────────────────────────
-const DEFAULT_RELAY = 'wss://dreamlab-nostr-relay.solitary-paper-764d.workers.dev';
+const DEFAULT_RELAY = 'wss://dreamlab-nostr-relay-v2.solitary-paper-764d.workers.dev';
 const KIND_GIFT_WRAP = 1059;
 const KIND_DM_RUMOR = 14;
 const KIND_AUTH = 22242;   // NIP-42

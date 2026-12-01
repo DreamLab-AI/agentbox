@@ -46,7 +46,7 @@ commands are a **self-DM** in that same thread. No new contact, no new key.
 
 Add the relay as a **DM / private-messaging relay** in Amethyst (the NIP-17
 `kind:10050` list) so it fetches gift wraps — the same relay the mirror uses:
-`wss://dreamlab-nostr-relay.solitary-paper-764d.workers.dev`.
+`wss://dreamlab-nostr-relay-v2.solitary-paper-764d.workers.dev`.
 
 ## Commands
 

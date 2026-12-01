@@ -50,7 +50,7 @@ const fs = require('fs');
 const path = require('path');
 
 // ── Cloud relay (operator constraint: EXCLUSIVELY this relay) ────────────────
-const DEFAULT_RELAY = 'wss://dreamlab-nostr-relay.solitary-paper-764d.workers.dev';
+const DEFAULT_RELAY = 'wss://dreamlab-nostr-relay-v2.solitary-paper-764d.workers.dev';
 
 // Total wall-clock budget for the whole hook (connect + publish). The Claude
 // Code hook timeout is ~8s; we stay well under it and fail-open on expiry.

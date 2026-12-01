@@ -171,7 +171,7 @@ intent_args      = ""                  # extra leading args, space-separated
 agent_event_auth = "nip98"             # off | nip98 — IR1: default hardened; operator CLI is unaffected (in-process path)
 # Private point-to-point relay for governance event exchange with the forum.
 # Set via NOSTR_RELAYS env var at runtime; this field documents the target.
-forum_relay_url  = "wss://dreamlab-nostr-relay.solitary-paper-764d.workers.dev"
+forum_relay_url  = "wss://dreamlab-nostr-relay-v2.solitary-paper-764d.workers.dev"
 max_event_bytes  = 131072
 messages_per_sec = 5
 retention_days   = 30

@@ -185,7 +185,7 @@ intent_args      = ""                  # extra leading args, space-separated
 agent_event_auth = "nip98"             # off | nip98 — IR1: default hardened; operator CLI is unaffected (in-process path)
 # Private point-to-point relay for governance event exchange with the forum.
 # Set via NOSTR_RELAYS env var at runtime; this field documents the target.
-forum_relay_url  = "wss://dreamlab-nostr-relay.solitary-paper-764d.workers.dev"
+forum_relay_url  = "wss://dreamlab-nostr-relay-v2.solitary-paper-764d.workers.dev"
 # Base URL of the forum AUTH WORKER (not the relay). It owns the governance
 # receipts endpoint the mutation owner posts to:
 #   POST {forum_auth_api}/api/governance/receipts/{response_event_id}/application
@@ -196,7 +196,7 @@ forum_relay_url  = "wss://dreamlab-nostr-relay.solitary-paper-764d.workers.dev"
 # The FORUM_AUTH_API env var overrides this at runtime. Empty = not configured:
 # receipts are journalled as authority.receipt-post-failed and QUEUED for
 # replay, never dropped.
-forum_auth_api   = "https://dreamlab-auth-api.solitary-paper-764d.workers.dev"
+forum_auth_api   = "https://dreamlab-auth-api-v2.solitary-paper-764d.workers.dev"
 max_event_bytes  = 131072
 messages_per_sec = 5
 retention_days   = 30
@@ -222,7 +222,7 @@ info_contact     = ""
 # AGENTBOX_FORUM_GOVERNANCE_RELAY / AGENTBOX_FORUM_GOVERNANCE_SIGNERS (csv);
 # changes need a rebuild. Validated by E078 / W075.
 [sovereign_mesh.forum_governance]
-relay_url = "wss://dreamlab-nostr-relay.solitary-paper-764d.workers.dev"
+relay_url = "wss://dreamlab-nostr-relay-v2.solitary-paper-764d.workers.dev"
 signers   = ["b41654017f6850b13857d19d8ae0e3f88f1365600cab0321e8101c9e92682f7a"]  # beema — operator browser-extension key; never the box key
 
 # ── Multi-tenant did:nostr user pods (PRD-007, ADR-017) ─────────────────────
@@ -2135,7 +2135,7 @@ enabled   = true
 key_file  = "/home/devuser/workspace/sidestr/agents/poker-citizen.key"
 # state   = "/home/devuser/workspace/sidestr/agents/poker-citizen.json"   # unset: run-citizen.sh picks the
 #           workspace ledger flag-off and the custody ledger under [security].role_isolation (ADR-2122)
-relay     = "wss://dreamlab-nostr-relay.solitary-paper-764d.workers.dev"
+relay     = "wss://dreamlab-nostr-relay-v2.solitary-paper-764d.workers.dev"
 daily_cap = 20000    # DREAM the house pays out per day at most
 # alert_pubkey = ""   # operator npub1… or 64 hex: halted payout debts arrive as a gift-wrapped DM (docs/user/poker-citizen.md)
 
@@ -2151,7 +2151,7 @@ ticker    = "BLAKES7"
 asset_id  = "10f8c355f7bbdafb80101146a5973d554a27dd2ee9475f191c2b0b483b43ee5b"   # BLAKES7 issue, txbt4 sidechain height 247, 2026-10-03
 key_file  = "/home/devuser/workspace/sidestr/agents/poker-citizen-txbt4.key"
 port      = 3451
-relay     = "wss://dreamlab-nostr-relay.solitary-paper-764d.workers.dev"
+relay     = "wss://dreamlab-nostr-relay-v2.solitary-paper-764d.workers.dev"
 daily_cap = 200000   # BLAKES7 the house pays out per day at most
 
 # [poker_coach] (forum kit coach.rs; website [poker] coach_pubkey): the practice
@@ -2165,7 +2165,7 @@ daily_cap = 200000   # BLAKES7 the house pays out per day at most
 [poker_coach]
 enabled    = true
 key_file   = "/home/devuser/workspace/sidestr/agents/poker-coach.key"   # pubkey 032f0527…ea50 — forum [[agents]] poker-coach
-relay      = "wss://dreamlab-nostr-relay.solitary-paper-764d.workers.dev"
+relay      = "wss://dreamlab-nostr-relay-v2.solitary-paper-764d.workers.dev"
 llm_url    = "http://192.168.2.132:8084/v1"
 model      = "qwen3.8-27b-heretic-q8_0"
 extra_file = ""        # unset: config/poker/coach-llm.json

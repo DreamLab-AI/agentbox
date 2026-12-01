@@ -245,7 +245,7 @@ Properties that distinguish it from the digest:
   straight to your pubkey with NIP-59. The only network egress is the encrypted
   gift wrap.
 - **Cloud relay, exclusively.** It publishes *only* to the cloud relay
-  (`wss://dreamlab-nostr-relay.solitary-paper-764d.workers.dev`) and never reads
+  (`wss://dreamlab-nostr-relay-v2.solitary-paper-764d.workers.dev`) and never reads
   the `NOSTR_RELAYS` fan-out list, so mirror traffic never reaches public relays
   like `relay.damus.io`. Override the target only for testing via
   `NOSTR_MIRROR_RELAY`.

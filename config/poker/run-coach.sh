@@ -20,7 +20,7 @@ set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 WORKSPACE="${WORKSPACE:-$HOME/workspace}"
 KEY="${POKER_COACH_KEY_FILE:-$WORKSPACE/sidestr/agents/poker-coach.key}"
-RELAY="${POKER_COACH_RELAY:-wss://dreamlab-nostr-relay.solitary-paper-764d.workers.dev}"
+RELAY="${POKER_COACH_RELAY:-wss://dreamlab-nostr-relay-v2.solitary-paper-764d.workers.dev}"
 EXTRA="${POKER_COACH_LLM_EXTRA_FILE:-$HERE/coach-llm.json}"
 [ -r "$KEY" ] || { echo "run-coach: missing $KEY" >&2; exit 1; }
 [ -n "${POKER_COACH_LLM_URL:-}" ] || { echo "run-coach: POKER_COACH_LLM_URL is unset" >&2; exit 1; }
