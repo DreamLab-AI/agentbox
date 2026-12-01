@@ -195,7 +195,7 @@ impl PublishingKey {
 }
 
 /// The live forum relay (DreamLab Cloudflare worker).
-pub const DEFAULT_RELAY: &str = "wss://dreamlab-nostr-relay.solitary-paper-764d.workers.dev";
+pub const DEFAULT_RELAY: &str = "wss://dreamlab-nostr-relay-v2.solitary-paper-764d.workers.dev";
 
 /// The relay the engine talks to: `DREAM_RELAY`, else the legacy
 /// `DREAM_DIGEST_RELAY`, else [`DEFAULT_RELAY`].

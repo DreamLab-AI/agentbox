@@ -20,7 +20,7 @@ const { operatorKeyHex } = require(path.join(__dirname, '..', 'hooks', 'lib', 'o
 const { splitParts } = require(path.join(__dirname, 'dm-parts.cjs'));
 const MAX_BODY = 3500;
 
-const DEFAULT_RELAY = 'wss://dreamlab-nostr-relay.solitary-paper-764d.workers.dev';
+const DEFAULT_RELAY = 'wss://dreamlab-nostr-relay-v2.solitary-paper-764d.workers.dev';
 const KIND_DM_RUMOR = 14;
 const KIND_AUTH = 22242;
 const AB = path.resolve(__dirname, '..', '..');

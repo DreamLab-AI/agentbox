@@ -24,24 +24,24 @@
       "nip98_url_prefixes": ["manifest:integrations.solid_pod_rs.base_url"],
       "relays": [
         "ws://127.0.0.1:7777",
-        "wss://dreamlab-nostr-relay.solitary-paper-764d.workers.dev"
+        "wss://dreamlab-nostr-relay-v2.solitary-paper-764d.workers.dev"
       ]
     },
     "junkiejarvis": {
       "file": "JUNKIEJARVIS_PRIVKEY_HEX",
       "required": false,
-      "relays": ["ws://127.0.0.1:7777", "wss://dreamlab-nostr-relay.solitary-paper-764d.workers.dev"]
+      "relays": ["ws://127.0.0.1:7777", "wss://dreamlab-nostr-relay-v2.solitary-paper-764d.workers.dev"]
     },
     "gateway": {
       "file": "derived-gateway",
       "gateway_child": true,
-      "relays": ["ws://127.0.0.1:7777", "wss://dreamlab-nostr-relay.solitary-paper-764d.workers.dev"]
+      "relays": ["ws://127.0.0.1:7777", "wss://dreamlab-nostr-relay-v2.solitary-paper-764d.workers.dev"]
     },
     "agent_governance": {
       "file": "DREAM_GOVERNANCE_PRIVKEY_HEX",
       "required": false,
       "agent_governance": true,
-      "relays": ["ws://127.0.0.1:7777", "wss://dreamlab-nostr-relay.solitary-paper-764d.workers.dev"]
+      "relays": ["ws://127.0.0.1:7777", "wss://dreamlab-nostr-relay-v2.solitary-paper-764d.workers.dev"]
     }
   },
   "callers": {

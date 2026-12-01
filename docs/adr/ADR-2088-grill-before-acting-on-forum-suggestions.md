@@ -7,7 +7,7 @@ implementation_status: complete
 activation_status: live
 supersedes: []
 superseded_by: []
-verified_commit: 5b02f72a7c380a2a22372aab8141c664a560e5c3
+verified_commit: 2ebab0fc626250bc5e6b07dd3b77301f62837756
 verified_paths: [management-api/lib/junkiejarvis-clarify.js, management-api/lib/junkiejarvis-agent.js, management-api/server.js, scripts/dream-forum-suggestions.mjs, scripts/run-junkiejarvis.cjs, tests/sovereign/junkiejarvis-clarify.test.js, tests/sovereign/junkiejarvis-dm-send.test.js, tests/sovereign/dream-forum-suggestions-jj-gate.test.js]
 owner: jjohare
 review_trigger: any change to the clarity signals, MIN_SPECIFICITY, the 7-day expiry, or the forum-suggestions ingest path
@@ -15,6 +15,10 @@ repo: agentbox
 ---
 
 # ADR-2088 — JunkieJarvis grills the author before acting on an unclear forum item
+
+## Scoped forum-v2 relay verification — 2026-12-01
+
+Reviewed the governed delta through `2ebab0fc626250bc5e6b07dd3b77301f62837756`: `management-api/lib/junkiejarvis-agent.js`, `scripts/dream-forum-suggestions.mjs`. The change repoints every forum consumer from the retired v1 workers to the v2 workers (`forum_relay_url`, `forum_auth_api`, the governance and poker relay values, code defaults, identity-port relay allow-lists), adds the `check-no-v1-forum-endpoints` invariant and corrects the JunkieJarvis start-up log's brain label. Nothing this record governs (ADR-2088 — JunkieJarvis grills the author before acting on an unclear forum item) changes meaning; the decision holds. Activation is not claimed by this source check.
 
 ## Scoped source check — 2026-11-14
 

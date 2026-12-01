@@ -441,6 +441,29 @@ const APOLOGY_COOLDOWN_MS = 30 * 60 * 1000;
  * @param {object} [opts]  { model, fetchImpl, system }
  * @returns {Promise<string>}
  */
+/**
+ * Name the brain callLlm will use, by the same precedence callLlm applies:
+ * an explicit JunkieJarvis endpoint beats the ambient ANTHROPIC_API_KEY, an
+ * OpenAI-compatible key beats OLLAMA_BASE_URL. For the start-up log only.
+ *
+ * @param {NodeJS.ProcessEnv} [env]
+ * @returns {string}
+ */
+function brainLabel(env = process.env) {
+  const hasExplicitOaiBrain = !!(env.JUNKIEJARVIS_LLM_BASE || env.JUNKIEJARVIS_LLM_KEY);
+  if (env.ANTHROPIC_API_KEY && !hasExplicitOaiBrain) return 'anthropic';
+  const oaiKey = env.JUNKIEJARVIS_LLM_KEY || env.ZAI_API_KEY || env.ZAI_ANTHROPIC_API_KEY || env.OPENAI_API_KEY;
+  if (oaiKey) {
+    const zai = !!(env.ZAI_API_KEY || env.ZAI_ANTHROPIC_API_KEY);
+    const base = env.JUNKIEJARVIS_LLM_BASE || (zai ? 'https://api.z.ai/api/paas/v4' : 'https://api.openai.com/v1');
+    let host = base;
+    try { host = new URL(base).host; } catch { /* keep the raw value */ }
+    return `openai-compatible(${host})`;
+  }
+  if (env.OLLAMA_BASE_URL) return 'ollama';
+  return 'none(canned)';
+}
+
 async function callLlm(userText, opts = {}) {
   const fetchImpl = opts.fetchImpl || (typeof fetch === 'function' ? fetch : null);
   if (!fetchImpl) return null;
@@ -1289,9 +1312,7 @@ function startJunkieJarvis(deps = {}) {
       zoneCrypto,
     });
     agent.start();
-    const provider = process.env.ANTHROPIC_API_KEY ? 'anthropic'
-      : (process.env.OLLAMA_BASE_URL ? 'ollama' : 'none(canned)');
-    logger.info({ provider }, 'junkiejarvis: started');
+    logger.info({ provider: brainLabel() }, 'junkiejarvis: started');
     return agent;
   } catch (err) {
     try { logger.warn({ err: err && err.message }, 'junkiejarvis: failed to start (fail-open)'); } catch { /* ignore */ }
@@ -1310,6 +1331,7 @@ module.exports = {
   sendGiftWrappedDm,
   unwrapDmRumor,
   callLlm,
+  brainLabel,
   readPrivHex,
   // pure helpers (exported for tests / reuse)
   isChannelMention,

@@ -47,7 +47,7 @@ const WORKSPACE_ROOT = process.env.WORKSPACE || '/home/devuser/workspace';
 const AGENTBOX_DIR = process.env.AGENTBOX_DIR || join(WORKSPACE_ROOT, 'project/agentbox');
 
 const RELAY_URL = process.env.FORUM_RELAY_URL
-  || 'wss://dreamlab-nostr-relay.solitary-paper-764d.workers.dev';
+  || 'wss://dreamlab-nostr-relay-v2.solitary-paper-764d.workers.dev';
 // Prefixes from the operator-pinned thread URL:
 // https://dreamlab-ai.com/community/forums/welcome/s3969ba8f109c/t5af4677c9d100d89
 const THREAD_PREFIX = process.env.FORUM_THREAD_PREFIX || '5af4677c9d100d89';

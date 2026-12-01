@@ -929,3 +929,18 @@ describe('NostrBridge NIP-42 AUTH', () => {
     bridge.disconnect();
   });
 });
+
+describe('brainLabel', () => {
+  test('names the backend by callLlm precedence, not the first env var present', () => {
+    // The live box sets OLLAMA_BASE_URL *and* an OpenAI-compatible brain; the
+    // old label said "ollama" while every call went to the Loom.
+    expect(jj.brainLabel({ OLLAMA_BASE_URL: 'http://loom:8084/v1', JUNKIEJARVIS_LLM_BASE: 'http://loom:8084/v1', JUNKIEJARVIS_LLM_KEY: 'k' }))
+      .toBe('openai-compatible(loom:8084)');
+    expect(jj.brainLabel({ ANTHROPIC_API_KEY: 'a', JUNKIEJARVIS_LLM_BASE: 'http://loom:8084/v1', OPENAI_API_KEY: 'o' }))
+      .toBe('openai-compatible(loom:8084)');
+    expect(jj.brainLabel({ ANTHROPIC_API_KEY: 'a' })).toBe('anthropic');
+    expect(jj.brainLabel({ ZAI_API_KEY: 'z' })).toBe('openai-compatible(api.z.ai)');
+    expect(jj.brainLabel({ OLLAMA_BASE_URL: 'http://x' })).toBe('ollama');
+    expect(jj.brainLabel({})).toBe('none(canned)');
+  });
+});

@@ -41,7 +41,7 @@ elif [ -z "${POKER_CITIZEN_STATE:-}" ] && [ -r "$CUSTODY_LEDGER" ] \
   echo "run-citizen: CUSTODY-STATE-AHEAD: $CUSTODY_LEDGER is longer than $STATE (hands settled under role_isolation). Refusing to settle twice: copy it over $STATE, or set POKER_CITIZEN_STATE." >&2
   exit 1
 fi
-RELAY="${POKER_CITIZEN_RELAY:-wss://dreamlab-nostr-relay.solitary-paper-764d.workers.dev}"
+RELAY="${POKER_CITIZEN_RELAY:-wss://dreamlab-nostr-relay-v2.solitary-paper-764d.workers.dev}"
 PRODUCER="http://127.0.0.1:${SIDESTR_PORT:-3450}"
 # A chain other than sidestr:dreamlab names its asset explicitly; the binary
 # refuses to start if the producer's chain.json is not that chain's.

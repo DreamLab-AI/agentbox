@@ -76,7 +76,7 @@ sequenceDiagram
 
 ### Mirror relay policy (line 44-88)
 
-- Default relay: `wss://dreamlab-nostr-relay.solitary-paper-764d.workers.dev` (hardcoded).
+- Default relay: `wss://dreamlab-nostr-relay-v2.solitary-paper-764d.workers.dev` (hardcoded).
 - Single override: `NOSTR_MIRROR_RELAY` (must match `wss?://`). Public relays (`NOSTR_RELAYS`) are deliberately ignored.
 - The relay admits a kind-1059 gift wrap only when its first `["p"]` tag recipient is whitelisted; the child-key self-DM satisfies this because the child is pre-whitelisted.
 

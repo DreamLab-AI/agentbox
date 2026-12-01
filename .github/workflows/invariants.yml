@@ -19,6 +19,12 @@ on:
       - 'management-api/**'
       - 'lib/**'
       - 'scripts/**'
+      # check-no-v1-forum-endpoints scans these too.
+      - 'config/**'
+      - 'setup/**'
+      - 'services/dream-engine/**'
+      - 'docs/user/**'
+      - 'docs/developer/**'
       # The gates' own unit tests run in this job, so a change to one of them must
       # re-run it. Without this, tests/security/check-listeners.test.mjs could be
       # edited on main and the listener rule never re-asserted on that push.
@@ -77,6 +83,12 @@ on:
       - 'management-api/**'
       - 'lib/**'
       - 'scripts/**'
+      # check-no-v1-forum-endpoints scans these too.
+      - 'config/**'
+      - 'setup/**'
+      - 'services/dream-engine/**'
+      - 'docs/user/**'
+      - 'docs/developer/**'
       # The gates' own unit tests run in this job, so a change to one of them must
       # re-run it. Without this, tests/security/check-listeners.test.mjs could be
       # edited on main and the listener rule never re-asserted on that push.
@@ -270,6 +282,9 @@ jobs:
 
       - name: check-no-logseq-paths (ADR-2028 — [vault] is the only corpus path authority)
         run: sh scripts/ci/check-no-logseq-paths.sh
+
+      - name: check-no-v1-forum-endpoints (the forum runs on the v2 workers)
+        run: sh scripts/ci/check-no-v1-forum-endpoints.sh
 
       # ADR-2025 / ADR-2085 governed this check but nothing ever ran it (found in the
       # 2026-09-16 script audit). The fixture's whole point is that agentbox and
