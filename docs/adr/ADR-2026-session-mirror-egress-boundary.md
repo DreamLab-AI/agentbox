@@ -7,7 +7,7 @@ implementation_status: partial
 activation_status: inactive
 supersedes: []
 superseded_by: []
-verified_commit: 2ebab0fc626250bc5e6b07dd3b77301f62837756
+verified_commit: 9588fda5997abaf3224c73428852fa9c5860b363
 verified_paths: [config/egress-policy.json, config/hooks/lib/egress-policy.cjs, config/hooks/nostr-live-mirror.cjs, tests/sovereign/egress-boundary.test.js]
 owner: jjohare
 review_trigger: any change to config/hooks/nostr-live-mirror.cjs or the mobile_bridge digest, or the recipient/relay configuration
@@ -19,7 +19,7 @@ domain: SECURITY-profiles
 
 ## Scoped forum-v2 relay verification — 2026-12-01
 
-Reviewed the governed delta through `2ebab0fc626250bc5e6b07dd3b77301f62837756`: `config/hooks/nostr-live-mirror.cjs`. The change repoints every forum consumer from the retired v1 workers to the v2 workers (`forum_relay_url`, `forum_auth_api`, the governance and poker relay values, code defaults, identity-port relay allow-lists), adds the `check-no-v1-forum-endpoints` invariant and corrects the JunkieJarvis start-up log's brain label. The live mirror's default destination moves from the v1 to the v2 forum relay: the same operator relay class, so the egress boundary this record draws is unchanged. Nothing this record governs (ADR-2026 — Session-mirror cloud egress boundary) changes meaning; the decision holds. Activation is not claimed by this source check.
+Reviewed the governed delta through `9588fda5997abaf3224c73428852fa9c5860b363`: `config/hooks/nostr-live-mirror.cjs`. The change repoints every forum consumer from the retired v1 workers to the v2 workers (`forum_relay_url`, `forum_auth_api`, the governance and poker relay values, code defaults, identity-port relay allow-lists), adds the `check-no-v1-forum-endpoints` invariant and corrects the JunkieJarvis start-up log's brain label. The live mirror's default destination moves from the v1 to the v2 forum relay: the same operator relay class, so the egress boundary this record draws is unchanged. Nothing this record governs (ADR-2026 — Session-mirror cloud egress boundary) changes meaning; the decision holds. Activation is not claimed by this source check.
 
 ## Scoped source re-verification — 2026-11-03
 

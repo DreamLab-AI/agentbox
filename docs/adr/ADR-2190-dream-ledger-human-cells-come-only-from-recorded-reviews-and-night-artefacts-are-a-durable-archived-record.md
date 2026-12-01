@@ -7,7 +7,7 @@ implementation_status: complete
 activation_status: staged
 supersedes: []
 superseded_by: []
-verified_commit: 2ebab0fc626250bc5e6b07dd3b77301f62837756
+verified_commit: fc10fcfe6c55087a48724524490a86d9bd097714
 verified_paths: [services/dream-engine/src/review.rs, services/dream-engine/src/archive.rs, services/dream-engine/src/ledger_io.rs, services/dream-engine/src/gitcmd.rs, services/dream-engine/src/records.rs, services/dream-engine/src/lib.rs, services/dream-engine/src/engine.rs, services/dream-engine/src/main.rs, services/dream-engine/src/config.rs, services/dream-engine/src/estate.rs, services/dream-engine/src/digest.rs, services/dream-engine/src/governance.rs, config/tmux-autostart.sh, schema/agentbox.toml.schema.json, setup/agentbox.default.toml]
 owner: jjohare
 review_trigger: a forge identity that separates agent merges from human merges (a dedicated agent account or signed human approvals), which would reopen merge events as review evidence; a review tool that authenticates its reviewer; any change that prunes, relocates or stops archiving the artefact directory; a dream-core release that changes the ledger row or the witness
@@ -21,9 +21,13 @@ acceptance_boundary: "cargo test in services/dream-engine at 542031581 passes 25
 
 # ADR-2190: Dream ledger human cells come only from recorded reviews, and night artefacts are a durable, archived record
 
+## Scoped faucet-asset verification — 2026-12-01
+
+Reviewed the governed delta through `fc10fcfe6c55087a48724524490a86d9bd097714`: `schema/agentbox.toml.schema.json`. The schema declares `faucet_asset` and `faucet_units` on `[sidechain.dreamlab-txbt4]` so that chain's faucet can grant BLAKES7 beside its sats. Nothing this record governs (ADR-2190: Dream ledger human cells come only from recorded reviews, and night artefacts are a durable, archived record) changes meaning; the decision holds. Activation is not claimed by this source check.
+
 ## Scoped forum-v2 relay verification — 2026-12-01
 
-Reviewed the governed delta through `2ebab0fc626250bc5e6b07dd3b77301f62837756`: `setup/agentbox.default.toml`. The change repoints every forum consumer from the retired v1 workers to the v2 workers (`forum_relay_url`, `forum_auth_api`, the governance and poker relay values, code defaults, identity-port relay allow-lists), adds the `check-no-v1-forum-endpoints` invariant and corrects the JunkieJarvis start-up log's brain label. Nothing this record governs (ADR-2190: Dream ledger human cells come only from recorded reviews, and night artefacts are a durable, archived record) changes meaning; the decision holds. Activation is not claimed by this source check.
+Reviewed the governed delta through `9588fda5997abaf3224c73428852fa9c5860b363`: `setup/agentbox.default.toml`. The change repoints every forum consumer from the retired v1 workers to the v2 workers (`forum_relay_url`, `forum_auth_api`, the governance and poker relay values, code defaults, identity-port relay allow-lists), adds the `check-no-v1-forum-endpoints` invariant and corrects the JunkieJarvis start-up log's brain label. Nothing this record governs (ADR-2190: Dream ledger human cells come only from recorded reviews, and night artefacts are a durable, archived record) changes meaning; the decision holds. Activation is not claimed by this source check.
 
 ## Scoped source and deployment checks — 2026-11-29
 

@@ -458,6 +458,9 @@
             pegScript = c.peg_script or "";
             faucetKey = unplaceheld (c.faucet_key_file or "/home/devuser/workspace/sidestr/agents/treasury-${name}.key");
             faucetSats = toString (c.faucet_sats or 1000);
+            # The asset granted beside the sats ("" = sats only) and units per grant.
+            faucetAsset = c.faucet_asset or "";
+            faucetUnits = toString (c.faucet_units or 100);
           }) (lib.filterAttrs (_: v: builtins.isAttrs v) sidechainCfg);
         sidechainAnyFaucet = sidechainFaucet || lib.any (c: c.faucet) (lib.attrValues sidechainChains);
         # [poker_citizen] (forum ADR-2020): the poker table's house seat. Needs
@@ -3525,7 +3528,7 @@ stderr_logfile_maxbytes=5MB
 [program:sidestr-faucet-${c.name}]
 command=/opt/agentbox/config/sidechain/run-faucet.sh
 user=devuser
-environment=HOME="/home/devuser",PATH="${lib.makeBinPath [ sidestrAgentPkg pokerCitizenPkg pkgs.nodejs_22 pkgs.curl pkgs.bash pkgs.coreutils ]}:/usr/local/bin:/bin:/usr/bin",SIDESTR_CHAIN="${c.name}",SIDESTR_PORT="${c.port}",SIDESTR_FAUCET_KEY="${c.faucetKey}",SIDESTR_FAUCET_ASSET="",SIDESTR_FAUCET_SATS="${c.faucetSats}"
+environment=HOME="/home/devuser",PATH="${lib.makeBinPath [ sidestrAgentPkg pokerCitizenPkg pkgs.nodejs_22 pkgs.curl pkgs.bash pkgs.coreutils ]}:/usr/local/bin:/bin:/usr/bin",SIDESTR_CHAIN="${c.name}",SIDESTR_PORT="${c.port}",SIDESTR_FAUCET_KEY="${c.faucetKey}",SIDESTR_FAUCET_ASSET="${c.faucetAsset}",SIDESTR_FAUCET_UNITS="${c.faucetUnits}",SIDESTR_FAUCET_SATS="${c.faucetSats}"
 autostart=true
 autorestart=true
 startsecs=10
