@@ -7,7 +7,7 @@ implementation_status: complete
 activation_status: staged
 supersedes: []
 superseded_by: []
-verified_commit: e31fe2f85faf79b94c1faca393d37902f8ea0db7
+verified_commit: 2ebab0fc626250bc5e6b07dd3b77301f62837756
 verified_paths: [services/dream-engine/src/governance.rs, services/dream-engine/src/digest.rs, services/dream-engine/src/relay.rs, services/dream-engine/src/inbox.rs, services/dream-engine/src/engine.rs, config/hooks/dream-inbox-surface.cjs]
 owner: jjohare
 review_trigger: JunkieJarvis registered in the relay agent_registry and the first night that publishes cases (activation_status → live), or any change to the forum's 31402/31403 wire format
@@ -15,6 +15,10 @@ repo: agentbox
 ---
 
 # ADR-2115 — Dream-machine decisions surface on the forum governance panel
+
+## Scoped forum-v2 relay verification — 2026-12-01
+
+Reviewed the governed delta through `2ebab0fc626250bc5e6b07dd3b77301f62837756`: `services/dream-engine/src/relay.rs`. The change repoints every forum consumer from the retired v1 workers to the v2 workers (`forum_relay_url`, `forum_auth_api`, the governance and poker relay values, code defaults, identity-port relay allow-lists), adds the `check-no-v1-forum-endpoints` invariant and corrects the JunkieJarvis start-up log's brain label. Nothing this record governs (ADR-2115 — Dream-machine decisions surface on the forum governance panel) changes meaning; the decision holds. Activation is not claimed by this source check.
 
 ## Scoped source re-verification — 2026-11-03
 
