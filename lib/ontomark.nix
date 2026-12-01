@@ -48,6 +48,10 @@
 # 0.12.0 adds the DEPENDENCY_CYCLE conflict: a requires / depends-on cycle of any
 # length is a blocking `ontomark conflicts` finding (both properties are
 # transitive, so a cycle stalls ELK and HermiT).
+# 0.13.0 withdraws data/ontology-dl.ttl (one ontology output).
+# 0.14.0 reads the optional `working_private_store` vocabulary key: with `git`,
+# `visibility: private` is accepted and is the default for new working pages
+# (ADR-VG-012 §5 as amended 2026-12-01).
 #
 # Repinning
 # ---------
@@ -55,10 +59,10 @@
 # The asset name keeps the `-linux-gnu` suffix the first release used; the
 # binary itself is static-pie and runs on glibc and Nix hosts alike.
 
-{ lib, pkgs, jev ? false, version ? "0.12.0"
-, hash ? "sha256-PpDM11CBOZq6nl/ua81/exjSfbqP3pYDU9pBWxKwBl8=" }:
+{ lib, pkgs, jev ? false, version ? "0.14.0"
+, hash ? "sha256-Fzov0G2piYfkevJ1PG0pVo5WtLIzFsdG/Cy/2G1cCkY=" }:
 
-# The release binary is built without the Jev feature. Build the same v0.12.0 source
+# The release binary is built without the Jev feature. Build the same v0.14.0 source
 # with `jev` only for the enabled suggestion consumer; off retains the release bytes.
 if jev then pkgs.rustPlatform.buildRustPackage {
   pname = "ontomark";
@@ -66,10 +70,10 @@ if jev then pkgs.rustPlatform.buildRustPackage {
   src = pkgs.fetchFromGitHub {
     owner = "DreamLab-AI";
     repo = "ontomark";
-    rev = "b903e060ecbb08e61d1e1d53b421d4c5dd9a614a"; # v0.12.0
-    hash = "sha256-66YTRsoh00pnaTDu5jl/ABC+9l9/X0cethBj6aKpjxU=";
+    rev = "0767cb39172a129e3cce801ed7286cfca6f5ee43"; # v0.14.0
+    hash = "sha256-A2fSzxqbiAKtJ4Pvn7Z3V3idsorcoaEkrERwhdc08f0=";
   };
-  cargoLock.lockFile = ./lockfiles/ontomark-b903e060.Cargo.lock;
+  cargoLock.lockFile = ./lockfiles/ontomark-0767cb39.Cargo.lock;
   buildAndTestSubdir = "crates/ontomark-cli";
   buildFeatures = [ "jev" ];
   nativeBuildInputs = [ pkgs.pkg-config ];
