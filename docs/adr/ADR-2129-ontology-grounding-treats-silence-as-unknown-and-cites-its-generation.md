@@ -13,6 +13,8 @@ owner: jjohare
 review_trigger: VisionClaw ADR-2128 (versionIRI) or ADR-2127 (tri-valued answers) landing; an agent decision traced to an empty Loom or vault result; the ontology-augment skill's output format changing; the first session on a booted image whose ontology-augment output cites its generation (activation → live)
 repo: agentbox
 domain: GOVERNANCE-capabilities
+evidence_class: source+test+runtime+deployment
+acceptance_boundary: Activation witnessed read-only on 2026-12-02 in the running image sha256 6aae0777 (contents = main 0fd2b5c6c), observations in the Activation witness section and docs/estate-closeout/2026-12-02/activation.md. Not claimed - A grounded (hit) query was not checked. Source is not re-verified past verified_commit.
 ---
 
 # ADR-2129 — Ontology grounding treats silence as unknown and cites its generation

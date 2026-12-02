@@ -14,6 +14,8 @@ review_trigger: the dream engine gaining a tool-using (agentic) model call, or a
 repo: agentbox
 domain: GOVERNANCE-capabilities
 lineage: amends legacy ADR-061 (dream ACCEPT persisted as a draft PR — the typed ```dream-patch contract); builds on ADR-2024 (evidence-gated acceptance) and ADR-070 (self-GC evidence governance)
+evidence_class: source+runtime+deployment
+acceptance_boundary: Activation witnessed read-only on 2026-12-02 in the running image sha256 6aae0777 (contents = main 0fd2b5c6c), observations in the Activation witness section and docs/estate-closeout/2026-12-02/activation.md. Not claimed - The repair path (repair.json) was not inspected for a specific night. Source is not re-verified past verified_commit.
 ---
 
 # ADR-2114 — Dream candidate diffs are written against source the engine reads from the dispatched commit

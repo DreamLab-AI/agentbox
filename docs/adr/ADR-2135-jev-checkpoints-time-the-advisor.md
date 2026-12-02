@@ -14,6 +14,8 @@ review_trigger: the first soak report of injections per hundred turns and USD pe
 repo: agentbox
 domain: GOVERNANCE-capabilities
 lineage: ADR-2134 (the advisor whose consult timing this judges), ADR-2121 (factrail precedent: plugin, gate, egress carve-out), ADR-2090 (egress being widened), ADR-2094 (local backend), ADR-2110 (teacher labels)
+evidence_class: source+test+runtime+deployment
+acceptance_boundary: Activation witnessed read-only on 2026-12-02 in the running image sha256 6aae0777 (contents = main 0fd2b5c6c), observations in the Activation witness section and docs/estate-closeout/2026-12-02/activation.md. Not claimed - Injection rates over a soak were not assessed (spawn mode is shadow). Source is not re-verified past verified_commit.
 ---
 
 # ADR-2135 — Use Jev to time the advisor — jev-checkpoints, with spawn routing shadow-only

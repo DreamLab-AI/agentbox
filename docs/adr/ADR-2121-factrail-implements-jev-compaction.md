@@ -14,6 +14,8 @@ review_trigger: a factrail rev bump in lib/factrail.nix, the end of the post-reb
 repo: agentbox
 domain: GOVERNANCE-capabilities
 lineage: ADR-2093 (the decision this implements; amends its implementation, not its policy), ADR-2094 (local-backend fence relaxation, unchanged)
+evidence_class: source+test+runtime+deployment
+acceptance_boundary: Activation witnessed read-only on 2026-12-02 in the running image sha256 6aae0777 (contents = main 0fd2b5c6c), observations in the Activation witness section and docs/estate-closeout/2026-12-02/activation.md. Not claimed - Compaction quality was not measured. Source is not re-verified past verified_commit.
 ---
 
 # ADR-2121 — Implement Jev compaction with factrail — fact rails in Rust, baked at a pinned commit

@@ -13,6 +13,8 @@ owner: jjohare
 review_trigger: the first sweep that removes a directory a build still needed; a change to how Cargo locks its target directory; the operator deciding whether project/ joins the sweep
 repo: agentbox
 domain: BASELINE-container
+evidence_class: source+test+runtime+deployment
+acceptance_boundary: Activation witnessed read-only on 2026-12-02 in the running image sha256 6aae0777 (contents = main 0fd2b5c6c), observations in the Activation witness section and docs/estate-closeout/2026-12-02/activation.md. Not claimed - The reclaim amounts over time were not reviewed. Source is not re-verified past verified_commit.
 ---
 
 # ADR-2138 — Sweep idle Cargo target directories under supervisord

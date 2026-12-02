@@ -14,6 +14,8 @@ review_trigger: SuperSplat or splat-transform pin bump; any change to the supers
 repo: agentbox
 domain: BASELINE-container
 relates: [ADR-2175, ADR-2062, ADR-2040]
+evidence_class: source+runtime+deployment
+acceptance_boundary: Activation witnessed read-only on 2026-12-02 in the running image sha256 6aae0777 (contents = main 0fd2b5c6c), observations in the Activation witness section and docs/estate-closeout/2026-12-02/activation.md. Not claimed - The editor was not driven in the browser sidecar. Source is not re-verified past verified_commit.
 ---
 
 # ADR-2177: The SuperSplat editor is served in-container and driven in the browser sidecar; splat-transform is on PATH

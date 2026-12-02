@@ -12,6 +12,8 @@ verified_paths: [services/agentbox-manifest/src/system_one.rs, config/hooks/lib/
 owner: operator
 review_trigger: a passing acceptance run per docs/reference/system-one-activation.md on the booted image, memory recall included once its six frozen fixture IDs resolve (activation → live); changes to consumer locality or acceptance thresholds
 repo: agentbox
+evidence_class: source+test+runtime+deployment
+acceptance_boundary: Activation witnessed read-only on 2026-12-02 in the running image sha256 6aae0777 (contents = main 0fd2b5c6c), observations in the Activation witness section and docs/estate-closeout/2026-12-02/activation.md. Not claimed - Per-consumer accuracy was not re-measured. Source is not re-verified past verified_commit.
 ---
 
 # ADR-2155 — Activate typed-decision consumers with a separate private route

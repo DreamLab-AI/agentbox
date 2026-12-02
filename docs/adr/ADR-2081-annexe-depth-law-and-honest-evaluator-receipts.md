@@ -12,6 +12,8 @@ verified_paths: [services/dream-engine/src/engine.rs, services/dream-engine/src/
 owner: jjohare
 review_trigger: first nightly dream-engine run on the rebuilt image (live supervised binary carries 'bash -o pipefail -c', checked 2026-10-30) whose receipts show the annexe depth layout and a pipefail-graded evaluator — that receipt moves this to live; or any change to annexe layout or receipt classification
 repo: agentbox
+evidence_class: source+runtime+deployment
+acceptance_boundary: Activation witnessed read-only on 2026-12-02 in the running image sha256 6aae0777 (contents = main 0fd2b5c6c), observations in the Activation witness section and docs/estate-closeout/2026-12-02/activation.md. Not claimed - The annexe depth law was not observed in a night's output. Source is not re-verified past verified_commit.
 ---
 
 # ADR-2081 — Annexe mirrors workspace depth; evaluator receipts carry the producer's exit code; a no-patch ACCEPT is unproven, not a harness fault

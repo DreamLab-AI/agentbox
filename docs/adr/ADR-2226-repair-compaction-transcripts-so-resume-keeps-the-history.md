@@ -13,7 +13,7 @@ owner: operator
 review_trigger: Claude Code fixes how a function-hook session.compact install persists replayed rows, or factrail repins past 0.1.3
 repo: agentbox
 evidence_class: source+test+runtime+deployment
-acceptance_boundary:
+acceptance_boundary: Activation witnessed read-only on 2026-12-02 in the running image sha256 6aae0777 (contents = main 0fd2b5c6c), observations in the Activation witness section and docs/estate-closeout/2026-12-02/activation.md. Not claimed - None. Source is not re-verified past verified_commit.
 guard: [tests/config/transcript-repair.test.mjs]
 ---
 

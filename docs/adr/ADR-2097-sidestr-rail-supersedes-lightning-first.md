@@ -13,6 +13,8 @@ owner: jjohare
 review_trigger: a chain added to pay402.js SIDESTR_CHAINS; the rail switched to sidestr:dreamlab-txbt4; sidestr-agent gaining a memo or transaction lookup (S2); any proposal to make x402 or l402 payable; any proposal to build NWC
 repo: agentbox
 domain: GOVERNANCE-capabilities
+evidence_class: source+test+runtime+deployment
+acceptance_boundary: Activation witnessed read-only on 2026-12-02 in the running image sha256 6aae0777 (contents = main 0fd2b5c6c), observations in the Activation witness section and docs/estate-closeout/2026-12-02/activation.md. Not claimed - A 402 classify against a fixture was not run. Source is not re-verified past verified_commit.
 ---
 
 # ADR-2097 — The sidestr rail supersedes Lightning-first, and pay402 gains a fixtured sidestr scheme

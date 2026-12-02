@@ -13,6 +13,8 @@ owner: jjohare
 review_trigger: a Pele release we adopt, a diagram Mermaid 11 accepts and Pele rejects, or any surface in this repo that renders Mermaid through a browser, a sidecar or a CDN script
 repo: agentbox
 domain: BASELINE-container
+evidence_class: source+runtime+deployment
+acceptance_boundary: Activation witnessed read-only on 2026-12-02 in the running image sha256 6aae0777 (contents = main 0fd2b5c6c), observations in the Activation witness section and docs/estate-closeout/2026-12-02/activation.md. Not claimed - The browsercontainer sidecar's old endpoint was not inspected. Source is not re-verified past verified_commit.
 ---
 
 # ADR-2154: Render Mermaid in the image with a pinned Pele, replacing the browsercontainer renderer
