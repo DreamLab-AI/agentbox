@@ -1,10 +1,11 @@
 ---
 title: "Agentbox Memory & Learning — Ground Truth"
 doc_id: AB-LEARNING
-version: 0.1.8
+version: 0.1.9
 status: draft-for-ratification
 verified_commit: 
 changelog:
+  - "0.1.9 (2026-12-02): ADR-2228 - the trajectory corpus is made fit to analyse: leading cd/export/assignment/sleep preludes and timeout/nohup/env/git -C wrappers are not the action, a harness-lost result is undetermined, failure text reaches the classifiers and an error_class tag is persisted, NUL is stripped, the rollup is recomputed from the stored rows, and trajectories.success is declared not an outcome label. Divergence D9; Invariants 16 and 17. Implementation partial, activation inactive: the image has not been rebuilt."
   - "0.1.8 (2026-11-13): ADR-2201 - evidence references on memory_store (gated off), read counters in the memory_reads side table (gated), and a registered end-to-end memory fixture beside the recall gate. Invariants 14 and 15; D8. No retrieval-geometry change."
   - "0.1.7 (2026-11-01): ADR-2164 amendment 2 - every memory/learning client (ruvector-mcp, ruflo CLI, the aggregate/distil/sona/recall/ingest scripts, the dream-engine, the management-api memory slot) builds its Postgres connection from RUVECTOR_PG_HOST/PORT/DATABASE/USER plus the password read from the one 0600 file RUVECTOR_PG_PASSWORD_FILE (management-api/lib/pg-config.js); there is no conninfo string and no default password. The routing-label recorder (ADR-2110) writes through POST /v1/agent-events/routing-label. Retrieval geometry unchanged."
   - "0.1.6 (2026-11-01): ADR-2164 amendment - the trajectory recorder persists through POST /v1/agent-events/trajectory (management-api/lib/trajectory-store.js), not its own Postgres connection; the env gates are gone and enablement is the hook's registration. What is recorded is unchanged."
@@ -130,10 +131,13 @@ Hard rules enforced in code:
   over-redaction of URI creds, `*KEY/TOKEN/SECRET` assignments, bearer tokens,
   40+-char base64 and 32+-char hex runs).
 - **Outcome honesty (I04):** the outcome is a real graded signal or **nothing is
-  written**. `gradeResult(is_error, stderr, interrupted)` returns
-  `success/quality/signal`, or `null` when `is_error` is absent (undetermined) or
-  the call was user-interrupted (`trajectory-util.cjs:203-213`). Quality is graded:
-  clean success `1.0`, success with stderr noise `0.85`, failure `0.0`.
+  written**. `gradeResult(is_error, stderr, interrupted, content)` returns
+  `success/quality/signal`, or `null` when `is_error` is absent (undetermined), the
+  call was user-interrupted, or the content is the harness's own
+  `[Tool result missing due to internal error]` (ADR-2228 D2: the command's outcome
+  is unknown, not failed). Quality takes **three values only**: clean success `1.0`,
+  success with stderr noise `0.85`, failure `0.0`. It is a binary flag with one extra
+  bit, not a continuous score: do not average it as one.
 - **Duration** is measured wall-clock from transcript timestamps and left `null`
   when either timestamp is unparseable or the end precedes the start
   (`trajectory-recorder.cjs:317-319`). A zero duration (both timestamps rounding to
@@ -147,16 +151,25 @@ adapter's pool. The per-session watermark advances only on a 2xx.
 
 **Trajectory schema** (parameterised INSERTs, `management-api/lib/trajectory-store.js`
 `persistTrajectory`):
-- `trajectories(id, task, agent, status, started_at, metadata)`
+- `trajectories(id, task, agent, status, started_at, metadata)` — `metadata.step_count`,
+  `mean_quality`, `fail_steps`, `fail_rate` and `success` are recomputed from the stored
+  rows after every post (`rollup_basis: rows`, ADR-2228 D5). `success` is `mean quality >= 0.5`,
+  true for 96% of sessions: **it is not an outcome label** (the false ones are sessions
+  whose only call failed).
 - `trajectory_steps(id, trajectory_id, action, result, quality, step_order,
   duration_ms)` — `duration_ms` written only when the column exists (probed and
   cached per pool in `trajectory-store.js`; otherwise it rides in `result.duration_ms`).
 
 The durable `action` value is a **low-cardinality command pattern**
-(`commandPattern`, `trajectory-util.cjs:38-83`): `<verb>[ <subcommand>] [args:N
-flags:N markers]`, carrying no raw args or secrets. The `result` JSON carries the
+(`commandPattern`, `trajectory-util.cjs`): `<verb>[ <subcommand>] [args:N
+flags:N markers]`, carrying no raw args or secrets. Leading preludes (`cd <dir>`,
+`[export] NAME=value`, `sleep N`, joined by `&&` or `;`), one-command wrappers (`timeout`,
+`nohup`, `env`) and git global options (`git -C <dir>`) are skipped so the verb is the command
+that ran, and the shape describes what remains (ADR-2228 D1); `commandPatternLegacy`
+is the pre-ADR vocabulary. The `result` JSON carries the
 graded outcome, signal, an optional MAST `failure_mode` tag on failures (REC-5, via
-`failure-taxonomy.js`, fail-open to `unmapped`), and optional CTC fields
+`failure-taxonomy.js`, fail-open to `unmapped`), an `error_class` tag from the closed
+`ERROR_CLASSES` vocabulary (ADR-2228 D3; a label only, never the text), and optional CTC fields
 `token_count` / `duration_ms`. Contextual transaction cost (CTC, legacy PRD-019
 REC-3) is captured per step — `tokenCountOf(usage)` sums the whole assistant turn's
 token burden and `handoffIdFrom` resolves the chain-correlation id — and forwarded
@@ -331,6 +344,18 @@ scheduler `scripts/ontology-condense-scheduler.mjs` follows the same house patte
   (`evidence_refs`, off), read counters (`read_counts`), and a registered end-to-end fixture
   (`scripts/memory-qa-harness.mjs`). Open: the outward commitment form (ADR-2201 clause 3), and
   switching `evidence_refs` on, which waits on D5 and ADR-2060 wherever erasure requests apply.
+- **D9 — the trajectory corpus is not yet fit to cluster (ADR-2228, proposed).** Measured
+  2026-12-02: 63% of `action` values are the verb `cd`; every failure is `unmapped` because
+  the text never reached the classifier; 14% of the stored failures that can be recovered
+  never ran (refused or invalid calls); a harness-lost result is graded as a failed command
+  (a recent fault: 30% of failed calls in the last 80 transcripts, 0.2% of recoverable history); 926 rollups overstate `step_count` (61,284 phantom
+  steps); 28 trajectories were stuck `recording`; 2 steps could not be cast to `jsonb`.
+  The upstream learning module cannot read this data (`ruvector_record_trajectory` is absent
+  in this build) and `ruvector_spectral_cluster` mislabels separable graphs, so analysis is
+  SQL (`scripts/sql/telemetry-corpus-views.sql`) and the recorder is fixed first. Open: the
+  image rebuild, applying `actions` and `rollups` (`scripts/telemetry-backfill.mjs`), and
+  re-distilling the aggregates and the `patterns` namespace afterwards. Density clustering,
+  an LLM reading cluster evidence, and an accept rule for its proposals are proposed only.
 - **D6 — v2 model-lifecycle keys RESERVED.** `embedding_dual_write`,
   `embedding_active_column`, `graph_backbone`, `param_tuning_enabled` and the m3/
   legacy-mining hygiene ops are declared and default-off, gated on a passing recall
@@ -408,6 +433,18 @@ scheduler `scripts/ontology-condense-scheduler.mjs` follows the same house patte
    resolve. Deleting a cited entry withdraws the reference in the same statement, leaving a marker
    with no key, and every rewrite drops the previous references; neither depends on the gate. No reference, trajectory id or memory key may be copied onto a vault page, a pod
    document, a relay event or a federation message; an outward artefact carries a commitment.
+
+16. **A command's outcome is graded from the transcript or not at all, and a lost result is
+   not a failure (ADR-2228).** A result the harness replaced with
+   `[Tool result missing due to internal error]` writes no step. A failure's error text may
+   inform a tag (`failure_mode`, `error_class`) but is never persisted; `error_class` is a
+   member of `ERROR_CLASSES`, and a call the harness refused (`not-executed-*`) is still graded
+   failed but is separable.
+17. **A rollup is derived from the rows it summarises (ADR-2228).** `step_count`,
+   `mean_quality` and `success` on a trajectory are recomputed from `trajectory_steps` inside
+   the posting transaction; the recorder's cumulative counters are advisory. `success` is a
+   coarse label, not an outcome, and no analysis may treat it as one. A backfill is dry-run by
+   default, guards every write on the value it read, and keeps what it overwrites.
 
 ## Change process
 

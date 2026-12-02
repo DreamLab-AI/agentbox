@@ -27,17 +27,112 @@ const SUBCOMMAND_VERBS = new Set([
   'go', 'gh', 'aws', 'gcloud', 'tmux', 'claude-flow', 'psql', 'make', 'terraform',
 ]);
 
+// ADR-2228 D1 — leading preludes are setup, not the action. Measured on the live
+// sidecar: 63% of 200,902 steps had the verb `cd`, hiding the command that ran,
+// and once `cd` is skipped two more preludes surface as bogus verbs: `export A=b
+// && cmd` (2,230 rows) and an assignment-only segment `V=/p && cmd` (1,005 rows
+// whose verb became `&&`). A prelude is one of
+//   cd <dir>                       (quoted string, `$(…)` or a bare word)
+//   [export] NAME=value [NAME=value …]   assignments with nothing to run
+// followed by `&&` or `;`. `NAME=value cmd` (no separator) is the existing one-
+// command env prefix and is NOT a prelude. At most PRELUDE_MAX segments are
+// skipped so a pathological input cannot spin, and a command that is nothing but a
+// prelude keeps its legacy label. `cd x || …` is deliberately not a prelude: the
+// `||` branch is a real fall-through.
+//
+// Wrappers (same ADR, second pass). With `cd` skipped, the views showed four more
+// heads that hide the command: `sleep N && cmd` (a wait, so a prelude), and
+// `timeout …`, `nohup`, `env …`, which run exactly one command, and `git -C <dir>
+// <sub>`, whose global options hid the sub-command (bare `git`, 1,240 rows).
+//   sleep <number>[smhd] (&&|;)            prelude
+//   timeout [known options] <duration> cmd wrapper
+//   nohup cmd                              wrapper
+//   env [-i] [-u NAME] [NAME=value …] cmd  wrapper
+//   git (-C <dir> | -c <k=v> | --no-pager)+ <sub>   -> git <sub>
+// A skip is only taken when a plain command word follows it (not an operator, a flag,
+// a quote or nothing), and an option the rule does not know leaves the command untouched.
+// Regex discipline (all four patterns): every alternative of WORD starts on a different
+// character class, so a token parses exactly one way and a failed match cannot backtrack
+// exponentially (a crafted `A="x" A="x" …` took 18 s before this was made unambiguous). A
+// backslash is in no class: an escaped space cannot be parsed by a regex, so such a command is
+// not skipped at all rather than split in the wrong place.
+const WORD = '(?:"(?:[^"\\\\]|\\\\.)*"|\'[^\']*\'|\\$\\([^)]*\\)|\\$(?!\\()|[^\\s;&|"\'\\\\$()<>`])';
+const ARG = `${WORD}+`;
+const ASSIGN = `[A-Za-z_][A-Za-z0-9_]*=${WORD}*`;
+const DURATION = '[0-9]+(?:\\.[0-9]+)?[smhd]?';
+const PRELUDE = new RegExp(
+  `^\\s*(?:cd\\s+${ARG}|sleep\\s+${DURATION}|(?:export\\s+)?${ASSIGN}(?:\\s+${ASSIGN})*)\\s*(?:&&|;)\\s*`);
+const WRAPPER = new RegExp('^\\s*(?:'
+  + `timeout\\s+(?:(?:-k|-s)\\s+[^\\s-]\\S*\\s+|--(?:kill-after|signal)=\\S+\\s+|(?:--foreground|--preserve-status|--verbose|-v)\\s+)*${DURATION}\\s+`
+  + '|nohup\\s+'
+  + '|env\\s+(?:(?:-i|--ignore-environment)\\s+|-u\\s+[^\\s-]\\S*\\s+|--unset=\\S+\\s+)*'
+  + ')');
+const GIT_GLOBAL = new RegExp(`^\\s*git\\s+(?:(?:-C|-c)\\s+${ARG}\\s+|--no-pager\\s+)+`);
+// One-command env prefix (`A=1 B="x y" cmd`), consumed quote-aware so a quoted value with a
+// space is never split into a bogus verb.
+const ENV_PREFIX = new RegExp(`^\\s*(?:${ASSIGN}\\s+)+`);
+// What may stand as the verb once something has been skipped: a plain command word. An
+// operator, a redirection, a flag, a quote or an assignment means the skip was wrong.
+const CLEAN_VERB = /^[A-Za-z0-9_.\/~[:][A-Za-z0-9_.\/~:+@%,[\]-]*(?=\s|$)/;
+const PRELUDE_MAX = 8;
+function stripPrelude(cmd) {
+  // A backslash-newline is a shell line continuation, i.e. whitespace. It is only normalised
+  // when something is actually skipped: any other command is returned untouched, so its
+  // label stays byte-identical to the pre-ADR vocabulary.
+  let c = cmd.replace(/\\\r?\n/g, ' ');
+  let skipped = false;
+  for (let i = 0; i < PRELUDE_MAX; i++) {
+    let rest;
+    let m = PRELUDE.exec(c) || WRAPPER.exec(c);
+    if (m) rest = c.slice(m[0].length);
+    else if ((m = GIT_GLOBAL.exec(c))) rest = `git ${c.slice(m[0].length)}`;
+    // An env prefix between two wrappers (`env CI=1 nohup cmd`). Only once something has been
+    // skipped: a bare `A=1 cmd` is the legacy one-command prefix and stays untouched.
+    else if (skipped && (m = ENV_PREFIX.exec(c))) rest = c.slice(m[0].length);
+    else break;
+    if (!rest.trim()) break;
+    c = rest;
+    skipped = true;
+  }
+  if (!skipped) return cmd;
+  // All or nothing: the remainder must begin (after its own env prefix) with a plain command
+  // word, otherwise the original command is returned and keeps its legacy label.
+  const body = c.replace(ENV_PREFIX, '');
+  return CLEAN_VERB.test(body) ? body : cmd;
+}
+
 /**
  * Derive a low-cardinality command pattern: `<verb>[ <subcommand>] [shape]`.
  * The pattern is the durable `action` value — it must NOT carry raw args or
  * secrets (those live only in the redacted `result`, I10). Never throws.
  *
+ * ADR-2228 D1: leading preludes (`cd <dir> &&`, `export A=b &&`, `sleep N &&`) and wrappers
+ * (`timeout`, `nohup`, `env`, git global options) are skipped, and the shape (arg/flag counts
+ * and structural markers) describes the command that remains. A command with none of these
+ * is byte-identical to the pre-ADR vocabulary.
+ *
  * @param {string} command
  * @returns {string|null} pattern, or null if no command
  */
 function commandPattern(command) {
+  // A skip must never cost a label: if the remainder has no verb (`env A=1 B=2`), fall back.
+  return commandPatternImpl(command, true) ?? commandPatternImpl(command, false);
+}
+
+/**
+ * The vocabulary as it stood before ADR-2228 (nothing skipped). Kept so the
+ * backfill can prove, row by row, that a stored `action` is reproducible from its
+ * stored command before it rewrites it, and so a rewrite can be reversed.
+ * @param {string} command
+ * @returns {string|null}
+ */
+function commandPatternLegacy(command) {
+  return commandPatternImpl(command, false);
+}
+
+function commandPatternImpl(command, skipCd) {
   if (typeof command !== 'string' || !command.trim()) return null;
-  const cmd = command.trim();
+  const cmd = skipCd ? stripPrelude(command.trim()) : command.trim();
 
   // Tokenise on whitespace (best-effort; we only need the shape, not a shell parse).
   const tokens = cmd.split(/\s+/).filter(Boolean);
@@ -277,13 +372,20 @@ function deriveOutcome(toolResponse) {
  * failures. `is_error` is a real graded signal; absence of it → undetermined → null
  * (never defaulted to success — the same honesty invariant I04).
  *
+ * ADR-2228 D2: the harness sometimes substitutes `[Tool result missing due to
+ * internal error]` for a result and flags it `is_error`. The command's outcome
+ * is then UNKNOWN, not failed — 131 of 430 distinct failed Bash calls in a
+ * sample of 80 transcripts were exactly this. It is undetermined (null).
+ *
  * @param {boolean|undefined} isError  the tool_result.is_error flag
  * @param {string} [stderr]            toolUseResult.stderr (noise → slightly lower quality)
  * @param {boolean} [interrupted]      toolUseResult.interrupted (user abort → undetermined)
+ * @param {string|Array} [content]     tool_result.content, used only to spot harness noise
  * @returns {{ success: boolean, quality: number, signal: string }|null}
  */
-function gradeResult(isError, stderr, interrupted) {
+function gradeResult(isError, stderr, interrupted, content) {
   if (interrupted === true) return null; // user abort, not a command-quality signal
+  if (isHarnessNoise(content)) return null; // harness gap, not a command outcome (ADR-2228 D2)
   if (isError === true) {
     return { success: false, quality: 0.0, signal: 'transcript-is_error' };
   }
@@ -447,8 +549,103 @@ function ctcEmitBodyFromStep(step, opts = {}) {
   return body;
 }
 
+// ── ADR-2228: tool_result content helpers and the shell error vocabulary ───────
+
+/**
+ * Flatten a tool_result `content` (a string, or an array of content blocks) to
+ * text. Anything else is ''. Pure; never throws.
+ * @param {*} content
+ * @returns {string}
+ */
+function resultText(content) {
+  if (typeof content === 'string') return content;
+  if (Array.isArray(content)) {
+    return content
+      .filter((b) => b && b.type === 'text' && typeof b.text === 'string')
+      .map((b) => b.text)
+      .join('\n');
+  }
+  return '';
+}
+
+const HARNESS_MISSING_RESULT = '[Tool result missing due to internal error]';
+
+/**
+ * True when `content` is the harness's own stand-in for a lost result. Only a
+ * result that STARTS with the marker counts, so a command whose output merely
+ * quotes it is graded normally.
+ * @param {*} content
+ * @returns {boolean}
+ */
+function isHarnessNoise(content) {
+  return resultText(content).trimStart().startsWith(HARNESS_MISSING_RESULT);
+}
+
+/**
+ * The closed vocabulary of `error_class` tags. `not-executed-*` means the
+ * harness refused or rejected the call, so the command never ran; the rest
+ * describe a command that ran and failed. `unclassified` is the honest default.
+ */
+const ERROR_CLASSES = Object.freeze([
+  'command-not-found', 'db-error', 'no-such-file', 'permission', 'syntax-or-usage',
+  'timeout', 'network', 'python-exception', 'test-or-build-fail', 'nonzero-silent',
+  'not-executed-tool-input', 'not-executed-permission', 'not-executed-user-rejected',
+  'unclassified',
+]);
+
+// Ordered: the first match wins. A Python FileNotFoundError is a missing file
+// before it is "an exception", and a database `does not exist` is a db-error
+// before it is a missing file, so the specific class is listed first.
+const SHELL_ERROR_RULES = [
+  ['command-not-found', /command not found|not found in PATH|: not found$/m],
+  ['db-error', /^ERROR:\s+(?:relation|column|syntax error at|duplicate key|null value|permission denied for|function|operator|type|database|role|schema|invalid input|value too long|deadlock|could not serialize|current transaction)\b|\bpsql:|relation ".*" does not exist|operator does not exist/m],
+  ['no-such-file', /no such file or directory|can't open file|\bENOENT\b|cannot stat|FileNotFoundError/i],
+  ['permission', /permission denied|operation not permitted|\bEACCES\b|\bEPERM\b/i],
+  ['syntax-or-usage', /syntax error|unexpected token|unrecognized (?:option|arguments?)|unknown (?:option|flag|command)|invalid option|^usage:|unterminated|unmatched/im],
+  // Before `timeout`: a failing test run often names a timeout setting; the test verdict is the stronger signal.
+  ['test-or-build-fail', /\bFAIL\b|tests? failed|\b\d+ failed\b|AssertionError|error\[E\d+\]|could not compile|build failed|npm ERR!|panicked at/],
+  ['timeout', /timed? ?out|deadline exceeded|\bETIMEDOUT\b|curl: \(28\)/i],
+  // curl: only transport-level exit codes (resolve, connect, TLS, empty reply, send/recv). (22) is an HTTP status, (3) a bad URL.
+  ['network', /could not resolve|connection (?:refused|reset|closed)|\bECONNREFUSED\b|name or service not known|network is unreachable|failed to connect|curl: \((?:5|6|7|35|52|55|56)\)/i],
+  ['python-exception', /Traceback \(most recent call last\)|^\w+(?:Error|Exception):/m],
+];
+
+const CLASSIFY_WINDOW = 4000; // classify the head only: bounded work, no pathological regex input
+
+/**
+ * Name a failed Bash call's failure in the closed {@link ERROR_CLASSES}
+ * vocabulary. Only a LABEL is returned — never any part of the text — so the
+ * tag is safe to persist where the text itself must not be (I10).
+ * @param {*} content  tool_result content or the already-flattened error text
+ * @returns {string} a member of ERROR_CLASSES
+ */
+function classifyShellError(content) {
+  const text = resultText(content).slice(0, CLASSIFY_WINDOW);
+  if (!text.trim()) return 'unclassified';
+  const head = text.trimStart();
+  if (head.startsWith('<tool_use_error>')) return 'not-executed-tool-input';
+  if (/^Permission (?:for this|to use)/.test(head)) return 'not-executed-permission';
+  if (/^The user doesn't want to proceed/i.test(head)) return 'not-executed-user-rejected';
+  const body = head.replace(/^Exit code \d+\s*/, '');
+  if (!body.trim()) return /^Exit code \d+/.test(head) ? 'nonzero-silent' : 'unclassified';
+  for (const [cls, re] of SHELL_ERROR_RULES) if (re.test(body)) return cls;
+  return 'unclassified';
+}
+
+/**
+ * Remove NUL bytes. A command that carried one serialised to a `\u0000` JSON
+ * escape, which Postgres `jsonb` rejects: 23 stored steps could not be cast.
+ * @param {*} s
+ * @returns {*} the string without NULs; any non-string is returned unchanged
+ */
+function stripNul(s) {
+  return typeof s === 'string' ? s.replace(/\u0000/g, '') : s;
+}
+
 module.exports = {
-  sha12, commandPattern, redact, hasResidualSecret, deriveOutcome, gradeResult,
+  sha12, commandPattern, commandPatternLegacy, redact, hasResidualSecret, deriveOutcome, gradeResult,
   tokenCountOf, usageIdentityOf, handoffIdFrom, ctcEmitBodyFromStep,
+  resultText, isHarnessNoise, classifyShellError, stripNul, ERROR_CLASSES,
+  HARNESS_MISSING_RESULT, stripPrelude,
   SUBCOMMAND_VERBS, REDACTORS, SECRET_WORD,
 };
