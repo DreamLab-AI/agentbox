@@ -4,7 +4,7 @@ title: Render Mermaid in browsercontainer without an Agentbox Chromium closure
 date: 2026-10-27
 decision_status: superseded
 implementation_status: partial
-activation_status: staged
+activation_status: inactive
 supersedes: []
 superseded_by: [ADR-2154]
 verified_commit: 1da8d21719a27394f190866223b88533b52d87f9
@@ -16,6 +16,10 @@ domain: BASELINE-container
 ---
 
 # ADR-2152: Render Mermaid in browsercontainer without an Agentbox Chromium closure
+
+## Activation review — 2026-12-02
+
+Superseded by ADR-2154. `mmdc` in the image is the pele-render compatibility shim, and nothing forwards to the browsercontainer `/render-mermaid` endpoint, so activation is set to inactive. Evidence: [`docs/estate-closeout/2026-12-02/activation.md`](../estate-closeout/2026-12-02/activation.md).
 
 ## Context
 

@@ -4,7 +4,7 @@ title: Activate typed-decision consumers with a separate private route
 date: 2026-10-29
 decision_status: accepted
 implementation_status: complete
-activation_status: staged
+activation_status: live
 supersedes: []
 superseded_by: []
 verified_commit: 469e55367db33e218051985e9d1c8f7b82d19889
@@ -15,6 +15,10 @@ repo: agentbox
 ---
 
 # ADR-2155 — Activate typed-decision consumers with a separate private route
+
+## Activation witness — 2026-12-02
+
+Observed read-only in the running image `sha256:6aae0777…` (contents = main `0fd2b5c6c`), container started 2026-12-01T10:07:09Z: The `[system_one.consumers]` projection is in the environment (the `AGENTBOX_JEV_*_LOCAL_ONLY=1` set), and the proxy serves the local backend. Not claimed: Per-consumer accuracy was not re-measured. `verified_commit` is unchanged; this is runtime evidence, not a source re-verification. Probe and verbatim output: [`docs/estate-closeout/2026-12-02/activation.md`](../estate-closeout/2026-12-02/activation.md).
 
 ## Context
 

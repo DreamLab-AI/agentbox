@@ -4,7 +4,7 @@ title: The SuperSplat editor is served in-container and driven in the browser si
 date: 2026-11-05
 decision_status: accepted
 implementation_status: partial
-activation_status: staged
+activation_status: live
 supersedes: []
 superseded_by: []
 verified_commit: 1ec021d9a73993a51e12b4db891256e1487061a6
@@ -17,6 +17,10 @@ relates: [ADR-2175, ADR-2062, ADR-2040]
 ---
 
 # ADR-2177: The SuperSplat editor is served in-container and driven in the browser sidecar; splat-transform is on PATH
+
+## Activation witness — 2026-12-02
+
+Observed read-only in the running image `sha256:6aae0777…` (contents = main `0fd2b5c6c`), container started 2026-12-01T10:07:09Z: `supersplat` is RUNNING, `/editor/index.html` returns 200, and `splat-transform` v3.10.3 is on PATH. Not claimed: The editor was not driven in the browser sidecar. `verified_commit` is unchanged; this is runtime evidence, not a source re-verification. Probe and verbatim output: [`docs/estate-closeout/2026-12-02/activation.md`](../estate-closeout/2026-12-02/activation.md).
 
 ## Scoped faucet-asset verification — 2026-12-01
 

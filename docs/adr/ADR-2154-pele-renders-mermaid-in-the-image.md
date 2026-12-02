@@ -4,7 +4,7 @@ title: Render Mermaid in the image with a pinned Pele, replacing the browsercont
 date: 2026-10-29
 decision_status: accepted
 implementation_status: partial
-activation_status: staged
+activation_status: live
 supersedes: [ADR-2152]
 superseded_by: []
 verified_commit: 1fa08ba74e3f1d97e1bdfd4994c9ef71bd651692
@@ -16,6 +16,10 @@ domain: BASELINE-container
 ---
 
 # ADR-2154: Render Mermaid in the image with a pinned Pele, replacing the browsercontainer renderer
+
+## Activation witness — 2026-12-02
+
+Observed read-only in the running image `sha256:6aae0777…` (contents = main `0fd2b5c6c`), container started 2026-12-01T10:07:09Z: `pele-render 1.0` (pele 1.12.0) parses a diagram cleanly, and `mmdc` is the pele-render shim. Not claimed: The browsercontainer sidecar's old endpoint was not inspected. `verified_commit` is unchanged; this is runtime evidence, not a source re-verification. Probe and verbatim output: [`docs/estate-closeout/2026-12-02/activation.md`](../estate-closeout/2026-12-02/activation.md).
 
 ## Context
 

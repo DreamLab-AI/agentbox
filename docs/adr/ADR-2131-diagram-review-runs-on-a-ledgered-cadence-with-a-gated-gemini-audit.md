@@ -18,6 +18,10 @@ lineage: ADR-2130 (external review is a transport outside [model_routing]; seal 
 
 # ADR-2131 — Diagram review runs on a ledgered cadence with a gated Gemini audit
 
+## Activation review — 2026-12-02
+
+The cadence runs (`diagram-review-cron` is RUNNING), and the GLM triage and review legs complete nightly. The audit leg has never passed its gate ("no shard passed the gate"), and the baked crontab runs `audit-codex`, not the Gemini audit this record names. The record stays staged until an audit passes. Evidence: [`docs/estate-closeout/2026-12-02/activation.md`](../estate-closeout/2026-12-02/activation.md).
+
 ## Scoped faucet-asset verification — 2026-12-01
 
 Reviewed the governed delta through `fc10fcfe6c55087a48724524490a86d9bd097714`: `schema/agentbox.toml.schema.json`. The schema declares `faucet_asset` and `faucet_units` on `[sidechain.dreamlab-txbt4]` so that chain's faucet can grant BLAKES7 beside its sats. Nothing this record governs (Diagram review runs on a ledgered cadence with a gated Gemini audit) changes meaning; the decision holds. Activation is not claimed by this source check.

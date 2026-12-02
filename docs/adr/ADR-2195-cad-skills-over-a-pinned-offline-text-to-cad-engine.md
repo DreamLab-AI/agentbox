@@ -4,7 +4,7 @@ title: CAD, electronics and fabrication skills run over a pinned, offline text-t
 date: 2026-11-11
 decision_status: accepted
 implementation_status: complete
-activation_status: staged
+activation_status: live
 supersedes: []
 superseded_by: []
 verified_commit: 04638a618a594e7087b29d72ba6419bfef40374e
@@ -14,11 +14,15 @@ review_trigger: the first image built with `[skills.spatial_and_3d] cad = true` 
 repo: agentbox
 domain: GOVERNANCE-capabilities
 relates: [ADR-2137, ADR-2142, ADR-2177, ADR-2192, ADR-2193]
-evidence_class: test+runtime
-acceptance_boundary: The launcher, the lock and six integrations were exercised end to end in this container against a hand-built wheelhouse made from the committed lock, offline. The Nix derivation, the supervised program, Xvfb with Mesa GLX (so every snapshot), EEVEE, OrcaSlicer and the /usr/share/fonts link were written without a Nix evaluator and have never been built or run. Both gates are off, so none of it is in any image.
+evidence_class: test+runtime+deployment
+acceptance_boundary: The launcher, the lock and six integrations were exercised end to end in this container against a hand-built wheelhouse made from the committed lock, offline. The Nix derivation, the supervised program, Xvfb with Mesa GLX (so every snapshot), EEVEE, OrcaSlicer and the /usr/share/fonts link were written without a Nix evaluator and have never been built or run. Both gates are off, so none of it is in any image. Activation witnessed 2026-12-02 in image sha256:6aae0777… (contents = main 0fd2b5c6c), container started 2026-12-01T10:07:09Z; any pending-rebuild clause above is discharged by it (see the Activation witness section).
 ---
 
 # ADR-2195: CAD, electronics and fabrication skills run over a pinned, offline text-to-cad engine
+
+## Activation witness — 2026-12-02
+
+Observed read-only in the running image `sha256:6aae0777…` (contents = main `0fd2b5c6c`), container started 2026-12-01T10:07:09Z: The baked manifest has `cad = true` and `cad_print = false`. `cad-engine` is RUNNING on 127.0.0.1:3245 and refuses an untokened request (403, `engine token required`). The seven `cad*` skills are baked. Not claimed: OrcaSlicer is off by design, and no render was run. `verified_commit` is unchanged; this is runtime evidence, not a source re-verification. Probe and verbatim output: [`docs/estate-closeout/2026-12-02/activation.md`](../estate-closeout/2026-12-02/activation.md).
 
 ## Context
 

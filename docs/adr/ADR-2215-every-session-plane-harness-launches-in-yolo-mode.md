@@ -4,7 +4,7 @@ title: Every session-plane harness launches in yolo mode
 date: 2026-11-22
 decision_status: accepted
 implementation_status: complete
-activation_status: staged
+activation_status: live
 supersedes: []
 superseded_by: []
 verified_commit: 904a98d93aac3bc30402a7c616d3f3d5f530ffc4
@@ -13,11 +13,15 @@ owner: jjohare
 review_trigger: a pinned CLI renames or removes its approval-bypass flag, a new seed tool, or the container stops being the sandbox
 repo: agentbox
 domain: BASELINE-container
-evidence_class: source+test
-acceptance_boundary: The static contract test, daemon parity, the live launch tier (all seeds start unblocked on a private tmux server) and the agentbox-sessions crate tests pass, and each pane was inspected for a confirmation dialog. Sessions take the flags only when they are next launched after the rebuild.
+evidence_class: source+test+runtime+deployment
+acceptance_boundary: The static contract test, daemon parity, the live launch tier (all seeds start unblocked on a private tmux server) and the agentbox-sessions crate tests pass, and each pane was inspected for a confirmation dialog. Sessions take the flags only when they are next launched after the rebuild. Activation witnessed 2026-12-02 in image sha256:6aae0777… (contents = main 0fd2b5c6c), container started 2026-12-01T10:07:09Z; any pending-rebuild clause above is discharged by it (see the Activation witness section).
 ---
 
 # ADR-2215 — Every session-plane harness launches in yolo mode
+
+## Activation witness — 2026-12-02
+
+Observed read-only in the running image `sha256:6aae0777…` (contents = main `0fd2b5c6c`), container started 2026-12-01T10:07:09Z: The live sessions run `codex --dangerously-bypass-approvals-and-sandbox`, `agy --dangerously-skip-permissions` and `opencode --standalone --auto`. Not claimed: None. `verified_commit` is unchanged; this is runtime evidence, not a source re-verification. Probe and verbatim output: [`docs/estate-closeout/2026-12-02/activation.md`](../estate-closeout/2026-12-02/activation.md).
 
 ## Context
 

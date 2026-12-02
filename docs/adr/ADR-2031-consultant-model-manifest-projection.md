@@ -4,7 +4,7 @@ title: Consultant model selection is projected from the manifest at boot; enviro
 date: 2026-09-04
 decision_status: accepted
 implementation_status: complete
-activation_status: staged
+activation_status: live
 supersedes: []
 superseded_by: []
 verified_commit: 50984e97c676dfefc42b1314ca558192f173facd
@@ -15,6 +15,10 @@ repo: agentbox
 ---
 
 # ADR-2031 — Consultant model selection is projected from the manifest at boot; environment wins, TUI preserves the operator's choice, and tariffs are dated
+
+## Activation witness — 2026-12-02
+
+Observed read-only in the running image `sha256:6aae0777…` (contents = main `0fd2b5c6c`), container started 2026-12-01T10:07:09Z: The baked manifest resolves `consultants.antigravity.model` to `gemini-4-hydrogen`, and the running `agy` carries `--model gemini-4-hydrogen`. Not claimed: Environment-over-manifest precedence and the null-cost tariff case were not exercised. `verified_commit` is unchanged; this is runtime evidence, not a source re-verification. Probe and verbatim output: [`docs/estate-closeout/2026-12-02/activation.md`](../estate-closeout/2026-12-02/activation.md).
 
 ## Scoped transcript-repair verification — 2026-11-30
 

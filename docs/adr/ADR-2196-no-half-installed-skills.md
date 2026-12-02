@@ -4,7 +4,7 @@ title: No skill ships half-installed; its tool is baked or the skill is deleted
 date: 2026-11-11
 decision_status: accepted
 implementation_status: complete
-activation_status: staged
+activation_status: live
 supersedes: []
 superseded_by: []
 verified_commit: f8ab8d800f545ddfcacaa670641651a4d13f74c8
@@ -14,11 +14,15 @@ review_trigger: the next image build (confirm semgrep, gitleaks, trivy and jj ar
 repo: agentbox
 domain: GOVERNANCE-capabilities
 relates: [ADR-2083, ADR-2091, ADR-2110, ADR-2192, ADR-2195]
-evidence_class: test
-acceptance_boundary: Router, lint, corpus, manifest and crate tests pass on this commit, and routing was re-measured through the runtime router path. The four baked tools, the podcast cron PATH and the openai-codex unwiring are Nix edits that have not been evaluated or built.
+evidence_class: test+runtime+deployment
+acceptance_boundary: Router, lint, corpus, manifest and crate tests pass on this commit, and routing was re-measured through the runtime router path. The four baked tools, the podcast cron PATH and the openai-codex unwiring are Nix edits that have not been evaluated or built. Activation witnessed 2026-12-02 in image sha256:6aae0777… (contents = main 0fd2b5c6c), container started 2026-12-01T10:07:09Z; any pending-rebuild clause above is discharged by it (see the Activation witness section).
 ---
 
 # ADR-2196: No skill ships half-installed; its tool is baked or the skill is deleted
+
+## Activation witness — 2026-12-02
+
+Observed read-only in the running image `sha256:6aae0777…` (contents = main `0fd2b5c6c`), container started 2026-12-01T10:07:09Z: All thirteen named tools are on PATH, and `import torch` gives 2.13.0+cu130. Not claimed: The record names CUDA 12.8; the baked torch is the CUDA 13.0 build. `verified_commit` is unchanged; this is runtime evidence, not a source re-verification. Probe and verbatim output: [`docs/estate-closeout/2026-12-02/activation.md`](../estate-closeout/2026-12-02/activation.md).
 
 ## Context
 

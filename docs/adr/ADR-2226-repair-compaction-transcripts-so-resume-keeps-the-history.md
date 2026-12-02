@@ -4,7 +4,7 @@ title: Repair compaction transcripts so resume keeps the history
 date: 2026-11-30
 decision_status: accepted
 implementation_status: partial
-activation_status: staged
+activation_status: live
 supersedes: []
 superseded_by: []
 verified_commit: 50984e97c676dfefc42b1314ca558192f173facd
@@ -12,12 +12,16 @@ verified_paths: [config/hooks/lib/transcript-repair.cjs, config/hooks/transcript
 owner: operator
 review_trigger: Claude Code fixes how a function-hook session.compact install persists replayed rows, or factrail repins past 0.1.3
 repo: agentbox
-evidence_class:
+evidence_class: source+test+runtime+deployment
 acceptance_boundary:
 guard: [tests/config/transcript-repair.test.mjs]
 ---
 
 # ADR-2226 — Repair compaction transcripts so resume keeps the history
+
+## Activation witness — 2026-12-02
+
+Observed read-only in the running image `sha256:6aae0777…` (contents = main `0fd2b5c6c`), container started 2026-12-01T10:07:09Z: The baked `transcript-repair.cjs` and its lib are byte-identical to `0fd2b5c6c`, all three hooks (Stop, SessionEnd, PostCompact) are registered, and PostCompact repairs ran on 2026-12-02 (`remaining=0 unpatchable=0`). Not claimed: None. `verified_commit` is unchanged; this is runtime evidence, not a source re-verification. Probe and verbatim output: [`docs/estate-closeout/2026-12-02/activation.md`](../estate-closeout/2026-12-02/activation.md).
 
 ## Context
 - Resuming a session printed "Earlier messages in this session weren't loaded" in most sessions. It is not cosmetic: the resumed chain starts at an orphan, so the summary and every kept message ahead of it are dropped.

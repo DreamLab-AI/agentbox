@@ -4,7 +4,7 @@ title: Implement Jev compaction with factrail — fact rails in Rust, baked at a
 date: 2026-10-02
 decision_status: accepted
 implementation_status: complete
-activation_status: staged
+activation_status: live
 supersedes: []
 superseded_by: []
 verified_commit: fc10fcfe6c55087a48724524490a86d9bd097714
@@ -17,6 +17,10 @@ lineage: ADR-2093 (the decision this implements; amends its implementation, not 
 ---
 
 # ADR-2121 — Implement Jev compaction with factrail — fact rails in Rust, baked at a pinned commit
+
+## Activation witness — 2026-12-02
+
+Observed read-only in the running image `sha256:6aae0777…` (contents = main `0fd2b5c6c`), container started 2026-12-01T10:07:09Z: `factrail 0.1.3` is baked from the Nix store, `factrail@agentbox` is installed, the old `jev-compaction` plugin is absent, and the decision log is written daily (2026-12-02). Not claimed: Compaction quality was not measured. `verified_commit` is unchanged; this is runtime evidence, not a source re-verification. Probe and verbatim output: [`docs/estate-closeout/2026-12-02/activation.md`](../estate-closeout/2026-12-02/activation.md).
 
 ## Scoped faucet-asset verification — 2026-12-01
 

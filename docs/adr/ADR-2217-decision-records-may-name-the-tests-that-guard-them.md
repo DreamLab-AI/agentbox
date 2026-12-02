@@ -4,7 +4,7 @@ title: Decision records may name the tests that guard them
 date: 2026-11-23
 decision_status: accepted
 implementation_status: complete
-activation_status: staged
+activation_status: live
 supersedes: []
 superseded_by: []
 verified_commit: 4de8ef8a53760a87b853f38f0606ddd9b192890e
@@ -12,12 +12,16 @@ verified_paths: [scripts/adr-index-gen.js, tests/config/adr-guard.test.mjs, .git
 owner: jjohare
 review_trigger: a proposal to require guard for some status, to run guarded tests from the checker, to show guards in the generated index, or to support globs or names containing ',' or ']'
 repo: agentbox
-evidence_class: source+test
-acceptance_boundary: The checker resolves guard entries statically and tests/config/adr-guard.test.mjs passes 25 cases; the old and new checkers give identical output on agentbox, VisionClaw, visionGraph, knowledgeGraph, ontomark-obsidian and ontomark. It does not establish that a guarded test passes, or that it tests what the record claims; that stays a review matter. Staged: live in this repo's CI once merged, and in each pinned consumer once its pin moves.
+evidence_class: source+test+runtime+deployment
+acceptance_boundary: The checker resolves guard entries statically and tests/config/adr-guard.test.mjs passes 25 cases; the old and new checkers give identical output on agentbox, VisionClaw, visionGraph, knowledgeGraph, ontomark-obsidian and ontomark. It does not establish that a guarded test passes, or that it tests what the record claims; that stays a review matter. Staged: live in this repo's CI once merged, and in each pinned consumer once its pin moves. Activation witnessed 2026-12-02 in image sha256:6aae0777… (contents = main 0fd2b5c6c), container started 2026-12-01T10:07:09Z; any pending-rebuild clause above is discharged by it (see the Activation witness section).
 guard: [tests/config/adr-guard.test.mjs]
 ---
 
 # ADR-2217 — Decision records may name the tests that guard them
+
+## Activation witness — 2026-12-02
+
+Observed read-only in the running image `sha256:6aae0777…` (contents = main `0fd2b5c6c`), container started 2026-12-01T10:07:09Z: The baked `adr-index-gen.js` carries the `guard` logic, and it validates this repository's ledger (179 ADRs). Not claimed: As recorded, whether a guarded test tests what its record claims stays a review matter. `verified_commit` is unchanged; this is runtime evidence, not a source re-verification. Probe and verbatim output: [`docs/estate-closeout/2026-12-02/activation.md`](../estate-closeout/2026-12-02/activation.md).
 
 ## Context
 A record says how its status was verified, but not which tests keep it true afterwards. `verified_paths` arms staleness on source; nothing ties a record to its tests, so a deleted or renamed test leaves the record silently unguarded. OpenMetadata's decision records carry a `Guard:` header line listing the test classes that enforce each decision ([example](https://github.com/open-metadata/OpenMetadata/blob/main/docs/decisions/2026-10-13-a-memory-conflict-opens-a-review-task-and-approving-it-supersedes-the-disputed-memory.md)). The schema and checker belong to ADR-2001 (typed frontmatter, `scripts/adr-index-gen.js`); `evidence_class` came from VisionFlow ADR-2007. No ledger in the estate used a `guard` key before this record (searched 2026-11-23: agentbox, VisionClaw, visionGraph, knowledgeGraph, ontomark, ontomark-obsidian, nostr-rust-forum, VisionFlow, dreamlab-ai-website, vellum-markdown-editor, dream-engine).

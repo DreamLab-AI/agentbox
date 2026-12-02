@@ -4,7 +4,7 @@ title: Annexe mirrors workspace depth; evaluator receipts carry the producer's e
 date: 2026-09-07
 decision_status: accepted
 implementation_status: complete
-activation_status: staged
+activation_status: live
 supersedes: []
 superseded_by: []
 verified_commit: e31fe2f85faf79b94c1faca393d37902f8ea0db7
@@ -15,6 +15,10 @@ repo: agentbox
 ---
 
 # ADR-2081 — Annexe mirrors workspace depth; evaluator receipts carry the producer's exit code; a no-patch ACCEPT is unproven, not a harness fault
+
+## Activation witness — 2026-12-02
+
+Observed read-only in the running image `sha256:6aae0777…` (contents = main `0fd2b5c6c`), container started 2026-12-01T10:07:09Z: The supervised `dream-engine --loop` runs from the Nix store. The baked binary carries the pipefail wrapper and the unproven-veto strings, and the loop wrote `dream-last-night.json` at 2026-12-02T01:50Z. Not claimed: The annexe depth law was not observed in a night's output. `verified_commit` is unchanged; this is runtime evidence, not a source re-verification. Probe and verbatim output: [`docs/estate-closeout/2026-12-02/activation.md`](../estate-closeout/2026-12-02/activation.md).
 
 ## Scoped source re-verification — 2026-11-03
 
