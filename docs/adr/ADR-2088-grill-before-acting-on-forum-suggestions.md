@@ -7,7 +7,7 @@ implementation_status: complete
 activation_status: live
 supersedes: []
 superseded_by: []
-verified_commit: f571a7d63eb30e35f6e06b75ead542e6bc98caab
+verified_commit: 9ca80a8e71c399cec22587fbb5606ca1afdb8dd1
 verified_paths: [management-api/lib/junkiejarvis-clarify.js, management-api/lib/junkiejarvis-agent.js, management-api/server.js, scripts/dream-forum-suggestions.mjs, scripts/run-junkiejarvis.cjs, tests/sovereign/junkiejarvis-clarify.test.js, tests/sovereign/junkiejarvis-dm-send.test.js, tests/sovereign/dream-forum-suggestions-jj-gate.test.js]
 owner: jjohare
 review_trigger: any change to the clarity signals, MIN_SPECIFICITY, the 7-day expiry, or the forum-suggestions ingest path
@@ -249,3 +249,18 @@ Re-verified 2026-11-17 at 8c895455a: `management-api/server.js` builds the eleva
 Governed delta since `8c895455a`: `management-api/server.js`. `management-api/server.js` changes in two places: `trustProxy` is narrowed from `true` to `'127.0.0.1,::1'` (`:91`) and the rate limiter takes `keyGenerator: require('./lib/rate-limit-key').rateLimitKey` (`:210`). Lines after `:90` sit two lower and after `:210` five lower than at `8db362bc5`. No route mount, hook or schema in the file changes. The clarity assessment, expiry, forum-suggestions ingest and the JunkieJarvis start rule are outside these hunks.
 
 Judged from `git diff 8c895455a..06c2f7011 -- management-api/server.js`, read in full against this record's claims; `node scripts/adr-index-gen.js docs/adr --check`. The Decision and status axes are unchanged and no claim of this record is falsified. Citations in this record to lines after the points above are as of their own commit and are not renumbered.
+
+## Re-verification — 2026-12-03 at `9ca80a8e7` (DM delivery is checked)
+
+Governed delta since `f571a7d63`: `management-api/lib/junkiejarvis-agent.js` and `tests/sovereign/junkiejarvis-dm-send.test.js`.
+- **The envelope is unchanged.** `sendGiftWrappedDm` builds the wrap exactly as before.
+- **What counts as sent changed.** When the bridge has `publishSigned`, it now publishes the wrap through it and returns null unless at least one relay answered `["OK", id, true]`. A bridge without it keeps the unchecked `publish`.
+- **Why:** a relay that refuses kind 1059 for a non-member recipient used to count as success. The tenant's existing null branch ("clarification DM failed … leaving for next night") now runs when no relay keeps the DM, which is what this record's lifecycle intends: an undelivered DM must not park an item as awaiting clarification.
+- **The one-site claim has widened.** `per-user-agent.js` now delegates to the shared envelope, so the sentence above saying it still holds its own wrap is out of date for that file. It still holds for `nostr-live-mirror.cjs` and the nostr-gateway.
+- **Tests:** three new cases in `junkiejarvis-dm-send.test.js`:
+  - every relay refuses → null;
+  - one relay accepts → the wrap;
+  - a throwing results hook does not fail an accepted DM.
+
+  `junkiejarvis-agent`, `-clarify`, `-dm-send`, `per-user-agent` and `dream-forum-suggestions-jj-gate` pass: 5 suites, 194 tests.
+- **Status:** the Decision and status axes are unchanged.
