@@ -7,7 +7,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  deepStripNul, rowsRollup, planAction, orphans, rollups, nul, actions, BACKFILL_TAG,
+  deepStripNul, rowsRollup, planAction, orphans, rollups, nul, actions, derived, ALL, BACKFILL_TAG,
 } from '../scripts/telemetry-backfill.mjs';
 
 /** A pool that records every statement and answers from a list of [matcher, handler]. */
@@ -209,4 +209,69 @@ test('actions: a write that finds the action already changed under it is skipped
   const r = await actions(pool, { apply: true });
   assert.equal(r.applied, 0);
   assert.equal(r.skipped, 1);
+});
+
+// ── derived: rows the distiller wrote from labels that no longer clear its floor ──
+
+const staleRows = [
+  { id: 'distilled-sha256-12-aaaaaaaaaaaa', type: 'cd', action: 'cd [args:12 flags:4 pipe,chain]', n_now: 0 },
+  { id: 'distilled-sha256-12-bbbbbbbbbbbb', type: 'cd', action: 'cd [args:3 flags:0 chain]', n_now: 4 },
+];
+const derivedRoutes = (del) => [
+  [/^\s*WITH live AS[\s\S]*SELECT p\.id/, () => ({ rows: staleRows })],
+  [/SELECT count\(\*\)::int AS total FROM patterns/, () => ({ rows: [{ total: 1071 }] })],
+  [/FROM memory_entries m/, () => ({ rows: [{ total: 150, stale: 6 }] })],
+  [/DELETE FROM patterns/, del],
+];
+
+test('derived: a dry run reports stale distilled patterns and deletes nothing', async () => {
+  const pool = fakePool(derivedRoutes(() => { throw new Error('must not delete'); }));
+  const r = await derived(pool, { apply: false, floor: 20 });
+  assert.equal(r.distilled_total, 1071);
+  assert.equal(r.stale, 2);
+  assert.equal(r.floor, 20);
+  assert.deepEqual(r.stale_by_type, { cd: 2 });
+  assert.equal(r.applied, 0);
+  assert.equal(r.reindexed, false);
+  assert.ok(!pool.calls.some((c) => /DELETE|REINDEX/i.test(c.sql)));
+});
+
+test('derived: apply deletes only distilled rows, re-checks the floor in the DELETE, then rebuilds the index serially', async () => {
+  const pool = fakePool(derivedRoutes(() => ({ rows: [], rowCount: 2 })));
+  const r = await derived(pool, { apply: true, floor: 20 });
+  assert.equal(r.applied, 2);
+  assert.equal(r.reindexed, true);
+  const del = pool.calls.find((c) => /DELETE FROM patterns/.test(c.sql));
+  assert.match(del.sql, /source_db = 'trajectory-distillation'/);      // never a hand-stored (`manual`) pattern
+  assert.match(del.sql, /WITH live AS/);                               // the floor is re-evaluated at delete time
+  assert.match(del.sql, /< \$2/);
+  assert.deepEqual(del.params, [staleRows.map((x) => x.id), 20]);
+  assert.ok(!/memory_entries/.test(del.sql));                          // I03: never a raw write to memory_entries
+  const re = pool.calls.find((c) => /REINDEX/.test(c.sql));
+  assert.match(re.sql, /SET max_parallel_maintenance_workers = 0; REINDEX INDEX idx_patterns_embedding_hnsw/);
+  assert.ok(!/CONCURRENTLY/i.test(re.sql));
+  assert.ok(pool.calls.indexOf(re) > pool.calls.indexOf(del));
+});
+
+test('derived: nothing stale means no delete and no index rebuild', async () => {
+  const pool = fakePool([
+    [/^\s*WITH live AS[\s\S]*SELECT p\.id/, () => ({ rows: [] })],
+    [/SELECT count\(\*\)::int AS total FROM patterns/, () => ({ rows: [{ total: 300 }] })],
+    [/FROM memory_entries m/, () => ({ rows: [{ total: 150, stale: 0 }] })]]);
+  const r = await derived(pool, { apply: true, floor: 20 });
+  assert.equal(r.applied, 0);
+  assert.equal(r.reindexed, false);
+  assert.ok(!pool.calls.some((c) => /DELETE|REINDEX/i.test(c.sql)));
+});
+
+test('derived: stale aggregates in memory_entries are reported, never deleted', async () => {
+  const pool = fakePool(derivedRoutes(() => ({ rows: [], rowCount: 2 })));
+  const r = await derived(pool, { apply: true, floor: 20 });
+  assert.equal(r.aggregates_total, 150);
+  assert.equal(r.aggregates_stale_left_in_place, 6);
+  assert.ok(!pool.calls.some((c) => /(DELETE|UPDATE|INSERT)[\s\S]*memory_entries/i.test(c.sql)));
+});
+
+test('derived is never part of `all`', () => {
+  assert.ok(!ALL.includes('derived'));
 });

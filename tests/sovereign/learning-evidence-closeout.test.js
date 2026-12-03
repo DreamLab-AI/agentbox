@@ -332,6 +332,16 @@ describe('ADR-2016 promotion — attributable, independent, unambiguous evidence
     expect(0.85 < agg.successQualityMin()).toBe(true);
   });
 
+  test('the aggregation query runs on a TEXT `result` column: no JSON operator on it (ADR-2228)', () => {
+    // `trajectory_steps.result` is text on the live sidecar. `result->>'command'` made every
+    // sweep fail with "operator does not exist: text ->> unknown" from 2026-09-05 to 2026-12-03.
+    expect(agg.AGG_SQL).not.toMatch(/result\s*->/);
+    expect(agg.AGG_SQL).toMatch(/n_distinct_commands/);
+    // The extraction cannot throw on a malformed row (no cast to jsonb either).
+    expect(agg.AGG_SQL).not.toMatch(/result::jsonb/);
+    expect(agg.AGG_SQL).toMatch(/substring\(result::text from /);
+  });
+
   test('STALE evidence is excluded by an explicit window, not just decayed', () => {
     expect(agg.AGG_SQL).toMatch(/created_at >= now\(\) - \(\$3 \|\| ' days'\)::interval/);
     expect(agg.maxEvidenceAgeDays()).toBe(90);

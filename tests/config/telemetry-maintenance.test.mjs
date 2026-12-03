@@ -6,10 +6,11 @@ import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const toml = require('@iarna/toml');
 
-test('ADR-2228 maintenance pause stops derived writers without stopping recording or changing retrieval', () => {
+test('ADR-2228 cutover is complete: the derived writers run again on the rewritten vocabulary', () => {
   const { memory_learning: m } = toml.parse(readFileSync(new URL('../../agentbox.toml', import.meta.url), 'utf8'));
-  assert.equal(m.aggregate_sweep, false);
-  assert.equal(m.pattern_distillation, false);
+  // Paused 2026-12-03 while action labels were mixed; lifted after `actions` and `rollups` were applied.
+  assert.equal(m.aggregate_sweep, true);
+  assert.equal(m.pattern_distillation, true);
   assert.equal(m.enabled, true);
   assert.equal(m.record_trajectories, true);
   assert.equal(m.feed_retrieval, true);
