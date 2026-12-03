@@ -751,17 +751,17 @@ function checkFile(file) {
 const LISTENER_SANCTIONED = [
   { program: 'code-server', reason: 'ADR-2040 — binds 0.0.0.0:8080 but authenticates: --auth password, credential minted 0600 at boot' },
   { program: 'jupyter-lab', reason: 'ADR-2040 — binds 0.0.0.0:8888 but authenticates: JUPYTER_TOKEN minted 0600 at boot, empty --IdentityProvider.token= removed' },
-  // The three desktop-stack VNC servers (one runs per desktop.stack branch) are
-  // UNAUTHENTICATED by construction (wayvnc no auth, x11vnc -nopw, Xvnc
-  // -SecurityTypes None) and must bind a non-loopback address so the compose
-  // publish 127.0.0.1:5901:5901 (host loopback only, ADR-2013) can reach them.
-  // Sanctioned as a KNOWN, RECORDED exception of the ADR-2040 class: the
-  // exposure is the docker network only, and VNC authentication minted at boot
-  // is ADR-2040's open follow-on. x11vnc and Xvnc declare no bind flag (they
-  // bind every interface implicitly), so only wayvnc is visible to this rule.
-  { program: 'wayvnc', reason: 'ADR-2040 follow-on — VNC desktop server, unauthenticated, docker-network only; host publish is loopback-only (127.0.0.1:5901)' },
-  { program: 'x11vnc', reason: 'ADR-2040 follow-on — VNC desktop server (-nopw), docker-network only; host publish is loopback-only (127.0.0.1:5901)' },
-  { program: 'xvnc', reason: 'ADR-2040 follow-on — VNC desktop server (-SecurityTypes None), docker-network only; host publish is loopback-only (127.0.0.1:5901)' },
+  // The three desktop-stack VNC servers (one runs per desktop.stack branch) must
+  // bind a non-loopback address so the compose publish 127.0.0.1:5901:5901 (host
+  // loopback only, ADR-2013) can reach them. Xvnc and x11vnc authenticate with the
+  // VNC credential config/entrypoint-unified.sh mints 0600 at boot
+  // (~/.local/share/vnc). wayvnc stays the one RECORDED unauthenticated exception:
+  // its auth needs a TLS or RSA-AES key pair as well as a config file, and that
+  // stack is not built by default. x11vnc and Xvnc declare no bind flag (they bind
+  // every interface implicitly), so only wayvnc is visible to this rule.
+  { program: 'wayvnc', reason: 'ADR-2040 follow-on — VNC desktop server, still unauthenticated (auth needs a TLS/RSA-AES key), docker-network only; host publish is loopback-only (127.0.0.1:5901)' },
+  { program: 'x11vnc', reason: 'ADR-2040 — binds all interfaces but authenticates: -passwdfile, VNC credential minted 0600 at boot' },
+  { program: 'xvnc', reason: 'ADR-2040 — binds all interfaces but authenticates: -SecurityTypes VncAuth -PasswordFile, VNC credential minted 0600 at boot' },
   // system-one-proxy takes its bind from /run/agentbox/system-one.json, projected from
   // [system_one].bind, not from a flag, so this rule cannot see it (like x11vnc). With
   // [system_one].network = true it binds 0.0.0.0:8094 on the docker networks only, never

@@ -2839,7 +2839,7 @@ stdout_logfile=/var/log/i3wm.log
 stderr_logfile=/var/log/i3wm.error.log
 
 [program:x11vnc]
-command=${pkgs.x11vnc}/bin/x11vnc -display :1 -rfbport 5901 -shared -forever -nopw -noxdamage -xkb -noshm
+command=${pkgs.x11vnc}/bin/x11vnc -display :1 -rfbport 5901 -shared -forever -passwdfile /home/devuser/.local/share/vnc/password -noxdamage -xkb -noshm
 user=devuser
 environment=DISPLAY=":1",HOME="/home/devuser"
 autostart=true
@@ -2850,7 +2850,7 @@ stdout_logfile=/var/log/x11vnc.log
 stderr_logfile=/var/log/x11vnc.error.log
           '' else ''
 [program:xvnc]
-command=${pkgs.tigervnc}/bin/Xvnc :1 -geometry ${(desktopCfg.resolution or "1920x1080")} -depth 24 -SecurityTypes None -ac -pn -rfbport 5901 -rawkeyboard
+command=${pkgs.tigervnc}/bin/Xvnc :1 -geometry ${(desktopCfg.resolution or "1920x1080")} -depth 24 -SecurityTypes VncAuth -PasswordFile /home/devuser/.local/share/vnc/passwd -ac -pn -rfbport 5901 -rawkeyboard
 user=devuser
 environment=HOME="/home/devuser"
 autostart=true

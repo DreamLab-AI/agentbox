@@ -1095,6 +1095,35 @@ if [ "${ENABLE_JUPYTER:-false}" = "true" ]; then
   echo "[5b/8] jupyter-lab auth: token available (persisted at $_JUPYTER_TOKEN_FILE, 0600 devuser)"
 fi
 
+# ADR-2040 follow-on: the desktop VNC server binds every interface (the compose
+# publish 127.0.0.1:5901 reaches the container's bridge IP, never its loopback),
+# so it must authenticate. Mint (or accept an operator-supplied VNC_PASSWORD) an
+# 8-character credential — RFB VncAuth reads only the first 8 — into a 0600
+# devuser file under the persisted ~/.local, and derive TigerVNC's obfuscated
+# PasswordFile from it on every boot. Xvnc reads `passwd` (-PasswordFile),
+# x11vnc reads the plaintext `password` (-passwdfile); the credential never
+# enters the generated supervisor text. Idempotent: an existing credential
+# survives restarts. The operator reads it with `cat ~/.local/share/vnc/password`.
+if [ "${ENABLE_DESKTOP:-false}" = "true" ]; then
+  _VNC_DIR="${AGENTBOX_VNC_DIR:-/home/devuser/.local/share/vnc}"  # override is a test seam only
+  mkdir -p "$_VNC_DIR" 2>/dev/null || true
+  chown 1000:1000 "$_VNC_DIR" 2>/dev/null || true
+  chmod 0700 "$_VNC_DIR" 2>/dev/null || true
+  if [ -n "${VNC_PASSWORD:-}" ]; then
+    [ "${#VNC_PASSWORD}" -gt 8 ] && echo "[5b/8] VNC auth: VNC_PASSWORD is longer than 8 characters; VncAuth uses only the first 8"
+    ( umask 077; printf '%s\n' "${VNC_PASSWORD:0:8}" > "$_VNC_DIR/password" )
+  elif [ ! -s "$_VNC_DIR/password" ]; then
+    ( umask 077; LC_ALL=C tr -dc 'A-Za-z0-9' </dev/urandom | head -c 8 > "$_VNC_DIR/password"; echo >> "$_VNC_DIR/password" )
+  fi
+  unset VNC_PASSWORD
+  if command -v vncpasswd >/dev/null 2>&1; then
+    ( umask 077; vncpasswd -f < "$_VNC_DIR/password" > "$_VNC_DIR/passwd" )
+  fi
+  chmod 0600 "$_VNC_DIR"/password "$_VNC_DIR"/passwd 2>/dev/null || true
+  chown 1000:1000 "$_VNC_DIR"/password "$_VNC_DIR"/passwd 2>/dev/null || true
+  echo "[5b/8] VNC auth: credential at $_VNC_DIR/password (0600 devuser)"
+fi
+
 # Phase 5c — Inherit the sovereign agent identity into PID 1.
 # sovereign-bootstrap.py (Phase 3) wrote /run/agentbox/identity.env, including
 # AGENTBOX_BRIDGE_RECIPIENT_PUBKEY / AGENTBOX_BRIDGE_SK for the nostr-pod-bridge

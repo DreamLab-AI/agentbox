@@ -140,6 +140,11 @@ jobs:
         # Static half only on a runner: the behavioural half needs the image's interpreter and SKIPs.
         run: bash tests/config/python-runtime-path.test.sh
 
+      - name: The desktop VNC server authenticates (ADR-2040)
+        # Runs the entrypoint's VNC auth block against a temp dir; vncpasswd is absent
+        # on the runner, so the PasswordFile derivation SKIPs there.
+        run: bash tests/config/vnc-credential.test.sh
+
       - name: The two supervisor configs cannot drift (ADR-2122)
         # Today's rendered config vs the isolated one derived from it: only the role
         # programs' user= and environment= lines differ; secret paths are per-role.
