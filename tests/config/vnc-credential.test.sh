@@ -21,9 +21,12 @@ block="$(awk '/^# ADR-2040 follow-on: the desktop VNC server/{p=1} p{print} p&&/
 [ -n "$block" ] && _ok "found the VNC auth block" || { _bad "VNC auth block not found in entrypoint"; exit 1; }
 
 T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
-boot() { # boot <dir> [env...] → runs the block, log in $T/log
-  local d="$1"; shift
-  env -i PATH="$PATH" AGENTBOX_VNC_DIR="$d" "$@" bash -c "$block" >"$T/log" 2>&1
+# boot <dir> [env...]: run the block under the entrypoint's own `set -euo pipefail`
+# (a non-zero exit there aborts the whole boot), log in $T/log.
+boot() {
+  local d="$1" rc; shift
+  env -i PATH="$PATH" AGENTBOX_VNC_DIR="$d" "$@" bash -euo pipefail -c "$block" >"$T/log" 2>&1; rc=$?
+  [ "$rc" = 0 ] || _bad "block exits $rc under set -euo pipefail ($*)" "$(tail -2 "$T/log")"
 }
 mode() { stat -c '%a' "$1"; }
 

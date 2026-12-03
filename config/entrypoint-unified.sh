@@ -1113,7 +1113,9 @@ if [ "${ENABLE_DESKTOP:-false}" = "true" ]; then
     [ "${#VNC_PASSWORD}" -gt 8 ] && echo "[5b/8] VNC auth: VNC_PASSWORD is longer than 8 characters; VncAuth uses only the first 8"
     ( umask 077; printf '%s\n' "${VNC_PASSWORD:0:8}" > "$_VNC_DIR/password" )
   elif [ ! -s "$_VNC_DIR/password" ]; then
-    ( umask 077; LC_ALL=C tr -dc 'A-Za-z0-9' </dev/urandom | head -c 8 > "$_VNC_DIR/password"; echo >> "$_VNC_DIR/password" )
+    # Finite input end to end: `tr </dev/urandom | head` would SIGPIPE tr (exit 141)
+    # and abort this set -euo pipefail boot. 48 random bytes give ~60 alphanumerics.
+    ( umask 077; head -c 48 /dev/urandom | base64 | LC_ALL=C tr -dc 'A-Za-z0-9' | cut -c1-8 > "$_VNC_DIR/password" )
   fi
   unset VNC_PASSWORD
   if command -v vncpasswd >/dev/null 2>&1; then
