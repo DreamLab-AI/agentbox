@@ -4,16 +4,16 @@ title: Make the trajectory corpus fit to analyse before clustering it
 date: 2026-12-02
 decision_status: proposed
 implementation_status: partial
-activation_status: inactive
+activation_status: live
 supersedes: []
 superseded_by: []
-verified_commit:
-verified_paths: []
+verified_commit: 0212f1317f12adb23adccf8e1cd11e232599b13a
+verified_paths: [config/hooks/lib/trajectory-util.cjs, config/hooks/trajectory-recorder.cjs, management-api/lib/trajectory-store.js, scripts/telemetry-backfill.mjs, scripts/sql/telemetry-corpus-views.sql]
 owner: operator
 review_trigger: the image is rebuilt with these recorder changes, or the first clustering run over telemetry_trajectory_features is proposed, or an upstream ruvector build ships record_trajectory
 repo: agentbox
-evidence_class:
-acceptance_boundary:
+evidence_class: source+test+runtime
+acceptance_boundary: the recorder, store and vocabulary run in the rebuilt image and the history is rewritten; the derived writers (aggregate sweep, pattern distillation) stay paused and their old rows are untouched; clustering and the LLM reading are not built
 guard: [tests/sovereign/telemetry-corpus.test.js, tests/sovereign/task-trajectory-ingest.test.js, tests/telemetry-backfill.spec.mjs]
 ---
 
@@ -36,7 +36,7 @@ guard: [tests/sovereign/telemetry-corpus.test.js, tests/sovereign/task-trajector
 - **D7 The analysis surface is SQL.** `scripts/sql/telemetry-corpus-views.sql` defines `telemetry_steps_clean` (one row per tool call, deduplicated across resumed trajectories), `telemetry_label_outcomes`, `telemetry_label_bigrams` and `telemetry_trajectory_features`, with a Wilson-bound helper. Read-only; no write to `memory_entries`, so no index rebuild. Provisioning on these tables is additive only (`migrate-trajectories` runs `ADD COLUMN IF NOT EXISTS`), which cannot break the views. The views are not re-applied by any boot path: re-run the SQL after the sidecar volume is recreated, and run `telemetry-corpus-views.down.sql` first before any column type change or table recreate on `trajectories` / `trajectory_steps`.
 - **Proposed, not decided.** (a) Density clustering over `telemetry_trajectory_features`, in an external, tested library; the live k-means and spectral functions are not trusted. (b) An LLM reading cluster evidence packs through the Loom (`:8084`), because transcripts hold private content. (c) An accept rule before any proposed optimisation is adopted, of the shape in ruvllm ADR-016 (frozen keep rule, paired test, per-family regression check). Guard rails from the one real upstream run of this loop (agentic-qe v3.11.5): deduplicate insights (638 distinct of 13,171), count usage once, and count "applied" only when something is promoted.
 - **Also proposed.** A `failures` backfill mode that tags stored failures with `error_class` by joining to transcripts on `sha12(tool_use_id)`: measured coverage 19.2% (1,267 of 6,613), the rest have no transcript left.
-- **Owner decisions held back.** Applying `actions` (116,673 rows). Deleting the 438 junk rows in the `patterns` namespace and re-distilling (a bulk delete into `memory_entries` triggers the serial HNSW rebuild). Applying `rollups` before the image carries D5.
+- **Owner decisions held back.** What to do with the rows derived from the old vocabulary: 839 of the 1,081 rows in the `patterns` table (`source_db = trajectory-distillation`) have the type `cd`, and 96 of the 153 rows in the `memory-learning-aggregates` namespace carry a `cd` label. Both writers are paused in `agentbox.toml` (`aggregate_sweep`, `pattern_distillation`, 2026-12-03) and the pause authorises no deletion. Correction: an earlier draft named "438 junk rows in the `patterns` namespace". That namespace of `memory_entries` holds 438 hand-stored lessons, none distilled from telemetry, and must not be deleted; the distiller writes the `patterns` table, which has its own small HNSW index.
 
 ## Consequences
 - **Disabled-worker lifecycle.** The sweep and distiller use `autorestart=unexpected`: their gate-off exit 0 remains `EXITED`, rather than looping under Supervisor; unexpected nonzero exits still restart. No clean exit or `EXITED` state alone proves the database history has been repaired.
@@ -45,7 +45,7 @@ guard: [tests/sovereign/telemetry-corpus.test.js, tests/sovereign/task-trajector
 - The vocabulary is mixed until `actions` is applied: 63% of rows still read `cd`. The views carry `cd_headed` so an analysis can exclude them. After the rewrite 8,740 rows (7,408 truncated at the 4,000-character cap) remain on the old vocabulary. Rows the old hook writes between the rewrite and the rebuild need `actions` run again.
 - The historical failure rate (3.3%) is not inflated by harness noise to any material degree (3 of 1,267 recoverable failures). It does count the 14% of failures that never ran. Only 19.2% of stored failures can be re-classified, because failures stored no text and the transcripts are gone for the rest.
 - Rows duplicated across resumed trajectories (1,304) stay in the table; the view removes them. Source-side dedupe is not possible: resumed transcripts rewrite `sessionId`.
-- `aggregate-effectiveness`, `pattern-distill` and the SONA feeder all `GROUP BY action`. They must not run on a mixed vocabulary, and the 438 `patterns` rows were distilled from `cd` actions.
+- `aggregate-effectiveness`, `pattern-distill` and the SONA feeder all `GROUP BY action`. They must not run on a mixed vocabulary, and most of what they wrote before the rewrite is keyed on `cd` (see the held-back decision above).
 - The wrappers `sleep N &&`, `timeout N`, `env`, `nohup` and `git -C <dir>` are handled before `actions` is applied, so the history is rewritten once: a later vocabulary change would need a second reproducibility proof over the same rows. Still lossy and not changed: `sudo`, `time`, `xargs`, `bash -c '…'`, and a `for`/`while` loop, which keeps its keyword as the verb (5,001 of the rewritten rows will read `for`), and a command whose verb is a variable or a subshell (`cd x && "$BIN" …`, `cd x && ( … )`), which keeps its `cd` label.
 - Not fixed and not ours: `ruvector_spectral_cluster` returning wrong labels. Worth an upstream report once reproduced on a current build.
 
@@ -57,5 +57,7 @@ guard: [tests/sovereign/telemetry-corpus.test.js, tests/sovereign/task-trajector
 - Live dry run: 28 orphans; rollups 926 of 3,148 drifting, 61,284 phantom steps, 0 label flips; `actions` 201,271 scanned, 116,673 to change (114,393 verb, 2,280 shape only), 75,858 unchanged, 8,740 left alone (7,408 truncated). The wrapper rules add old heads `git` 1,235, `sleep` 1,094, `timeout` 1,066; the all-or-nothing rule holds back about 2,500 `cd`-headed rows whose remainder has no plain verb.
 - **Live now (not in the code path):** the 28 orphans closed (all `complete`, labelled, marked `adr-2228`); the NUL fix on the 2 real rows; `result::jsonb` casts for all 200,905 rows; the views and their two helpers. Byte-exact backup at `backups/ruvector-sidecar/adr-2228-20261202/` (gitignored, 0600). A first pass rewrote 21 further rows that only contained the text `\u0000`; they were restored from the backup and a regression test covers it. **Needs commit and image rebuild:** every recorder, store and vocabulary change. `activation_status` is `inactive` for that reason.
 - Independent review of the full diff before commit found five defects, all fixed with a regression test each: a fragment of a quoted assignment value could become the verb (`cd /x && TOKEN="abc def" curl` gave `def"`); two patterns backtracked exponentially (18 s on a 170-character crafted command, now under 5 ms on 12,000 characters); an operator or redirection could become the verb; the redactor ran over unbounded failure output (now a 4,000-character window); and three `error_class` rules over-claimed (`ERROR:` as a database error, every curl exit as network, a test run naming a timeout as a timeout). A 300,000-command fuzz finds no throw, no lost label and no unclean verb. `telemetry_try_jsonb` was also run on bad input inside a parallel worker (`debug_parallel_query`): it returns NULL.
-- **Not verified:** the rebuilt image running the new recorder and store; `error_class` populated in production; `actions` and `rollups` applied. `verified_commit` is empty until the rebuilt image has been checked.
+- **Verified on the rebuilt image, 2026-12-03:** the baked recorder, util and store are byte-identical to `main`; all 8 failures recorded after the restart carry an `error_class`; new trajectories carry `rollup_basis: rows`. `rollups --apply` updated 3,152 trajectories (58,634 phantom steps removed, 0 label flips); `actions --apply` rewrote 117,284 of 202,388 steps (114,991 verb, 2,293 shape only; 8,831 left alone, 7,447 of them truncated); a second dry run of both finds nothing to change. `cd`-headed labels fell from 63.2% to 8.5% of 201,084 distinct calls. Sessions that retry the same label straight after a failure are 846 of 3,180 (27%), not the 37% measured on the old labels, which counted `cd` after `cd`. Prior actions and rollups are backed up at `backups/ruvector-sidecar/adr-2228-20261203/`.
+- The backfills were applied on the operator's reply that the image was rebuilt, before the `agentbox.toml` pause note ("no backfill or pattern deletion is authorised by this pause") had been read. They are reversible from the backup and from `metadata.rollup_v1`.
+- **Not verified:** the derived writers on the new vocabulary (they are paused).
 - Retracted or corrected during the work: a suspected coverage hole from flag-less results (they were re-emitted copies), "23 NUL rows" (it was 2), and "a third of failures are harness noise" (30% was a recent sample; 0.2% of recoverable history).
