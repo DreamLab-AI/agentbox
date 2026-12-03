@@ -16,3 +16,13 @@ test('ADR-2228 maintenance pause stops derived writers without stopping recordin
   assert.equal(m.sona_learn_enabled, false);
   assert.equal(m.sona_apply_enabled, false);
 });
+
+test('a disabled writer exits cleanly without a supervisor restart loop', () => {
+  const source = readFileSync(new URL('../../flake.nix', import.meta.url), 'utf8');
+  for (const name of ['ruvector-aggregate-sweep', 'ruvector-pattern-distill']) {
+    const block = source.split(`[program:${name}]`)[1]?.split('\n[program:')[0];
+    assert.ok(block, name);
+    assert.match(block, /^autorestart=unexpected$/m, name);
+    assert.match(block, /^startsecs=0$/m, name);
+  }
+});

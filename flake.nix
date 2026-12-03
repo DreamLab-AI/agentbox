@@ -2647,7 +2647,7 @@ command=${bgNice}${pkgs.nodejs_22}/bin/node /opt/agentbox/scripts/ruvector-aggre
 user=devuser
 environment=HOME="/home/devuser"
 autostart=true
-autorestart=true
+autorestart=unexpected
 startsecs=0
 priority=232
 stdout_logfile=/var/log/ruvector-aggregate-sweep.log
@@ -2678,7 +2678,7 @@ command=${bgNice}${pkgs.nodejs_22}/bin/node /opt/agentbox/scripts/ruvector-patte
 user=devuser
 environment=HOME="/home/devuser"
 autostart=true
-autorestart=true
+autorestart=unexpected
 startsecs=0
 priority=233
 stdout_logfile=/var/log/ruvector-pattern-distill.log
