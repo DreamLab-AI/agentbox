@@ -7,7 +7,7 @@ implementation_status: complete
 activation_status: live
 supersedes: []
 superseded_by: []
-verified_commit: 9588fda5997abaf3224c73428852fa9c5860b363
+verified_commit: f571a7d63eb30e35f6e06b75ead542e6bc98caab
 verified_paths: [management-api/lib/junkiejarvis-clarify.js, management-api/lib/junkiejarvis-agent.js, management-api/server.js, scripts/dream-forum-suggestions.mjs, scripts/run-junkiejarvis.cjs, tests/sovereign/junkiejarvis-clarify.test.js, tests/sovereign/junkiejarvis-dm-send.test.js, tests/sovereign/dream-forum-suggestions-jj-gate.test.js]
 owner: jjohare
 review_trigger: any change to the clarity signals, MIN_SPECIFICITY, the 7-day expiry, or the forum-suggestions ingest path
@@ -15,6 +15,20 @@ repo: agentbox
 ---
 
 # ADR-2088 — JunkieJarvis grills the author before acting on an unclear forum item
+
+## Scoped rebuild verification — 2026-12-03
+
+Reviewed through `f571a7d63eb30e35f6e06b75ead542e6bc98caab`: `management-api/lib/junkiejarvis-agent.js`.
+The delta limits the endpoint gate to tracked/non-ignored source (historical
+build checkouts and backup data stay untouched), fails closed on Git errors,
+redacts malformed provider endpoints, and corrects a faucet-runner comment.
+Five gate regressions, 87 mocked forum-agent tests, the manifest crate suite,
+45 agent and 25 supervisor checks, custody and skill lint pass. Effective
+Compose relay values are v2; a WebSocket handshake succeeds without sending
+an event. The faucet CLI supports asset/units flags; no test grant is issued.
+No port, role, memory geometry, key, grant policy or activation invariant is
+changed by these fixes. Existing status axes and acceptance limits remain;
+this source check does not claim live activation or an end-to-end payout.
 
 ## Scoped forum-v2 relay verification — 2026-12-01
 

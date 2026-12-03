@@ -7,7 +7,7 @@ implementation_status: partial
 activation_status: live
 supersedes: []
 superseded_by: []
-verified_commit: 1ec021d9a73993a51e12b4db891256e1487061a6
+verified_commit: f571a7d63eb30e35f6e06b75ead542e6bc98caab
 verified_paths: [scripts/ci/check-ports-loopback.sh, scripts/ci/check-ports-loopback.mjs, tests/security/ports-gate.test.mjs, .github/workflows/invariants.yml, flake.nix, docker-compose*.yml]
 owner: jjohare
 review_trigger: Any new entry on the SANCTIONED list, or a new compose overlay file
@@ -17,6 +17,20 @@ lineage: legacy ADR-045 (sovereign ingress front door), R-003 (loopback publish 
 ---
 
 # ADR-2013 — Loopback-only compose publishes except the sanctioned-exposure list
+
+## Scoped rebuild verification — 2026-12-03
+
+Reviewed through `f571a7d63eb30e35f6e06b75ead542e6bc98caab`: `.github/workflows/invariants.yml`.
+The delta limits the endpoint gate to tracked/non-ignored source (historical
+build checkouts and backup data stay untouched), fails closed on Git errors,
+redacts malformed provider endpoints, and corrects a faucet-runner comment.
+Five gate regressions, 87 mocked forum-agent tests, the manifest crate suite,
+45 agent and 25 supervisor checks, custody and skill lint pass. Effective
+Compose relay values are v2; a WebSocket handshake succeeds without sending
+an event. The faucet CLI supports asset/units flags; no test grant is issued.
+No port, role, memory geometry, key, grant policy or activation invariant is
+changed by these fixes. Existing status axes and acceptance limits remain;
+this source check does not claim live activation or an end-to-end payout.
 
 ## Scoped faucet-asset verification — 2026-12-01
 
