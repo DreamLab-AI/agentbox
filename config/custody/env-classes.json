@@ -232,6 +232,10 @@
         "exception": "Q8 (queen 2026-10-03, pending owner): provider and devuser credentials stay in devuser's environment this step",
         "reason": "Header key management-api presents to VisionClaw broker-bridge (devuser)."
       },
+      "VNC_PASSWORD": {
+        "exception": "Q8 (queen 2026-10-03, pending owner): provider and devuser credentials stay in devuser's environment this step",
+        "reason": "Optional operator-chosen desktop VNC credential (ADR-2040). The entrypoint writes its first 8 characters to the 0600 devuser file ~/.local/share/vnc/password and unsets it; Xvnc and x11vnc run as devuser and read only the file."
+      },
       "WEBHOOK_HMAC_SECRET": {
         "exception": "Q8 (queen 2026-10-03, pending owner): provider and devuser credentials stay in devuser's environment this step",
         "reason": "git-bridge webhook HMAC secret, management-api (devuser)."
@@ -393,6 +397,7 @@
         "AGENTBOX_USER_ID",
         "AGENTBOX_VAULT_ENABLED",
         "AGENTBOX_VERSION",
+        "AGENTBOX_VNC_DIR",
         "AGENTBOX_X_ONLY_PUBKEY_HEX",
         "AGENTBOX_ZAI_MODEL",
         "AGENTBOX_ZONE_GROUP_PUBKEY",
@@ -874,6 +879,7 @@
         "_JK_VER",
         "_JUPYTER_DATA_DIR",
         "_JUPYTER_TOKEN_FILE",
+        "_VNC_DIR",
         "_MCP_HUB_CONFIG",
         "_MCP_HUB_STATE",
         "_MCP_JSON",
