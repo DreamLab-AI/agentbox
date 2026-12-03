@@ -7,7 +7,7 @@ implementation_status: none
 activation_status: inactive
 supersedes: []
 superseded_by: []
-verified_commit: 7fbff8ff8e0bcb32909054e0bdd351f2e4b543e3
+verified_commit: 19d3a02451c316b3e96424c251f615ed752740f4
 verified_paths: [mcp/servers/lib/aggregate-effectiveness.js, scripts/ruvector-sona-feeder.mjs, agentbox.toml]
 owner: jjohare
 review_trigger: A SONA binary with configurable embedding_dim (384-capable) ships, or a dimension migration is planned
@@ -474,3 +474,5 @@ Governed delta since `baad4cdc1`: `agentbox.toml` only, one line. `b8240a223` se
 This record decides: Model-lifecycle freeze — 384-dim bge is the active column, SONA and attention-rerank stay off. `fallback` under `[features.jev_compaction]` is read only by the factrail projection in `config/entrypoint-unified.sh`; nothing this record decides reads it, and this record makes no claim about the compaction fallback. Claim still true.
 
 Checked with `git diff baad4cdc1..b8240a223 -- <verified_paths>` (the one hunk above), a search of this record for claims about the compaction `fallback` (none), `scripts/agentbox-config-validate.sh agentbox.toml` (valid, 6 advisory warnings) and `node scripts/adr-index-gen.js docs/adr --check`. Decision and status axes unchanged.
+
+**2026-12-03 re-verified at `19d3a0245`.** Governed paths changed by `19d3a0245` (ADR-2228 derived writers): `agentbox.toml` and `mcp/servers/lib/aggregate-effectiveness.js`. In `agentbox.toml`, `[memory_learning].aggregate_sweep` and `pattern_distillation` return from `false` to `true`, with their comments; no embedding key changes. In `aggregate-effectiveness.js`, one line of `AGG_SQL` changes how `n_distinct_commands` is counted (a pattern over the text `result` column in place of `result->>'command'`, which failed on that column) plus its comment. `EMBEDDING_DIM = 384` is intact, and no embedding model, dimension, column or write path is touched; `scripts/ruvector-sona-feeder.mjs` is unchanged. The freeze holds.
