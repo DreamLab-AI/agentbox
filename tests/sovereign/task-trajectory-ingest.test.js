@@ -143,7 +143,27 @@ describe('1. the API persists a posted trajectory in the same row shape the reco
     const pool = fakePool();
     const app = await buildApp(pool);
     expect((await post(app, API_KEY, payload())).statusCode).toBe(200);
-    expect(pool.writes()).toHaveLength(3);
+    // ADR-2228 D5: the three ADR-2164 statements plus one row-derived rollup.
+    expect(pool.writes()).toHaveLength(4);
+  });
+
+  test('ADR-2228 D5: a fourth statement recomputes the rollup from the stored rows, in the same transaction', async () => {
+    const pool = fakePool();
+    const app = await buildApp(pool);
+    expect((await post(app, store.mint(TASK), payload())).statusCode).toBe(200);
+    const writes = pool.writes();
+    const rows = writes[3];
+    expect(rows.sql).toMatch(/^UPDATE trajectories t SET success = \(s\.mq >= 0\.5\)/);
+    expect(rows.sql).toContain('FROM trajectory_steps WHERE trajectory_id = $1');
+    expect(rows.sql).toContain("'rollup_basis', 'rows'");
+    expect(rows.sql).toContain("'fail_rate'");
+    expect(rows.params).toEqual([TRAJ_ID]);
+    // the ADR-2164 rollup is untouched, and everything sits between BEGIN and COMMIT.
+    expect(writes[2].sql).toMatch(/^UPDATE trajectories SET ended_at = CURRENT_TIMESTAMP/);
+    const order = pool.calls.map((c) => c.sql.split(' ')[0]);
+    expect(order[0]).toBe('SELECT'); // the duration-column probe
+    expect(order.indexOf('BEGIN')).toBeLessThan(order.indexOf('COMMIT'));
+    expect(pool.calls.findIndex((c) => c === rows)).toBeLessThan(order.indexOf('COMMIT'));
   });
 });
 
@@ -191,10 +211,10 @@ const transcriptLines = [
   JSON.stringify({ timestamp: '2026-11-01T10:00:01Z', toolUseResult: { stderr: '' }, message: { content: [{ type: 'tool_result', tool_use_id: 'tu-1', is_error: false }] } }),
 ];
 
-function runRecorder({ env, session }) {
+function runRecorder({ env, session, lines = transcriptLines }) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'traj-ingest-'));
   const tpath = path.join(dir, 'transcript.jsonl');
-  fs.writeFileSync(tpath, transcriptLines.join('\n') + '\n');
+  fs.writeFileSync(tpath, lines.join('\n') + '\n');
   return new Promise((resolve) => {
     const child = spawn('node', [RECORDER, 'Stop'], {
       // Exactly what a task has: nothing about Postgres, no gate variables.
@@ -268,5 +288,69 @@ describe('3. the recorder in a task persists through the token (no database clie
     const r = await runRecorder({ session: 'sess-no-cred', env: { MANAGEMENT_API_PORT: '1', AGENTBOX_CTC_EMIT: '0' } });
     expect(r.code).toBe(0);
     expect(Number((r.stash && r.stash.processedLines) || 0)).toBe(0);
+  });
+});
+
+describe('4. ADR-2228: the recorder grades and tags what it actually saw', () => {
+  const use = (id, command, ts) => JSON.stringify({ timestamp: ts, message: { content: [{ type: 'tool_use', name: 'Bash', id, input: { command } }] } });
+  const res = (id, ts, block, tur) => JSON.stringify({ timestamp: ts, ...(tur !== undefined ? { toolUseResult: tur } : {}), message: { content: [{ type: 'tool_result', tool_use_id: id, ...block }] } });
+
+  /** Run the recorder against a capture server and return the one body it posted. */
+  async function recordFrom(lines, session) {
+    const bodies = [];
+    const srv = require('http').createServer((req, rsp) => {
+      let buf = '';
+      req.on('data', (d) => { buf += d; });
+      req.on('end', () => { try { bodies.push(JSON.parse(buf)); } catch { /* ignore */ } rsp.statusCode = 200; rsp.end('{}'); });
+    });
+    await new Promise((resolve) => srv.listen(0, '127.0.0.1', resolve));
+    const r = await runRecorder({
+      session, lines,
+      env: { TASK_ACTION_TOKEN: 'tok', TASK_ID: TASK, MANAGEMENT_API_PORT: String(srv.address().port), AGENTBOX_CTC_EMIT: '0' },
+    });
+    srv.close();
+    return { r, body: bodies[0] };
+  }
+
+  const lines = [
+    use('tu-a', 'cd /x && grep -rn foo src', '2026-12-02T10:00:00Z'),
+    res('tu-a', '2026-12-02T10:00:01Z', { is_error: false }, { stderr: '' }),
+    // compaction re-emits the same result: it must not become a second step
+    res('tu-a', '2026-12-02T10:00:01Z', { is_error: false }, { stderr: '' }),
+    use('tu-b', 'zz --go', '2026-12-02T10:00:02Z'),
+    // a failed call: toolUseResult is a STRING, the text is in content
+    res('tu-b', '2026-12-02T10:00:03Z', { is_error: true, content: 'Exit code 127\nbash: zz: command not found' }, 'Error: Exit code 127'),
+    use('tu-c', 'ls /y', '2026-12-02T10:00:04Z'),
+    // the harness lost the result: not a failed command
+    res('tu-c', '2026-12-02T10:00:05Z', { is_error: true, content: '[Tool result missing due to internal error]' }),
+    use('tu-d', 'echo a\u0000b', '2026-12-02T10:00:06Z'),
+    res('tu-d', '2026-12-02T10:00:07Z', { is_error: false }, { stderr: '' }),
+  ];
+
+  test('one step per call, the real verb, a shell error_class, no harness noise, no NUL, no error text', async () => {
+    const { r, body } = await recordFrom(lines, 'sess-adr2228');
+    expect(r.code).toBe(0);
+    expect(body).toBeDefined();
+
+    expect(body.steps.map((s) => s.action)).toEqual([
+      'grep [args:2 flags:1]',      // `cd /x &&` skipped, and the repeat result is not a 2nd step
+      'zz [args:0 flags:1]',
+      'echo [args:1 flags:0]',
+    ]);
+    expect(body.steps.map((s) => s.step_order)).toEqual([0, 1, 2]);
+    expect(body.rollup.step_count).toBe(3); // the counter agrees with the rows
+
+    const failed = body.steps[1];
+    expect(failed.quality).toBe(0);
+    expect(failed.result.failure_mode).toBe('unmapped'); // MAST cannot resolve a shell exit
+    expect(failed.result.error_class).toBe('command-not-found');
+
+    // I10 holds: the label is persisted, the error text is not.
+    expect(JSON.stringify(body)).not.toContain('zz: command not found');
+    // the lost result produced no step at all
+    expect(body.steps.some((s) => /ls/.test(s.action))).toBe(false);
+    // the NUL byte is gone, so result::jsonb can never fail on it
+    expect(JSON.stringify(body)).not.toContain('\\u0000');
+    expect(body.steps[2].result.command).toBe('echo ab');
   });
 });

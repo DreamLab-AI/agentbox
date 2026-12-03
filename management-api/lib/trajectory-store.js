@@ -186,6 +186,33 @@ async function persistTrajectory(pool, p, taskId = null) {
         r.handoff_id == null ? null : r.handoff_id, r.handoff_count, r.ctc_emit_queued, r.ctc_emit_carried_in]
     );
 
+    // 4. ADR-2228 D5: the rows are the truth, the recorder's cumulative counters
+    //    are not. A transcript that re-emits a tool_result advanced the counters but
+    //    the insert above ignored the repeat, so 924 rollups claimed more steps than
+    //    they had (61,282 phantom steps). Recompute step_count, mean_quality and
+    //    success from what is actually stored, and add the failure counts a
+    //    consumer needs because `success` is a coarse label (mean quality >= 0.5):
+    //    it is true for 96% of trajectories and 123 of the 131 false ones have <= 3
+    //    steps, so it is not an outcome label. The statement above is the ADR-2164
+    //    contract and stays byte-identical; this one only overwrites its figures.
+    await client.query(
+      `UPDATE trajectories t
+          SET success  = (s.mq >= 0.5),
+              metadata = COALESCE(t.metadata, '{}'::jsonb)
+                         || jsonb_build_object(
+                              'step_count',   s.n,
+                              'mean_quality', s.mq,
+                              'fail_steps',   s.f,
+                              'fail_rate',    s.f::double precision / s.n,
+                              'rollup_basis', 'rows')
+         FROM (SELECT count(*)::int AS n,
+                      avg(quality)::double precision AS mq,
+                      (count(*) FILTER (WHERE quality = 0))::int AS f
+                 FROM trajectory_steps WHERE trajectory_id = $1) s
+        WHERE t.id = $1 AND s.n > 0`,
+      [p.trajectory.id]
+    );
+
     await client.query('COMMIT');
     return { steps: p.steps.length };
   } catch (err) {

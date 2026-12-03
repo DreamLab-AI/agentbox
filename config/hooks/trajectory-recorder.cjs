@@ -349,6 +349,12 @@ function scanTranscript(lines, fromLine) {
   }
 
   const steps = [];
+  // ADR-2228 D5: a transcript can carry the same tool_result more than once
+  // (compaction and resume re-emit history). The insert already ignores a repeat
+  // id, but the cumulative counters below do not, so a repeat inflated
+  // step_count: 924 of 3,147 rollups claimed more steps than rows (61,282 phantom
+  // steps). One graded step per tool_use_id per scan.
+  const graded = new Set();
   for (let i = fromLine; i < lines.length; i++) {
     const line = lines[i];
     if (!line) continue;
@@ -360,15 +366,20 @@ function scanTranscript(lines, fromLine) {
       if (!b || b.type !== 'tool_result' || !b.tool_use_id) continue;
       const use = uses.get(String(b.tool_use_id));
       if (!use) continue; // not a Bash tool call we tracked
+      if (graded.has(String(b.tool_use_id))) continue; // ADR-2228 D5: one step per call
 
-      // I04: grade from the real transcript signal or write NOTHING.
-      const outcome = util.gradeResult(b.is_error, tur.stderr, tur.interrupted);
+      // I04: grade from the real transcript signal or write NOTHING. The content is
+      // passed only so a harness-injected "result missing" is undetermined, not a
+      // failed command (ADR-2228 D2).
+      const outcome = util.gradeResult(b.is_error, tur.stderr, tur.interrupted, b.content);
       if (!outcome) continue;
       const action = util.commandPattern(use.command);
       if (!action) continue;
-      // I10: fail-closed on redaction.
-      const redacted = util.redact(use.command);
+      // I10: fail-closed on redaction. ADR-2228 D4: a NUL byte serialises to a
+      // `\u0000` escape that Postgres jsonb refuses, so it is dropped first.
+      const redacted = util.stripNul(util.redact(use.command));
       if (redacted == null) { log('redaction failed — skipping step (fail-closed, I10)'); continue; }
+      graded.add(String(b.tool_use_id));
 
       let durationMs = null;
       const t0 = isoMs(use.ts), t1 = isoMs(rec.timestamp);
@@ -378,14 +389,27 @@ function scanTranscript(lines, fromLine) {
       // MAST classifier can run its high-precision heuristics. This hint is used
       // in-memory only for tagging — it is NEVER persisted to the step result
       // (I10: the durable result carries the redacted command, not stderr).
+      //
+      // ADR-2228 D3: on a FAILED call Claude Code leaves `toolUseResult` as a string
+      // or null, never an object, so `tur.stderr` is always absent and every failure
+      // reached the classifier with no text (6,490 of 6,490 tagged `unmapped`). The
+      // error text is in the tool_result `content`; use it when stderr is absent.
       let failureHint;
-      if (!outcome.success && typeof tur.stderr === 'string' && tur.stderr.trim()) {
-        const red = util.redact(tur.stderr);
-        if (red != null) failureHint = red.slice(0, 400);
+      let errorClass;
+      if (!outcome.success) {
+        const contentText = util.resultText(b.content);
+        const errText = (typeof tur.stderr === 'string' && tur.stderr.trim()) ? tur.stderr : contentText;
+        if (errText.trim()) {
+          // Bound the redactor's input: it is super-linear on some long runs, and only 400 chars are kept.
+          const red = util.redact(errText.slice(0, 4000));
+          if (red != null) failureHint = util.stripNul(red).slice(0, 400);
+        }
+        // Only a LABEL from a closed vocabulary leaves here (I10: no text persisted).
+        errorClass = util.classifyShellError(contentText || errText);
       }
 
       steps.push({
-        toolUseId: String(b.tool_use_id), action, outcome, redacted, durationMs, failureHint,
+        toolUseId: String(b.tool_use_id), action, outcome, redacted, durationMs, failureHint, errorClass,
         tokenCount: use.tokenCount,
         usageId: use.usageId || null,
         turnToolUses: use.usageId ? (turnToolUses.get(use.usageId) || 1) : null,
@@ -471,6 +495,8 @@ async function handleClose(payload) {
     if (!s.outcome.success) {
       const tag = jevTags.get(s.toolUseId) || { mode: failureModeFor(taxonomy, s) };
       resultObj.failure_mode = tag.mode; s.failure_mode = tag.mode;
+      // ADR-2228 D3: the shell-level class (MAST cannot resolve a shell exit).
+      if (s.errorClass) resultObj.error_class = s.errorClass;
       // Present only when the Jev option's judge actually answered for this step.
       if (tag.jev) resultObj.failure_jev = tag.jev;
     }
