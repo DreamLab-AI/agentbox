@@ -16,6 +16,10 @@ repo: agentbox
 
 # ADR-2134 — Model roles: Sonnet leads, an Opus advisor is on call, search fans out to Haiku
 
+## Activation review — 2026-12-02
+
+The baked manifest projects `[claude_code]` model `sonnet`, effort `high` and advisor `opus`. `effortLevel` and `advisorModel` match in `~/.claude/settings.json`, and `Explore.md` is on Haiku. `model` currently reads `fable` because an in-session model switch rewrote `settings.json` at 22:03 on 2026-12-02. The boot projection of `model` cannot be witnessed until the next boot, so the record stays staged. Evidence: [`docs/estate-closeout/2026-12-02/activation.md`](../estate-closeout/2026-12-02/activation.md).
+
 
 ## Scoped source verification — 2026-11-20
 

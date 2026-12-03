@@ -4,7 +4,7 @@ title: The routing hook offers the whole skill tree, and each skill once
 date: 2026-11-11
 decision_status: accepted
 implementation_status: complete
-activation_status: staged
+activation_status: live
 supersedes: []
 superseded_by: []
 verified_commit: ca5b4152a7ea5d721ffa652a617970db64b4d303
@@ -14,11 +14,15 @@ review_trigger: the hook's `none` share of routed turns in ~/.claude/skill-route
 repo: agentbox
 domain: GOVERNANCE-capabilities
 relates: [ADR-2089, ADR-2090, ADR-2091, ADR-2095, ADR-2111, ADR-2139]
-evidence_class: test+runtime
-acceptance_boundary: The contract tests establish the candidate set, the dedupe and the boot projection in source. The accuracy and cost figures were measured in this container against cloud Jev 1.14.0 through the proxy on labelled public cases, by calling the router library directly. They do not establish behaviour on live session turns, on another backend, or in a rebuilt image; the hook that runs today is still the baked one.
+evidence_class: test+runtime+deployment
+acceptance_boundary: The contract tests establish the candidate set, the dedupe and the boot projection in source. The accuracy and cost figures were measured in this container against cloud Jev 1.14.0 through the proxy on labelled public cases, by calling the router library directly. They do not establish behaviour on live session turns, on another backend, or in a rebuilt image; the hook that runs today is still the baked one. Activation witnessed 2026-12-02 in image sha256:6aae0777… (contents = main 0fd2b5c6c), container started 2026-12-01T10:07:09Z; any pending-rebuild clause above is discharged by it (see the Activation witness section).
 ---
 
 # ADR-2192: The routing hook offers the whole skill tree, and each skill once
+
+## Activation witness — 2026-12-02
+
+Observed read-only in the running image `sha256:6aae0777…` (contents = main `0fd2b5c6c`), container started 2026-12-01T10:07:09Z: The baked manifest has `skills.routing.scope = all`. The hook command carries `AGENTBOX_SKILL_ROUTE_SCOPE=all`, and live turns log `scope: all, candidates: 137, deduped: 1`. Not claimed: Accuracy on live turns was not re-measured. `verified_commit` is unchanged; this is runtime evidence, not a source re-verification. Probe and verbatim output: [`docs/estate-closeout/2026-12-02/activation.md`](../estate-closeout/2026-12-02/activation.md).
 
 ## Context
 

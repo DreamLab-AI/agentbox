@@ -16,6 +16,10 @@ repo: agentbox
 
 # ADR-2093 — Compact context by Jev judgement, verbatim, with email fenced out and a switch
 
+## Activation review — 2026-12-02
+
+The policy this record pins is now implemented by factrail, whose activation is witnessed under ADR-2121. This record's own pin was superseded rather than activated, so it stays staged. Evidence: [`docs/estate-closeout/2026-12-02/activation.md`](../estate-closeout/2026-12-02/activation.md).
+
 ## Scoped transcript-repair verification — 2026-11-30
 
 Reviewed the governed delta through `50984e97c676dfefc42b1314ca558192f173facd`: `config/entrypoint-unified.sh`.

@@ -4,7 +4,7 @@ title: No MCP inside the estate for the corpus; agents use the vault CLI
 date: 2026-09-22
 decision_status: accepted
 implementation_status: complete
-activation_status: staged
+activation_status: live
 supersedes: []
 superseded_by: []
 verified_commit: 1ec021d9a73993a51e12b4db891256e1487061a6
@@ -14,11 +14,15 @@ review_trigger: a request to register any MCP server that reads or writes vision
 repo: agentbox
 domain: BASELINE-container
 lineage: ADR-2104 (a crate is the control surface, an MCP server a disposable adapter), ADR-112 (budget-bounded fail-open grounding), ADR-2028 ([vault] path authority), VisionFlow PRD-sovereign-corpus Q10/Q11
-evidence_class: source+test
-acceptance_boundary: ontomark and vault --help verb checks at 3e3e09b1d, a grep for stale vault verbs returning nothing, 95 + 24 node tests passing, skills lint clean. Live image behaviour is not verified; the Loom /mcp plane on the deployed Loom was observed once on 2026-10-30 (park-2026-10-30.md:182) and not re-verified on 2026-10-31; the running image predates the re-point until the owner rebuilds
+evidence_class: source+test+runtime+deployment
+acceptance_boundary: ontomark and vault --help verb checks at 3e3e09b1d, a grep for stale vault verbs returning nothing, 95 + 24 node tests passing, skills lint clean. Live image behaviour is not verified; the Loom /mcp plane on the deployed Loom was observed once on 2026-10-30 (park-2026-10-30.md:182) and not re-verified on 2026-10-31; the running image predates the re-point until the owner rebuilds Activation witnessed 2026-12-02 in image sha256:6aae0777… (contents = main 0fd2b5c6c), container started 2026-12-01T10:07:09Z; any pending-rebuild clause above is discharged by it (see the Activation witness section).
 ---
 
 # ADR-2107 — No MCP inside the estate for the corpus; agents use the vault CLI
+
+## Activation witness — 2026-12-02
+
+Observed read-only in the running image `sha256:6aae0777…` (contents = main `0fd2b5c6c`), container started 2026-12-01T10:07:09Z: `vault 0.1.0` is on PATH, and no ontology MCP entry is registered. Not claimed: The Loom `/mcp` plane was not re-observed. `verified_commit` is unchanged; this is runtime evidence, not a source re-verification. Probe and verbatim output: [`docs/estate-closeout/2026-12-02/activation.md`](../estate-closeout/2026-12-02/activation.md).
 
 ## Scoped faucet-asset verification — 2026-12-01
 

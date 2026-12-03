@@ -4,7 +4,7 @@ title: Use Jev to time the advisor — jev-checkpoints, with spawn routing shado
 date: 2026-10-09
 decision_status: accepted
 implementation_status: complete
-activation_status: staged
+activation_status: live
 supersedes: []
 superseded_by: []
 verified_commit: fc10fcfe6c55087a48724524490a86d9bd097714
@@ -14,9 +14,15 @@ review_trigger: the first soak report of injections per hundred turns and USD pe
 repo: agentbox
 domain: GOVERNANCE-capabilities
 lineage: ADR-2134 (the advisor whose consult timing this judges), ADR-2121 (factrail precedent: plugin, gate, egress carve-out), ADR-2090 (egress being widened), ADR-2094 (local backend), ADR-2110 (teacher labels)
+evidence_class: source+test+runtime+deployment
+acceptance_boundary: Activation witnessed read-only on 2026-12-02 in the running image sha256 6aae0777 (contents = main 0fd2b5c6c), observations in the Activation witness section and docs/estate-closeout/2026-12-02/activation.md. Not claimed - Injection rates over a soak were not assessed (spawn mode is shadow). Source is not re-verified past verified_commit.
 ---
 
 # ADR-2135 — Use Jev to time the advisor — jev-checkpoints, with spawn routing shadow-only
+
+## Activation witness — 2026-12-02
+
+Observed read-only in the running image `sha256:6aae0777…` (contents = main `0fd2b5c6c`), container started 2026-12-01T10:07:09Z: `jev-checkpoints@agentbox` is installed and enabled, `CLAUDE_CODE_ENABLE_FUNCTION_HOOKS=1` is set, Claude Code is 2.1.332, and shadow logs were written on 2026-12-02. Not claimed: Injection rates over a soak were not assessed (spawn mode is shadow). `verified_commit` is unchanged; this is runtime evidence, not a source re-verification. Probe and verbatim output: [`docs/estate-closeout/2026-12-02/activation.md`](../estate-closeout/2026-12-02/activation.md).
 
 ## Scoped faucet-asset verification — 2026-12-01
 

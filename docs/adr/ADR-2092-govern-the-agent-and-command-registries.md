@@ -4,7 +4,7 @@ title: Agents and slash-commands get the same manifest governance skills already
 date: 2026-09-16
 decision_status: accepted
 implementation_status: complete
-activation_status: staged
+activation_status: live
 supersedes: []
 superseded_by: []
 verified_commit: 1ec021d9a73993a51e12b4db891256e1487061a6
@@ -12,9 +12,15 @@ verified_paths: [agents/registered-agents.txt, scripts/reconcile-agents.sh, scri
 owner: jjohare
 review_trigger: a new subagent worth always-loading, or evidence the router surfaces baked-but-unregistered skills too slowly; a reconcile audit on the running image showing ~/.claude/agents matches agents/registered-agents.txt (activation → live)
 repo: agentbox
+evidence_class: source+test+runtime+deployment
+acceptance_boundary: Activation witnessed read-only on 2026-12-02 in the running image sha256 6aae0777 (contents = main 0fd2b5c6c), observations in the Activation witness section and docs/estate-closeout/2026-12-02/activation.md. Not claimed - Hand-written flat agents are left alone by design and were not audited. Source is not re-verified past verified_commit.
 ---
 
 # ADR-2092 — Agents and slash-commands get the same manifest governance skills already have
+
+## Activation witness — 2026-12-02
+
+Observed read-only in the running image `sha256:6aae0777…` (contents = main `0fd2b5c6c`), container started 2026-12-01T10:07:09Z: `~/.claude/agents` holds the registered agents as links to `/opt/agentbox/agents/*`, reconciled at boot. Not claimed: Hand-written flat agents are left alone by design and were not audited. `verified_commit` is unchanged; this is runtime evidence, not a source re-verification. Probe and verbatim output: [`docs/estate-closeout/2026-12-02/activation.md`](../estate-closeout/2026-12-02/activation.md).
 
 ## Scoped faucet-asset verification — 2026-12-01
 

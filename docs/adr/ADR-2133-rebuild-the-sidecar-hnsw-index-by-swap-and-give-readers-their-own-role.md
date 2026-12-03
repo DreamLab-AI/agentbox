@@ -17,6 +17,10 @@ domain: LEARNING-memory
 
 # ADR-2133 — Rebuild the sidecar HNSW index by swap, and give read-only consumers their own role
 
+## Activation review — 2026-12-02
+
+Correction: the live sidecar shows both effects that the record lists as not run. Role `ruvector_reader` exists and can log in, the only `trust` rules in `pg_hba` are local and loopback, and no leftover `_rebuild` index remains. The recall gate has not been re-run, so activation stays staged. Evidence: [`docs/estate-closeout/2026-12-02/activation.md`](../estate-closeout/2026-12-02/activation.md).
+
 ## Live auth hardening — 2026-11-11
 
 The existing gated `hba-harden --yes` operation replaced the four Docker-subnet
@@ -91,7 +95,7 @@ Provenance: the image entrypoint writes pg_hba only on first initdb (`docker-ent
 - `bash tests/config/ruvector-sidecar-ops.test.sh`: 39/39. It uses a stub docker and a stub harness, and covers the dry-runs, every refusal path, the ordering and state recording, the password-never-printed checks and the RFC 7677 vector and the status trust banner.
 - Live, 2026-10-07: `reindex --yes` exited 0. Recall went from self 170/200 and true 100/120 (FAIL) to self 192/200 and true 109/120 (PASS, median-of-3). The build took 468 s and the run 11m23s; the index went from 4209 MB to 1670 MB.
 - The reader SQL and the verification ran against a scratch database and a probe role, both dropped afterwards. All write paths were refused at both layers, and the wrong-password probe correctly failed under the existing trust lines.
-- `reader-role --yes` and `hba-harden --yes` have not been run on the live sidecar.
+- `reader-role --yes` and `hba-harden --yes` have not been run on the live sidecar. (Superseded: both effects were observed on 2026-12-02; see the Activation review.)
 
 ## Re-verification — 2026-11-01 (`cc949bb79`)
 

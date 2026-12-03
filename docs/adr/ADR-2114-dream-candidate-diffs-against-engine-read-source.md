@@ -4,7 +4,7 @@ title: Dream candidate diffs are written against source the engine reads from th
 date: 2026-09-25
 decision_status: accepted
 implementation_status: complete
-activation_status: staged
+activation_status: live
 supersedes: []
 superseded_by: []
 verified_commit: e31fe2f85faf79b94c1faca393d37902f8ea0db7
@@ -14,9 +14,15 @@ review_trigger: the dream engine gaining a tool-using (agentic) model call, or a
 repo: agentbox
 domain: GOVERNANCE-capabilities
 lineage: amends legacy ADR-061 (dream ACCEPT persisted as a draft PR — the typed ```dream-patch contract); builds on ADR-2024 (evidence-gated acceptance) and ADR-070 (self-GC evidence governance)
+evidence_class: source+runtime+deployment
+acceptance_boundary: Activation witnessed read-only on 2026-12-02 in the running image sha256 6aae0777 (contents = main 0fd2b5c6c), observations in the Activation witness section and docs/estate-closeout/2026-12-02/activation.md. Not claimed - The repair path (repair.json) was not inspected for a specific night. Source is not re-verified past verified_commit.
 ---
 
 # ADR-2114 — Dream candidate diffs are written against source the engine reads from the dispatched commit
+
+## Activation witness — 2026-12-02
+
+Observed read-only in the running image `sha256:6aae0777…` (contents = main `0fd2b5c6c`), container started 2026-12-01T10:07:09Z: Nightly runs write `source.json` per repository: `dream-artefacts` commits for 2026-11-30, 2026-12-01 and 2026-12-02, with `source.json` present for the 12-01 and 12-02 nights. Not claimed: The repair path (`repair.json`) was not inspected for a specific night. `verified_commit` is unchanged; this is runtime evidence, not a source re-verification. Probe and verbatim output: [`docs/estate-closeout/2026-12-02/activation.md`](../estate-closeout/2026-12-02/activation.md).
 
 ## Scoped source re-verification — 2026-11-03
 
