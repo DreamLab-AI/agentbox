@@ -14,6 +14,13 @@
  *   nul       strip NUL bytes from `result`, which made `result::jsonb` fail
  *   actions   rewrite `cd <dir> && <cmd>` / `export A=b && <cmd>` actions to the real
  *             verb. Never part of `all`; it touches ~112,000 rows and must be named
+ *   derived   delete the rows the pattern distiller wrote (`patterns` table,
+ *             source_db = trajectory-distillation) for labels that no longer clear
+ *             its sample floor after the `actions` rewrite, then rebuild that
+ *             table's own small HNSW index serially. Hand-stored patterns are
+ *             never touched. Stale aggregates in `memory_entries` are counted and
+ *             left in place (a bulk delete there forces the 8-minute rebuild, and
+ *             nothing matches their tags). Never part of `all`
  *   all       orphans + rollups + nul
  *
  * DRY RUN BY DEFAULT: without `--apply` nothing is written and the report says
@@ -220,7 +227,70 @@ export async function actions(pool, { apply }) {
   return out;
 }
 
-export const MODES = { orphans, rollups, nul, actions };
+// ── derived ───────────────────────────────────────────────────────────────────
+// The distiller content-addresses a pattern by its action label and never deletes,
+// so a label that the `actions` rewrite emptied keeps its old row for ever. A row is
+// stale when the distiller would not write it today: its label has fewer graded
+// steps than the sample floor.
+
+const DISTILL_SOURCE = 'trajectory-distillation';
+const LIVE_CTE = `WITH live AS (
+    SELECT action, count(*)::int AS n FROM trajectory_steps
+     WHERE action IS NOT NULL AND action <> '' AND quality IS NOT NULL GROUP BY action)`;
+
+function sampleFloor(opts) {
+  for (const v of [opts && opts.floor, process.env.RUVECTOR_PATTERN_DISTILL_MIN_SAMPLES, process.env.RUVECTOR_AGGREGATE_MIN_SAMPLES]) {
+    const n = parseInt(v, 10);
+    if (Number.isFinite(n) && n >= 1) return n;
+  }
+  return 20;   // [memory_learning].aggregate_min_samples
+}
+
+export async function derived(pool, opts = {}) {
+  const floor = sampleFloor(opts);
+  const { rows: stale } = await pool.query(
+    `${LIVE_CTE}
+     SELECT p.id, p.type, p.metadata->>'cluster_key' AS action, COALESCE(l.n, 0) AS n_now
+       FROM patterns p LEFT JOIN live l ON l.action = p.metadata->>'cluster_key'
+      WHERE p.source_db = '${DISTILL_SOURCE}' AND COALESCE(l.n, 0) < $1
+      ORDER BY p.id`, [floor]);
+  const { rows: [tot] } = await pool.query(
+    `SELECT count(*)::int AS total FROM patterns WHERE source_db = '${DISTILL_SOURCE}'`);
+  // Report only. The effectiveness aggregates live in memory_entries and are written
+  // through the governed store; this tool never writes that table (I03).
+  const { rows: [agg] } = await pool.query(
+    `WITH live AS (SELECT DISTINCT 'action:' || action AS tag FROM trajectory_steps)
+     SELECT count(*)::int AS total, (count(*) FILTER (WHERE l.tag IS NULL))::int AS stale
+       FROM memory_entries m LEFT JOIN live l ON l.tag = m.metadata->'tags'->>0
+      WHERE m.namespace = 'memory-learning-aggregates' AND m.key LIKE 'effectiveness-%'`);
+  const byType = {};
+  for (const r of stale) byType[r.type] = (byType[r.type] || 0) + 1;
+  const out = {
+    mode: 'derived', floor, distilled_total: tot ? tot.total : 0, stale: stale.length,
+    stale_by_type: Object.fromEntries(Object.entries(byType).sort((x, y) => y[1] - x[1]).slice(0, 12)),
+    aggregates_total: agg ? agg.total : 0, aggregates_stale_left_in_place: agg ? agg.stale : 0,
+    applied: 0, reindexed: false,
+  };
+  if (!opts.apply || !stale.length) return out;
+  // One statement: the floor is evaluated again at delete time, so a label that has
+  // since gained evidence keeps its row.
+  const res = await pool.query(
+    `${LIVE_CTE}
+     DELETE FROM patterns p
+      WHERE p.id = ANY($1::text[]) AND p.source_db = '${DISTILL_SOURCE}'
+        AND COALESCE((SELECT l.n FROM live l WHERE l.action = p.metadata->>'cluster_key'), 0) < $2`,
+    [stale.map((r) => r.id), floor]);
+  out.applied = res.rowCount || 0;
+  if (out.applied > 0) {
+    // Index law: after a bulk delete, a non-concurrent, serial rebuild. One simple-protocol
+    // message so the three statements share a connection.
+    await pool.query('SET max_parallel_maintenance_workers = 0; REINDEX INDEX idx_patterns_embedding_hnsw; RESET max_parallel_maintenance_workers');
+    out.reindexed = true;
+  }
+  return out;
+}
+
+export const MODES = { orphans, rollups, nul, actions, derived };
 export const ALL = ['orphans', 'rollups', 'nul'];
 
 // ── CLI ───────────────────────────────────────────────────────────────────────
@@ -246,7 +316,7 @@ async function main(argv) {
   const mode = args.find((a) => !a.startsWith('--'));
   const todo = mode === 'all' ? ALL : (MODES[mode] ? [mode] : null);
   if (!todo) {
-    process.stderr.write('usage: telemetry-backfill.mjs <orphans|rollups|nul|actions|all> [--apply] [--json]\n');
+    process.stderr.write('usage: telemetry-backfill.mjs <orphans|rollups|nul|actions|derived|all> [--apply] [--json]\n');
     return 2;
   }
   const pool = makePool();

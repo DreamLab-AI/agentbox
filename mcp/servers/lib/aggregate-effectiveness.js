@@ -215,11 +215,15 @@ function maxEvidenceAgeDays() {
 // total/clean-success + mean quality.
 //   $1 = recency half-life (days)   $2 = clean-success quality threshold
 //   $3 = maximum evidence age (days)
+// `result` is a TEXT column holding JSON. The command is read with a pattern, not
+// `result->>'command'` (no such operator on text: every sweep failed from 2026-09-05
+// to 2026-12-03) and not a cast to jsonb (one malformed row would abort the sweep).
+// It is only counted DISTINCT, so the still-escaped form is as good as the decoded one.
 const AGG_SQL = `
   SELECT action AS pattern,
          count(*)::bigint AS n,
          count(DISTINCT trajectory_id)::bigint AS n_trajectories,
-         count(DISTINCT (result->>'command'))::bigint AS n_distinct_commands,
+         count(DISTINCT substring(result::text from '"command":\\s*"((?:[^"\\\\]|\\\\.)*)"'))::bigint AS n_distinct_commands,
          sum( power(0.5, GREATEST(EXTRACT(EPOCH FROM (now() - created_at)), 0)/86400.0/$1) ) AS w_total,
          sum( CASE WHEN quality >= $2
                    THEN power(0.5, GREATEST(EXTRACT(EPOCH FROM (now() - created_at)), 0)/86400.0/$1)
