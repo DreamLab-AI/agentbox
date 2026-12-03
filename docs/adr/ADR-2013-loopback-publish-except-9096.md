@@ -7,7 +7,7 @@ implementation_status: partial
 activation_status: live
 supersedes: []
 superseded_by: []
-verified_commit: fe9ae3c841bf5ad358687251f480dc41a728c04e
+verified_commit: fcace45554a866dba1a038d8a15b1a2fb9a72b3b
 verified_paths: [scripts/ci/check-ports-loopback.sh, scripts/ci/check-ports-loopback.mjs, tests/security/ports-gate.test.mjs, .github/workflows/invariants.yml, flake.nix, docker-compose*.yml]
 owner: jjohare
 review_trigger: Any new entry on the SANCTIONED list, or a new compose overlay file
@@ -715,3 +715,7 @@ Checked with `git diff 538c22397..c55677355 -- <verified_paths>` read in full, b
 ## Amendment 2026-11-28 (ADR-2223): one more interpolated form, for Home Assistant
 
 `docker-compose.homeassistant.yml` publishes `"${HOMEASSISTANT_BIND:-127.0.0.1}:${HOMEASSISTANT_PORT:-8123}:8123"`. The gate accepts that exact string, only in that file (`HA_BIND_FILE`, `HA_BIND_MAPPING` in `scripts/ci/check-ports-loopback.mjs`; three fixtures in `tests/security/ports-gate.test.mjs`); a non-loopback default or any other file still fails. Its own variable, rather than `AGENTBOX_SIDECAR_BIND`, so publishing Home Assistant on the LAN does not also publish the unauthenticated GUI and browser sidecars. As with the sidecar form, CI proves the default, not the deployed address, and Home Assistant authenticates its own users. Status axes unchanged; the `verified_paths` above changed, so this record needs re-verification at the commit that lands ADR-2223.
+
+## Scoped VNC-credential re-verification — 2026-12-03
+
+The diff to `fcace4555` (ADR-2040 follow-on) touches this record's governed paths as follows. `flake.nix` changes only two supervisor command lines: `[program:xvnc]` swaps `-SecurityTypes None` for `-SecurityTypes VncAuth -PasswordFile /home/devuser/.local/share/vnc/passwd`, and `[program:x11vnc]` swaps `-nopw` for `-passwdfile /home/devuser/.local/share/vnc/password`. `scripts/ci/check-ports-loopback.mjs` changes only the `LISTENER_SANCTIONED` reasons for xvnc and x11vnc (now authenticated) and wayvnc (still the recorded exception); the rule logic is unchanged. The compose publish stays `127.0.0.1:5901:5901`; this record's loopback-publish claim is unaffected, and the listener gate passes. `tests/config/vnc-credential.test.sh` (12 checks), `tests/security/check-listeners.test.mjs` (15) and the role-isolation supervisor and secrets-delivery contracts pass. Only this change was re-verified; existing decision, implementation and activation claims are retained, not promoted.

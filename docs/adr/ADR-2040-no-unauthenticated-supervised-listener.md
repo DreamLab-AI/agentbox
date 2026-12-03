@@ -89,6 +89,10 @@ invariant for them means minting a VNC password at boot (Xvnc `-SecurityTypes Vn
 -PasswordFile`, x11vnc `-rfbauth`, wayvnc config) the way code-server's credential is
 minted, then removing the three sanctions. `implementation_status` stays `partial`.
 
+## Follow-on implemented — VNC credential (2026-12-03)
+
+`config/entrypoint-unified.sh` now mints an 8-character VNC credential (RFB VncAuth reads only 8) into `~/.local/share/vnc/password`, 0600 devuser in a 0700 directory on the persisted `~/.local`, or takes an operator `VNC_PASSWORD`. It derives TigerVNC's obfuscated `passwd` from it with `vncpasswd -f` on every boot. `[program:xvnc]` runs `-SecurityTypes VncAuth -PasswordFile …/passwd` and `[program:x11vnc]` runs `-passwdfile …/password`, so neither credential enters the generated supervisor text. An RFB handshake against the image's Xvnc 1.16.2 offered only security type 2, refused a wrong response and accepted the right one. The xvnc and x11vnc sanctions now cite the credential. **wayvnc stays a recorded exception**: its auth needs a TLS or RSA-AES key pair as well as a config file, and the hyprland stack is not built by default. `scripts/cloud-init.yaml` (a VM reached over an SSH tunnel) binds its x11vnc `-localhost`. Guarded by `tests/config/vnc-credential.test.sh`. Activation stays `staged` until a rebuilt image is witnessed asking for the password; `implementation_status` stays `partial` for wayvnc.
+
 ## Verification
 Verification ran on the **uncommitted working tree** above SHA
 `89301ec7c911eab270c00a0cf81596d0d4f15535`; `verified_commit` and `verified_paths` must be re-run and

@@ -7,7 +7,7 @@ implementation_status: complete
 activation_status: live
 supersedes: []
 superseded_by: []
-verified_commit: fc10fcfe6c55087a48724524490a86d9bd097714
+verified_commit: fcace45554a866dba1a038d8a15b1a2fb9a72b3b
 verified_paths: [lib/factrail.nix, lib/lockfiles/factrail-4a41df38.Cargo.lock, lib/claude-code-binary.nix, config/entrypoint-unified.sh, config/claude-plugins/.claude-plugin/marketplace.json, scripts/factrail-store-migrate.mjs, tests/config/factrail-store-migrate.test.mjs, tests/config/factrail-projection.test.sh, schema/agentbox.toml.schema.json, scripts/bake-ruflo-console.sh, scripts/ruflo-console-project.mjs, tests/config/ruflo-console.test.mjs]
 owner: jjohare
 review_trigger: a factrail rev bump in lib/factrail.nix, the end of the post-rebuild residency soak, a Claude Code function-hook API change, or a decision to train a local judge on recorded Jev decisions
@@ -602,3 +602,7 @@ Governed delta since `06c2f7011`: `schema/agentbox.toml.schema.json`. The delta 
 Judged from `git diff 06c2f7011..538c22397 -- schema/agentbox.toml.schema.json`, the hunks read in full against this record's claims; `node scripts/adr-index-gen.js docs/adr --check`. The Decision and status axes are unchanged and no claim of this record is falsified. Citations in this record to lines after the points above are as of their own commit and are not renumbered.
 
 Re-verified 2026-11-27 at `b8240a223`: `lib/factrail.nix` moves to factrail 0.1.3 `4a41df38` (rev, NAR hash, version; lockfile renamed, members' versions only), and `agentbox.toml` sets `[features.jev_compaction].fallback = "summary"`. Cause: on 2026-11-27 a 1M-window session died at 965,604 tokens. Under `fallback = "rules"`, 0.1.2 installed compactions that freed 0–2%, and each one raised the re-arm point by `rearm_tokens` with no cap until it read 1,005,604; Claude Code's own auto-compaction then received the same near-empty install three times and stopped. 0.1.3 (DreamLab-AI/factrail#12) caps the re-arm point at 85% of the window and answers `builtin` (reason `no-headroom`) when a result plus the re-arm gap would not fit under that line, in either fallback mode. The decision (fact rails in Rust, baked at a pinned commit) is unchanged; one claim is narrowed: "no summary" holds only while reduction can keep a session under the ceiling. Not verified here: the image, until the owner's rebuild shows the store path `factrail-0.1.3`.
+
+## Scoped VNC-credential re-verification — 2026-12-03
+
+The diff to `fcace4555` (ADR-2040 follow-on) touches this record's governed paths as follows. `config/entrypoint-unified.sh` gains one block after the jupyter-lab token, gated on `ENABLE_DESKTOP`, that mints the VNC credential 0600 under `~/.local/share/vnc`; no other boot phase, order or variable changes. `tests/config/vnc-credential.test.sh` (12 checks), `tests/security/check-listeners.test.mjs` (15) and the role-isolation supervisor and secrets-delivery contracts pass. Only this change was re-verified; existing decision, implementation and activation claims are retained, not promoted.
