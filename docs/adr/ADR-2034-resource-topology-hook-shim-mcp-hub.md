@@ -4,7 +4,7 @@ title: Tool-call hooks and stateless MCP servers run resident, and the container
 date: 2026-09-05
 decision_status: accepted
 implementation_status: partial
-activation_status: staged
+activation_status: live
 supersedes: []
 superseded_by: []
 verified_commit: 89301ec7c911eab270c00a0cf81596d0d4f15535
@@ -13,9 +13,15 @@ owner: jjohare
 review_trigger: measured acceptance numbers in docs/reference/resource-topology-2026-09.md §5 recorded on the running image (2026-10-30 — `curl -s 127.0.0.1:9720/health | jq '.servers|keys|length'` = 8, target 10; dream-engine nice 6 not 10), or any change to ruflo hook wiring, the [resources] table, or the hub server list
 repo: agentbox
 domain: BASELINE-container
+evidence_class: source+runtime+deployment
+acceptance_boundary: Activation witnessed read-only on 2026-12-02 in the running image sha256 6aae0777 (contents = main 0fd2b5c6c), observations in the Activation witness section and docs/estate-closeout/2026-12-02/activation.md. Not claimed - The compose cpuset, pids and shm limits are host-side and were not inspected. The ADR stays implementation-partial. Source is not re-verified past verified_commit.
 ---
 
 # ADR-2034 — Tool-call hooks and stateless MCP servers run resident, and the container envelope is manifest-projected
+
+## Activation witness — 2026-12-02
+
+Observed read-only in the running image `sha256:6aae0777…` (contents = main `0fd2b5c6c`), container started 2026-12-01T10:07:09Z: `agentbox-hook-drain`, `agentbox-mcp-hub` and `teammate-gc` are RUNNING. The hub on :9720 answers `/health` with per-server request counts. `mcp-hub.json` and `teammate-gc.json` are written under `/run/agentbox`. Not claimed: The compose cpuset, pids and shm limits are host-side and were not inspected. The ADR stays implementation-partial. `verified_commit` is unchanged; this is runtime evidence, not a source re-verification. Probe and verbatim output: [`docs/estate-closeout/2026-12-02/activation.md`](../estate-closeout/2026-12-02/activation.md).
 
 ## External review reconciliation — 2026-11-02
 

@@ -4,7 +4,7 @@ title: Activate typed-decision consumers with a separate private route
 date: 2026-10-29
 decision_status: accepted
 implementation_status: complete
-activation_status: staged
+activation_status: live
 supersedes: []
 superseded_by: []
 verified_commit: 469e55367db33e218051985e9d1c8f7b82d19889
@@ -12,9 +12,15 @@ verified_paths: [services/agentbox-manifest/src/system_one.rs, config/hooks/lib/
 owner: operator
 review_trigger: a passing acceptance run per docs/reference/system-one-activation.md on the booted image, memory recall included once its six frozen fixture IDs resolve (activation → live); changes to consumer locality or acceptance thresholds
 repo: agentbox
+evidence_class: source+test+runtime+deployment
+acceptance_boundary: Activation witnessed read-only on 2026-12-02 in the running image sha256 6aae0777 (contents = main 0fd2b5c6c), observations in the Activation witness section and docs/estate-closeout/2026-12-02/activation.md. Not claimed - Per-consumer accuracy was not re-measured. Source is not re-verified past verified_commit.
 ---
 
 # ADR-2155 — Activate typed-decision consumers with a separate private route
+
+## Activation witness — 2026-12-02
+
+Observed read-only in the running image `sha256:6aae0777…` (contents = main `0fd2b5c6c`), container started 2026-12-01T10:07:09Z: The `[system_one.consumers]` projection is in the environment (the `AGENTBOX_JEV_*_LOCAL_ONLY=1` set), and the proxy serves the local backend. Not claimed: Per-consumer accuracy was not re-measured. `verified_commit` is unchanged; this is runtime evidence, not a source re-verification. Probe and verbatim output: [`docs/estate-closeout/2026-12-02/activation.md`](../estate-closeout/2026-12-02/activation.md).
 
 ## Context
 

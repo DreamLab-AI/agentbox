@@ -4,7 +4,7 @@ title: VisionCraft owns the portable quality method; Agentbox supplies installat
 date: 2026-11-03
 decision_status: accepted
 implementation_status: complete
-activation_status: staged
+activation_status: live
 supersedes: []
 superseded_by: []
 verified_commit: 1ec021d9a73993a51e12b4db891256e1487061a6
@@ -13,11 +13,15 @@ owner: jjohare
 review_trigger: a VisionCraft release, a Deepsec protocol change, or discovery of a second active quality implementation
 repo: agentbox
 domain: GOVERNANCE-capabilities
-evidence_class: source+test
-acceptance_boundary: source and offline consumer checks; running image acceptance requires the subsequent rebuild
+evidence_class: source+test+runtime+deployment
+acceptance_boundary: source and offline consumer checks; running image acceptance requires the subsequent rebuild Activation witnessed 2026-12-02 in image sha256:6aae0777… (contents = main 0fd2b5c6c), container started 2026-12-01T10:07:09Z; any pending-rebuild clause above is discharged by it (see the Activation witness section).
 ---
 
 # ADR-2165 — VisionCraft owns the portable quality method
+
+## Activation witness — 2026-12-02
+
+Observed read-only in the running image `sha256:6aae0777…` (contents = main `0fd2b5c6c`), container started 2026-12-01T10:07:09Z: `visioncraft 0.3.0` is on PATH, and `agentbox-manifest visioncraft-source-check` verifies the snapshot (40 files, `2c6627ce`). Not claimed: No VisionCraft run was observed. `verified_commit` is unchanged; this is runtime evidence, not a source re-verification. Probe and verbatim output: [`docs/estate-closeout/2026-12-02/activation.md`](../estate-closeout/2026-12-02/activation.md).
 
 ## Scoped faucet-asset verification — 2026-12-01
 

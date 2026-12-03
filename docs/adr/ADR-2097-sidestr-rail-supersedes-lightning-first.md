@@ -4,7 +4,7 @@ title: The sidestr rail supersedes Lightning-first, and pay402 gains a fixtured 
 date: 2026-09-21
 decision_status: accepted
 implementation_status: complete
-activation_status: staged
+activation_status: live
 supersedes: []
 superseded_by: []
 verified_commit: 0b97c79c2a2cab3a72e165a8110fc89392611014
@@ -13,9 +13,15 @@ owner: jjohare
 review_trigger: a chain added to pay402.js SIDESTR_CHAINS; the rail switched to sidestr:dreamlab-txbt4; sidestr-agent gaining a memo or transaction lookup (S2); any proposal to make x402 or l402 payable; any proposal to build NWC
 repo: agentbox
 domain: GOVERNANCE-capabilities
+evidence_class: source+test+runtime+deployment
+acceptance_boundary: Activation witnessed read-only on 2026-12-02 in the running image sha256 6aae0777 (contents = main 0fd2b5c6c), observations in the Activation witness section and docs/estate-closeout/2026-12-02/activation.md. Not claimed - A 402 classify against a fixture was not run. Source is not re-verified past verified_commit.
 ---
 
 # ADR-2097 — The sidestr rail supersedes Lightning-first, and pay402 gains a fixtured sidestr scheme
+
+## Activation witness — 2026-12-02
+
+Observed read-only in the running image `sha256:6aae0777…` (contents = main `0fd2b5c6c`), container started 2026-12-01T10:07:09Z: `[payments.sidestr] enabled = true` is baked. The `pay402` sidestr scheme is in the running management-api, and both producers answer `/tip` (:3450 and :3451). Not claimed: A 402 classify against a fixture was not run. `verified_commit` is unchanged; this is runtime evidence, not a source re-verification. Probe and verbatim output: [`docs/estate-closeout/2026-12-02/activation.md`](../estate-closeout/2026-12-02/activation.md).
 
 ## Scoped source check — 2026-11-14
 

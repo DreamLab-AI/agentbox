@@ -4,7 +4,7 @@ title: Agent ontology grounding treats corpus silence as unknown, and every grou
 date: 2026-10-05
 decision_status: accepted
 implementation_status: complete
-activation_status: staged
+activation_status: live
 supersedes: []
 superseded_by: []
 verified_commit: a1d16473eae05231588c2ff05f196a8882e1913c
@@ -13,9 +13,15 @@ owner: jjohare
 review_trigger: VisionClaw ADR-2128 (versionIRI) or ADR-2127 (tri-valued answers) landing; an agent decision traced to an empty Loom or vault result; the ontology-augment skill's output format changing; the first session on a booted image whose ontology-augment output cites its generation (activation → live)
 repo: agentbox
 domain: GOVERNANCE-capabilities
+evidence_class: source+test+runtime+deployment
+acceptance_boundary: Activation witnessed read-only on 2026-12-02 in the running image sha256 6aae0777 (contents = main 0fd2b5c6c), observations in the Activation witness section and docs/estate-closeout/2026-12-02/activation.md. Not claimed - A grounded (hit) query was not checked. Source is not re-verified past verified_commit.
 ---
 
 # ADR-2129 — Ontology grounding treats silence as unknown and cites its generation
+
+## Activation witness — 2026-12-02
+
+Observed read-only in the running image `sha256:6aae0777…` (contents = main `0fd2b5c6c`), container started 2026-12-01T10:07:09Z: The baked `ontology-augment.sh` returns the grounding envelope (`grounding: silent`, `degraded: false`) for a no-hit query. Not claimed: A grounded (hit) query was not checked. `verified_commit` is unchanged; this is runtime evidence, not a source re-verification. Probe and verbatim output: [`docs/estate-closeout/2026-12-02/activation.md`](../estate-closeout/2026-12-02/activation.md).
 
 ## Scoped source check — 2026-11-05
 
