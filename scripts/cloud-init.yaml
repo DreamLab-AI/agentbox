@@ -96,7 +96,7 @@ write_files:
       Type=simple
       User=opc
       Environment=DISPLAY=:1
-      ExecStart=/usr/bin/x11vnc -display :1 -rfbport 5901 -forever -shared -nopw -xkb
+      ExecStart=/usr/bin/x11vnc -display :1 -rfbport 5901 -forever -shared -nopw -localhost -xkb
       Restart=always
 
       [Install]

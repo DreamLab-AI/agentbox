@@ -4,7 +4,7 @@ title: Model roles — Sonnet leads, an Opus advisor is on call, search fans out
 date: 2026-10-09
 decision_status: accepted
 implementation_status: complete
-activation_status: staged
+activation_status: live
 supersedes: []
 superseded_by: []
 verified_commit: 2ebc3859c77fce7996eb584d78a2b89c286d72c2
@@ -12,9 +12,15 @@ verified_paths: [services/agentbox-manifest/src/permissions.rs, agents/Explore.m
 owner: jjohare
 review_trigger: a Claude Code release that changes advisor pairing rules, or the ADR-2135 shadow log showing a subagent-model policy that beats this one; root ~/.claude/settings.json observed at `model: sonnet` straight after a boot (activation → live)
 repo: agentbox
+evidence_class: source+runtime+deployment
+acceptance_boundary: Activation witnessed 2026-12-03 after a fresh boot of image sha256 df8bbf51 - settings.json written 14 s after container start carries model sonnet, effortLevel high, advisorModel opus, matching [claude_code]; Explore is on haiku. Routing quality and resumed sessions (which keep their last model) are not covered.
 ---
 
 # ADR-2134 — Model roles: Sonnet leads, an Opus advisor is on call, search fans out to Haiku
+
+## Activation witness — 2026-12-03
+
+Observed read-only after the rebuild: image `sha256:df8bbf51…`, container started 2026-12-03T11:22:13Z. `~/.claude/settings.json` was last written at 11:22:27Z, 14 seconds into the boot, and carries `model: sonnet`, `effortLevel: high` and `advisorModel: opus`. Those match the baked manifest's `[claude_code]` `model = "sonnet"`, `effort = "high"` and `advisor_model = "opus"`. `~/.claude/agents/Explore.md` links to `/opt/agentbox/agents/Explore.md`, `model: haiku`. This discharges the 2026-12-02 review below, which could not witness the boot projection of `model`. Not claimed: how well the roles route work. A session's own `/model` switch still rewrites `settings.json` until the next boot, and a resumed session keeps the model it last used: on 2026-12-03 no `claude` process carried `--model` and `ANTHROPIC_MODEL` was empty, yet the resumed operator session ran Opus while the projection read Sonnet. `verified_commit` is unchanged; this is runtime evidence, not a source re-verification.
 
 ## Activation review — 2026-12-02
 
