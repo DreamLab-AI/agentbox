@@ -7,7 +7,7 @@ implementation_status: complete
 activation_status: live
 supersedes: []
 superseded_by: []
-verified_commit: fc10fcfe6c55087a48724524490a86d9bd097714
+verified_commit: 7fbff8ff8
 verified_paths: [agentbox.toml, setup/agentbox.default.toml, schema/agentbox.toml.schema.json, config/entrypoint-unified.sh, mcp/servers/lib/ontology-local.js, mcp/servers/lib/ontology-index-build.js, scripts/ontology-condense-scheduler.mjs, scripts/ontology-condense-refresh.sh, skills/podcast-knowledge-ingest/SKILL.md, skills/ontology-core/SKILL.md, skills/ontology-enrich/SKILL.md, skills/ontology-augment/SKILL.md, skills/web-summary/SKILL.md]
 owner: jjohare
 review_trigger: any new skill, MCP server, or supervised program that reads or writes authored markdown
@@ -17,6 +17,15 @@ lineage: ADR-2003 (manifest-driven composition), ADR-2008 (single source of trut
 ---
 
 # ADR-2028 — `[vault]` is the single path authority for the authored corpus
+
+## Scoped manifest re-verification — 2026-12-03
+
+Compared with `263a41bce`, the parsed manifest changes only
+`memory_learning.aggregate_sweep` and `pattern_distillation` from true to false
+for the owner-approved ADR-2228 maintenance pause. All other manifest values
+are identical; this record's mechanism and existing acceptance/activation claims
+are unchanged. Schema validation and the temporary maintenance/endpoint/backfill
+guards pass. This is source-scope evidence, not a new runtime acceptance event.
 
 ## Scoped faucet-asset verification — 2026-12-01
 

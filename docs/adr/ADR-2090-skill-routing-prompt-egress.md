@@ -7,7 +7,7 @@ implementation_status: complete
 activation_status: inactive
 supersedes: []
 superseded_by: []
-verified_commit: fc10fcfe6c55087a48724524490a86d9bd097714
+verified_commit: 7fbff8ff8
 verified_paths: [agentbox.toml, schema/agentbox.toml.schema.json, scripts/agentbox-config-validate.js, config/entrypoint-unified.sh, config/hooks/skill-route.cjs, config/hooks/lib/skill-route.cjs, skills/skill-router/scripts/route.mjs, config/egress-policy.json, tests/config/skill-route.test.js]
 owner: jjohare
 review_trigger: the first project whose content must not reach the judge, or any proposal to widen this beyond skill routing
@@ -17,6 +17,15 @@ acceptance_boundary: jest skill-route 70 passed, semantic-rules and routing-labe
 ---
 
 # ADR-2090 — Skill-routing prompts may egress to the judge; per-project gates are deferred, not waived
+
+## Scoped manifest re-verification — 2026-12-03
+
+Compared with `263a41bce`, the parsed manifest changes only
+`memory_learning.aggregate_sweep` and `pattern_distillation` from true to false
+for the owner-approved ADR-2228 maintenance pause. All other manifest values
+are identical; this record's mechanism and existing acceptance/activation claims
+are unchanged. Schema validation and the temporary maintenance/endpoint/backfill
+guards pass. This is source-scope evidence, not a new runtime acceptance event.
 
 ## Scoped faucet-asset verification — 2026-12-01
 

@@ -7,7 +7,7 @@ implementation_status: partial
 activation_status: live
 supersedes: []
 superseded_by: []
-verified_commit: 1ec021d9a73993a51e12b4db891256e1487061a6
+verified_commit: 7fbff8ff8
 verified_paths: [lib/supersplat.nix, lib/splat-transform.package-lock.json, flake.nix, agentbox.toml, scripts/ci/check-ports-loopback.mjs, docker-compose.browsercontainer.yml, skills/supersplat/SKILL.md]
 owner: jjohare
 review_trigger: SuperSplat or splat-transform pin bump; any change to the supersplat listener's bind, root or authentication; the browser sidecar's TREAT_AS_SECURE list; a proposal to serve datasets or anything outside $WORKSPACE/splats/share
@@ -19,6 +19,15 @@ acceptance_boundary: Activation witnessed read-only on 2026-12-02 in the running
 ---
 
 # ADR-2177: The SuperSplat editor is served in-container and driven in the browser sidecar; splat-transform is on PATH
+
+## Scoped manifest re-verification — 2026-12-03
+
+Compared with `263a41bce`, the parsed manifest changes only
+`memory_learning.aggregate_sweep` and `pattern_distillation` from true to false
+for the owner-approved ADR-2228 maintenance pause. All other manifest values
+are identical; this record's mechanism and existing acceptance/activation claims
+are unchanged. Schema validation and the temporary maintenance/endpoint/backfill
+guards pass. This is source-scope evidence, not a new runtime acceptance event.
 
 ## Activation witness — 2026-12-02
 

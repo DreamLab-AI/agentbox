@@ -7,7 +7,7 @@ implementation_status: complete
 activation_status: live
 supersedes: []
 superseded_by: []
-verified_commit: fc10fcfe6c55087a48724524490a86d9bd097714
+verified_commit: 7fbff8ff8
 verified_paths: [scripts/hp-loom-reconcile.sh, config/entrypoint-unified.sh, agentbox.toml, management-api/lib/system-manifest.js, schema/agentbox.toml.schema.json, tests/config/hp-loom-reconcile.test.sh, skills/ontology-augment/scripts/ontology-augment.sh, tests/skills/ontology-augment-grounding.test.sh]
 owner: jjohare
 review_trigger: a reconcile failure or change to the builder pin or published-generation schema; any proposal to run an agentbox on the HP again; any proposal for the HP to read the vault directly; a second consumer of the built generation
@@ -15,6 +15,15 @@ repo: agentbox
 ---
 
 # ADR-2140 — Keep the vault canonical on this host, reconcile the HP Loom to it at every boot, and retire the HP agentbox
+
+## Scoped manifest re-verification — 2026-12-03
+
+Compared with `263a41bce`, the parsed manifest changes only
+`memory_learning.aggregate_sweep` and `pattern_distillation` from true to false
+for the owner-approved ADR-2228 maintenance pause. All other manifest values
+are identical; this record's mechanism and existing acceptance/activation claims
+are unchanged. Schema validation and the temporary maintenance/endpoint/backfill
+guards pass. This is source-scope evidence, not a new runtime acceptance event.
 
 ## Scoped faucet-asset verification — 2026-12-01
 
