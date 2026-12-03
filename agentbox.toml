@@ -486,9 +486,13 @@ relevance_feedback     = false   # SUPERSEDED by param_tuning_enabled (ADR-040 D
 # loop now, a supervisord program in the image). The remaining keys are declared and
 # RESERVED; each geometry-changing consumer is gated on a passing W-B recall-harness run
 # (I14) before it may flip on. The sweep and the recall harness are NOT MCP tools.
-aggregate_sweep               = true    # W-A/D1: ENABLED 2026-07-21 (Phase 0 ops, queen) — scheduled Wilson/recency aggregator live
+# ADR-2228 / owner 2026-12-03: pause action-grouped writers during the vocabulary
+# migration; recording and existing retrieval remain on. Resume only after the
+# historical actions/rollups and derived-pattern policy have been reviewed and
+# validated separately. No backfill or pattern deletion is authorised by this pause.
+aggregate_sweep               = false   # TEMPORARY PAUSE: mixed old/new action labels (ADR-2228)
 aggregate_sweep_interval_mins = 30      # W-A/D1: sweep cadence in minutes (out-of-process self-loop / future supervisord program)
-pattern_distillation          = true    # W-C/D6: ENABLED 2026-07-21 (queen) — 13 patterns live, provenance judge:trajectory, all embedded
+pattern_distillation          = false   # TEMPORARY PAUSE: do not distil mixed action labels (ADR-2228)
 attention_rerank              = false   # W-C/D3: MEASURED 2026-07-21 — attention_score = cos/sqrt(384) on L2-normalised corpus (max diff 4e-7): blend is an identity, zero benefit. Stays off BY MEASUREMENT (I14).
 sona_learn_enabled            = false   # W-C/D4: BLOCKED 2026-07-21 — engine hardcodes embedding_dim=256; 384-dim learns accepted-but-discarded (verified live). Feeder proven; flip only after an image with configurable dim.
 sona_apply_enabled            = false   # W-C/D4: BLOCKED with sona_learn (256-dim engine) + harness-gated (I14). Passthrough-safe but pointless until the engine accumulates.

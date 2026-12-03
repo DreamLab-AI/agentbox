@@ -1,10 +1,11 @@
 ---
 title: "Agentbox Memory & Learning — Ground Truth"
 doc_id: AB-LEARNING
-version: 0.1.9
+version: 0.1.10
 status: draft-for-ratification
 verified_commit: 
 changelog:
+  - "0.1.10 (2026-12-03): Owner-approved ADR-2228 deployment pause: aggregate_sweep and pattern_distillation off while the action vocabulary is mixed. Recording and existing retrieval stay on. Historical backfills, derived-pattern deletion and re-enablement require separate review; this change does not authorise them."
   - "0.1.9 (2026-12-02): ADR-2228 - the trajectory corpus is made fit to analyse: leading cd/export/assignment/sleep preludes and timeout/nohup/env/git -C wrappers are not the action, a harness-lost result is undetermined, failure text reaches the classifiers and an error_class tag is persisted, NUL is stripped, the rollup is recomputed from the stored rows, and trajectories.success is declared not an outcome label. Divergence D9; Invariants 16 and 17. Implementation partial, activation inactive: the image has not been rebuilt."
   - "0.1.8 (2026-11-13): ADR-2201 - evidence references on memory_store (gated off), read counters in the memory_reads side table (gated), and a registered end-to-end memory fixture beside the recall gate. Invariants 14 and 15; D8. No retrieval-geometry change."
   - "0.1.7 (2026-11-01): ADR-2164 amendment 2 - every memory/learning client (ruvector-mcp, ruflo CLI, the aggregate/distil/sona/recall/ingest scripts, the dream-engine, the management-api memory slot) builds its Postgres connection from RUVECTOR_PG_HOST/PORT/DATABASE/USER plus the password read from the one 0600 file RUVECTOR_PG_PASSWORD_FILE (management-api/lib/pg-config.js); there is no conninfo string and no default password. The routing-label recorder (ADR-2110) writes through POST /v1/agent-events/routing-label. Retrieval geometry unchanged."
