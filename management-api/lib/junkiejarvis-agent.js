@@ -456,8 +456,8 @@ function brainLabel(env = process.env) {
   if (oaiKey) {
     const zai = !!(env.ZAI_API_KEY || env.ZAI_ANTHROPIC_API_KEY);
     const base = env.JUNKIEJARVIS_LLM_BASE || (zai ? 'https://api.z.ai/api/paas/v4' : 'https://api.openai.com/v1');
-    let host = base;
-    try { host = new URL(base).host; } catch { /* keep the raw value */ }
+    let host = 'invalid-endpoint';
+    try { host = new URL(base).host; } catch { /* never log a malformed URL that may contain credentials */ }
     return `openai-compatible(${host})`;
   }
   if (env.OLLAMA_BASE_URL) return 'ollama';

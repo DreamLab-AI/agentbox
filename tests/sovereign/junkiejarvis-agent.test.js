@@ -931,6 +931,12 @@ describe('NostrBridge NIP-42 AUTH', () => {
 });
 
 describe('brainLabel', () => {
+  test('does not disclose credentials from valid or malformed endpoint URLs', () => {
+    expect(jj.brainLabel({ JUNKIEJARVIS_LLM_BASE: 'http://user:private-token@loom:8084/v1?key=private-token', JUNKIEJARVIS_LLM_KEY: 'k' }))
+      .toBe('openai-compatible(loom:8084)');
+    expect(jj.brainLabel({ JUNKIEJARVIS_LLM_BASE: 'not a URL?key=private-token', JUNKIEJARVIS_LLM_KEY: 'k' }))
+      .toBe('openai-compatible(invalid-endpoint)');
+  });
   test('names the backend by callLlm precedence, not the first env var present', () => {
     // The live box sets OLLAMA_BASE_URL *and* an OpenAI-compatible brain; the
     // old label said "ollama" while every call went to the Loom.

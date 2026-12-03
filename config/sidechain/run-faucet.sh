@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Runner for one estate chain's faucet: [program:sidestr-faucet] for sidestr:dreamlab (gate
 # [sidechain].faucet; DREAM units and sats) and [program:sidestr-faucet-<name>] for each
-# [sidechain.<name>] table (plain sats; SIDESTR_FAUCET_ASSET set empty). Answers kind-23501
+# [sidechain.<name>] table (sats, plus its configured asset when nonempty). Answers kind-23501
 # requests from member wallets (dreamlab-ai-website, forum ADR-2015) for this chain only, once
 # per script per window, paid from the chain's treasury key through the local producer.
 # sidestr-agent is baked into the image (lib/sidestr-agent.nix) and serves a chain beside a
