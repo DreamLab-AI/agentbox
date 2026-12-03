@@ -7,7 +7,7 @@ implementation_status: complete
 activation_status: live
 supersedes: []
 superseded_by: []
-verified_commit: 7fbff8ff8e0bcb32909054e0bdd351f2e4b543e3
+verified_commit: fe9ae3c841bf5ad358687251f480dc41a728c04e
 verified_paths: [flake.nix, agentbox.toml, schema/agentbox.toml.schema.json, management-api/lib/system-manifest.js, config/npm-locks/metaharness-artex-defense-0.1.0.package-lock.json, tests/config/offline-defense.test.cjs]
 owner: operator
 review_trigger: ARTEX or its harness dependency changes, a proposal to intercept live traffic or start the aidefence gateway, or a change to the single memory-store boundary
@@ -18,6 +18,16 @@ acceptance_boundary: Standalone Nix package plus five checks covering the image 
 ---
 
 # ADR-2208 — Offline defense tools reuse the MetaHarness gate
+
+## Scoped supervisor re-verification — 2026-12-03
+
+The `flake.nix` diff from `ec4d3face` changes only the aggregate-sweep and
+pattern-distill programs from `autorestart=true` to `autorestart=unexpected`,
+so their ADR-2228 gate-off exit 0 stays exited. Commands, users, secrets,
+listeners and package gates are unchanged. The supervisor-isolation contract
+passes 25 checks and the focused maintenance/endpoint/backfill tests pass 32.
+Only these two clean-exit policies were re-verified here; existing decision,
+implementation and activation claims are retained, not promoted.
 
 ## Scoped manifest re-verification — 2026-12-03
 

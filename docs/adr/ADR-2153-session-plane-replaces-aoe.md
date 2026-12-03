@@ -7,7 +7,7 @@ implementation_status: partial
 activation_status: live
 supersedes: [ADR-2002, ADR-2063, ADR-2079]
 superseded_by: []
-verified_commit: 7fbff8ff8e0bcb32909054e0bdd351f2e4b543e3
+verified_commit: fe9ae3c841bf5ad358687251f480dc41a728c04e
 verified_paths: [services/agentbox-sessions, config/session-plane, lib/agentbox-sessions.nix, flake.nix, flake.lock, agentbox.toml, config/entrypoint-unified.sh, config/role-accounts.json, config/custody/session-plane-acl.json, config/tab0-bridge, config/nostr-gateway/gateway.cjs, config/nip98-proxy, config/tmux-autostart.sh, config/hooks/session-state.cjs, config/registered-hooks.txt, scripts/session-provision.mjs, scripts/session-control.cjs, scripts/activation/session-plane-acceptance.mjs, management-api/lib/system-manifest.js, schema/agentbox.toml.schema.json, services/agentbox-manifest/src/stacks.rs, services/agentbox-manifest/src/stacks_env.rs, tests/cli/session-launch-contract.test.mjs, tests/cli/session-control.test.cjs, tests/config/session-plane-notify.test.sh]
 owner: jjohare
 review_trigger: Antigravity signed in and OpenRouter answering the canned round trip (closes §11 acceptance → implementation complete); any AoE consumer found to have been missed
@@ -15,6 +15,16 @@ repo: agentbox
 ---
 
 # ADR-2153 — Replace Agent of Empires with an owned, tmux-backed session plane that reconciles to the manifest
+
+## Scoped supervisor re-verification — 2026-12-03
+
+The `flake.nix` diff from `ec4d3face` changes only the aggregate-sweep and
+pattern-distill programs from `autorestart=true` to `autorestart=unexpected`,
+so their ADR-2228 gate-off exit 0 stays exited. Commands, users, secrets,
+listeners and package gates are unchanged. The supervisor-isolation contract
+passes 25 checks and the focused maintenance/endpoint/backfill tests pass 32.
+Only these two clean-exit policies were re-verified here; existing decision,
+implementation and activation claims are retained, not promoted.
 
 ## Scoped manifest re-verification — 2026-12-03
 

@@ -7,7 +7,7 @@ implementation_status: complete
 activation_status: live
 supersedes: []
 superseded_by: []
-verified_commit: 7fbff8ff8e0bcb32909054e0bdd351f2e4b543e3
+verified_commit: fe9ae3c841bf5ad358687251f480dc41a728c04e
 verified_paths: [agentbox.toml, flake.nix, skills/blender/tools/blender-job.js, skills/blender/tools/blender-introspect.js, skills/blender/tools/blender-batch.sh, skills/blender/SKILL.md, skills/uk-solar-planner/SKILL.md, skills/game-dev/tools/engine-check.sh, tests/toolchains/blender-present.sh]
 owner: jjohare
 review_trigger: the image rebuild activates the change, the GPU sidecar (gui-tools-service) or its shared volume changes, a local-Blender consumer is added, or `blender_local` is flipped in the shipped manifest
@@ -15,6 +15,16 @@ repo: agentbox
 ---
 
 # ADR-2142 — Blender runs sidecar-first; the in-container binary is optional
+
+## Scoped supervisor re-verification — 2026-12-03
+
+The `flake.nix` diff from `ec4d3face` changes only the aggregate-sweep and
+pattern-distill programs from `autorestart=true` to `autorestart=unexpected`,
+so their ADR-2228 gate-off exit 0 stays exited. Commands, users, secrets,
+listeners and package gates are unchanged. The supervisor-isolation contract
+passes 25 checks and the focused maintenance/endpoint/backfill tests pass 32.
+Only these two clean-exit policies were re-verified here; existing decision,
+implementation and activation claims are retained, not promoted.
 
 ## Scoped manifest re-verification — 2026-12-03
 

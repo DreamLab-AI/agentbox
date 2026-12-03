@@ -7,7 +7,7 @@ implementation_status: complete
 activation_status: live
 supersedes: [ADR-2022, ADR-2054]
 superseded_by: []
-verified_commit: 7fbff8ff8e0bcb32909054e0bdd351f2e4b543e3
+verified_commit: fe9ae3c841bf5ad358687251f480dc41a728c04e
 verified_paths: [lib/vault.nix, flake.nix, agentbox.toml, schema/agentbox.toml.schema.json, config/entrypoint-unified.sh, mcp/mcp.json, services/agentbox-manifest/tests/golden, management-api/lib/ontology-propose.js]
 owner: jjohare
 review_trigger: a `vault --version` gate failure at boot; a request to re-register any deleted server; ontology-monitor, typed-spawn and ontology-workingset re-pointed off mcp/servers/lib/ontology-local.js (vault shipped, so this is now due; ADR-2136); a vaultSrc bump that changes the vault verb set
@@ -17,6 +17,16 @@ lineage: ADR-2107 (no MCP for the corpus), ADR-2029 (rune, the gated-binary patt
 ---
 
 # ADR-2108 — ontology-bridge is retired; the vault binary is baked by Nix
+
+## Scoped supervisor re-verification — 2026-12-03
+
+The `flake.nix` diff from `ec4d3face` changes only the aggregate-sweep and
+pattern-distill programs from `autorestart=true` to `autorestart=unexpected`,
+so their ADR-2228 gate-off exit 0 stays exited. Commands, users, secrets,
+listeners and package gates are unchanged. The supervisor-isolation contract
+passes 25 checks and the focused maintenance/endpoint/backfill tests pass 32.
+Only these two clean-exit policies were re-verified here; existing decision,
+implementation and activation claims are retained, not promoted.
 
 ## Scoped manifest re-verification — 2026-12-03
 

@@ -7,7 +7,7 @@ implementation_status: complete
 activation_status: staged
 supersedes: []
 superseded_by: []
-verified_commit: 1ec021d9a73993a51e12b4db891256e1487061a6
+verified_commit: fe9ae3c841bf5ad358687251f480dc41a728c04e
 verified_paths: [flake.nix, lib/sbomnix.nix, lib/sbomnix-python.nix, lib/agentbox-vex.nix, lib/vex-evidence.nix, services/agentbox-vex, scripts/security-scan.sh, scripts/runtime-delivery.cjs, agentbox.sh, tests/security, tests/config/runtime-delivery.test.cjs, .github/workflows/build-multi-arch.yml, .github/workflows/image-scan.yml, .github/workflows/release.yml, .github/workflows/security-vex.yml, .github/workflows/flake-check.yml]
 owner: jjohare
 review_trigger: image inventory, VEX predicates, scanner matching or release artefact selection changes; a host preparation bundle that carries raw and VEX-filtered Grype reports, or a release with matching-commit scan artefacts (activation → live)
@@ -16,6 +16,16 @@ domain: BASELINE-container
 ---
 
 # ADR-2137 — Image-scoped vulnerability evidence
+
+## Scoped supervisor re-verification — 2026-12-03
+
+The `flake.nix` diff from `ec4d3face` changes only the aggregate-sweep and
+pattern-distill programs from `autorestart=true` to `autorestart=unexpected`,
+so their ADR-2228 gate-off exit 0 stays exited. Commands, users, secrets,
+listeners and package gates are unchanged. The supervisor-isolation contract
+passes 25 checks and the focused maintenance/endpoint/backfill tests pass 32.
+Only these two clean-exit policies were re-verified here; existing decision,
+implementation and activation claims are retained, not promoted.
 
 ## Scoped faucet-asset verification — 2026-12-01
 
