@@ -18,17 +18,22 @@
 #   docs/dream-cycle/FORUM-SUGGESTIONS.md — generated log of past forum suggestions
 #   scripts/experiments/                  — dated experiment harnesses (they read
 #                                           FORUM_RELAY_URL first)
-# Also skipped: .claude/worktrees/ (gitignored copies of this tree).
+# Git-ignored data (including build checkouts, backups and private config) is
+# not a live source input. Tracked files and non-ignored new source are checked.
 set -eu
 
 ROOT="$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)"
 
-matches="$(cd "$ROOT" && grep -rnE "dreamlab-(nostr-relay|auth-api|pod-api|search-api|link-preview)\.solitary-paper-764d" \
-  --include=*.js --include=*.mjs --include=*.cjs --include=*.ts --include=*.sh --include=*.toml \
-  --include=*.json --include=*.md --include=*.yaml --include=*.yml --include=*.nix --include=*.rs \
-  --include=*.py --include=.env.example \
-  . \
-  --exclude-dir=node_modules --exclude-dir=.git --exclude-dir=target 2>/dev/null \
+status=0
+raw="$(cd "$ROOT" && git grep --untracked --exclude-standard -n -I -E \
+  'dreamlab-(nostr-relay|auth-api|pod-api|search-api|link-preview)\.solitary-paper-764d' \
+  -- '*.js' '*.mjs' '*.cjs' '*.ts' '*.sh' '*.toml' '*.json' '*.md' '*.yaml' '*.yml' '*.nix' '*.rs' '*.py' '.env.example' \
+  2>/dev/null)" || status=$?
+if [ "$status" -gt 1 ]; then
+  echo "FAIL (check-no-v1-forum-endpoints): Git source enumeration failed; run from a valid checkout" >&2
+  exit 2
+fi
+matches="$(printf '%s' "$raw" | sed 's#^#./#' \
   | grep -v '^\./docs/archive/' \
   | grep -v '^\./docs/adr/' \
   | grep -v '^\./docs/dream-cycle/FORUM-SUGGESTIONS\.md:' \

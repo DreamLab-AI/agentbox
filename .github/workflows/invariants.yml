@@ -40,6 +40,7 @@ on:
       - 'tests/config/ruflo-helper-copies.test.cjs'
       - 'tests/config/ruflo-init-no-mods.test.sh'
       - 'tests/config/transcript-repair.test.mjs'
+      - 'tests/config/forum-endpoint-gate.test.mjs'
       - 'tests/config/runtime-delivery.test.cjs'
       - 'config/build-registry.json'
       - 'agentbox.sh'
@@ -104,6 +105,7 @@ on:
       - 'tests/config/ruflo-helper-copies.test.cjs'
       - 'tests/config/ruflo-init-no-mods.test.sh'
       - 'tests/config/transcript-repair.test.mjs'
+      - 'tests/config/forum-endpoint-gate.test.mjs'
       - 'tests/config/runtime-delivery.test.cjs'
       - 'config/build-registry.json'
       - 'agentbox.sh'
@@ -284,7 +286,9 @@ jobs:
         run: sh scripts/ci/check-no-logseq-paths.sh
 
       - name: check-no-v1-forum-endpoints (the forum runs on the v2 workers)
-        run: sh scripts/ci/check-no-v1-forum-endpoints.sh
+        run: |
+          node --test tests/config/forum-endpoint-gate.test.mjs
+          sh scripts/ci/check-no-v1-forum-endpoints.sh
 
       # ADR-2025 / ADR-2085 governed this check but nothing ever ran it (found in the
       # 2026-09-16 script audit). The fixture's whole point is that agentbox and
