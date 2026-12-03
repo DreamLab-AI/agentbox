@@ -551,22 +551,16 @@ class PerUserAgent {
     }
   }
 
-  /** Gift-wrap (NIP-59) a reply rumor to the recipient and publish raw. */
+  /** Gift-wrap (NIP-59) a reply through the shared envelope; log when no relay accepts it. */
   async _sendDm(recipientPubkey, replyText) {
-    try {
-      const { nip59 } = getNostrTools();
-      const rumor = {
-        kind: KIND_DM_RUMOR,
-        content: replyText,
-        tags: [['p', recipientPubkey]],
-        created_at: Math.floor(Date.now() / 1000),
-      };
-      const wrapped = nip59.wrapEvent(rumor, this.signer.skBytes, recipientPubkey);
-      // Already fully signed by an ephemeral key — publish raw.
-      await this.bridge.publish(wrapped, { sign: (e) => e });
-    } catch (err) {
-      this._logErr('dm-send', err);
-    }
+    const wrapped = await jj.sendGiftWrappedDm({
+      bridge: this.bridge,
+      signer: this.signer,
+      recipientPubkey,
+      text: replyText,
+    });
+    if (!wrapped) this._logErr('dm-send', new Error('gift-wrapped DM not accepted by any relay'));
+    return wrapped;
   }
 
   // ── Channel path (kind-42 mention) ──

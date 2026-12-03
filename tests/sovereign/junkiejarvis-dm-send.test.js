@@ -105,6 +105,53 @@ describe('sendGiftWrappedDm', () => {
     expect(mockWrapCalls).toHaveLength(0);
   });
 
+  // A relay can refuse a wrap (the forum relay admits kind 1059 only for
+  // whitelisted or ingress recipients). Fire-and-forget publish reported those
+  // as sent; with publishSigned the wrap counts only when a relay says OK.
+  test('returns null when every relay refuses the wrap', async () => {
+    const published = [];
+    const bridge = {
+      publish: async () => { throw new Error('unchecked publish must not be used'); },
+      publishSigned: async (ev) => {
+        published.push(ev);
+        return {
+          'wss://forum.example': { ok: false, message: 'restricted: not a member' },
+          'wss://open.example': { ok: false, message: 'timeout: no OK from the relay' },
+        };
+      },
+    };
+    let seen = null;
+    const wrapped = await sendGiftWrappedDm({
+      bridge, signer: signer(), recipientPubkey: RECIPIENT, text: 'alert', onRelayResults: (r) => { seen = r; },
+    });
+    expect(wrapped).toBeNull();
+    expect(published).toHaveLength(1);
+    expect(published[0].kind).toBe(1059);
+    expect(seen['wss://forum.example'].message).toMatch(/not a member/);
+  });
+
+  test('returns the wrap when at least one relay accepts it', async () => {
+    const bridge = {
+      publishSigned: async () => ({
+        'wss://forum.example': { ok: false, message: 'restricted: not a member' },
+        'wss://open.example': { ok: true, message: '' },
+      }),
+    };
+    const wrapped = await sendGiftWrappedDm({
+      bridge, signer: signer(), recipientPubkey: RECIPIENT, text: 'alert',
+    });
+    expect(wrapped.id).toBe('w'.repeat(64));
+  });
+
+  test('a throwing results hook does not turn an accepted DM into a failure', async () => {
+    const bridge = { publishSigned: async () => ({ 'wss://open.example': { ok: true, message: '' } }) };
+    const wrapped = await sendGiftWrappedDm({
+      bridge, signer: signer(), recipientPubkey: RECIPIENT, text: 'x',
+      onRelayResults: () => { throw new Error('logger broke'); },
+    });
+    expect(wrapped).not.toBeNull();
+  });
+
   test('never touches the key material beyond handing skBytes to nip59', async () => {
     const bridge = { publish: async (ev) => ev };
     const s = signer();

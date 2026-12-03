@@ -665,20 +665,46 @@ function signerFromHex(privHex) {
  * raw with a pass-through signer — re-signing with the sender's identity would
  * both destroy the wrap and leak the sender.
  *
+ * Delivery is checked, not assumed: when the bridge has `publishSigned` (the
+ * NostrBridge does), the wrap counts as sent only if at least one relay
+ * answered `["OK", id, true]`. A relay can refuse a wrap outright (the forum
+ * relay admits kind 1059 only for whitelisted or ingress recipients), so a
+ * fire-and-forget publish used to report success for DMs no relay kept. A
+ * bridge without `publishSigned` falls back to the unchecked `publish`.
+ *
  * Fail-open: every failure path returns null. A DM that cannot be sent must
  * never take down the caller.
  *
  * @param {object} args
- * @param {{ publish(event, signer): Promise<object> }} args.bridge
+ * @param {{ publish(event, signer): Promise<object>,
+ *           publishSigned?(event, opts): Promise<Object<string, {ok: boolean, message: string}>> }} args.bridge
  * @param {{ skBytes: Uint8Array }} args.signer  from signerFromHex
  * @param {string} args.recipientPubkey  64-hex
  * @param {string} args.text             the DM body
  * @param {number} [args.createdAt]      unix seconds, for deterministic tests
- * @returns {Promise<object|null>} the published kind-1059 gift wrap, or null
+ * @param {(results: object) => void} [args.onRelayResults]  receives the per-relay
+ *   `{ ok, message }` map when delivery was checked (for logging; never the key)
+ * @returns {Promise<object|null>} the gift wrap at least one relay accepted, or null
  */
-async function sendGiftWrappedDm({ bridge, signer, recipientPubkey, text, createdAt } = {}) {
+/**
+ * Publish an already-signed wrap and report whether any relay kept it.
+ * Uses `publishSigned` when the bridge has it; otherwise the unchecked `publish`.
+ */
+async function publishWrap(bridge, wrapped, onRelayResults) {
+  if (typeof bridge.publishSigned !== 'function') {
+    await bridge.publish(wrapped, { sign: (e) => e });
+    return true;
+  }
+  const results = await bridge.publishSigned(wrapped);
+  if (typeof onRelayResults === 'function') {
+    try { onRelayResults(results); } catch (_err) { /* logging hook only */ }
+  }
+  return Object.values(results || {}).some((r) => r && r.ok === true);
+}
+
+async function sendGiftWrappedDm({ bridge, signer, recipientPubkey, text, createdAt, onRelayResults } = {}) {
   try {
-    if (!bridge || typeof bridge.publish !== 'function') return null;
+    if (!bridge || (typeof bridge.publish !== 'function' && typeof bridge.publishSigned !== 'function')) return null;
     if (!signer || (!signer.skBytes && typeof signer.wrapDm !== 'function')) return null;
     if (typeof recipientPubkey !== 'string' || !recipientPubkey.trim()) return null;
     const body = typeof text === 'string' ? text : '';
@@ -686,8 +712,7 @@ async function sendGiftWrappedDm({ bridge, signer, recipientPubkey, text, create
 
     if (typeof signer.wrapDm === 'function') {
       const wrapped = await signer.wrapDm(recipientPubkey, body);
-      await bridge.publish(wrapped, { sign: event => event });
-      return wrapped;
+      return (await publishWrap(bridge, wrapped, onRelayResults)) ? wrapped : null;
     }
 
     const { nip59 } = getNostrTools();
@@ -699,8 +724,7 @@ async function sendGiftWrappedDm({ bridge, signer, recipientPubkey, text, create
     };
     // wrapEvent(event, senderPrivkey, recipientPubkey) → signed kind-1059.
     const wrapped = nip59.wrapEvent(rumor, signer.skBytes, recipientPubkey);
-    await bridge.publish(wrapped, { sign: (e) => e });
-    return wrapped;
+    return (await publishWrap(bridge, wrapped, onRelayResults)) ? wrapped : null;
   } catch (_err) {
     return null;
   }
@@ -1014,13 +1038,20 @@ class JunkieJarvisAgent {
    * for the agent and the nightly forum tenant alike (ADR-2088).
    */
   async _sendDm(recipientPubkey, replyText) {
+    let relays = null;
     const wrapped = await sendGiftWrappedDm({
       bridge: this.bridge,
       signer: this.signer,
       recipientPubkey,
       text: replyText,
+      onRelayResults: (r) => { relays = r; },
     });
-    if (!wrapped) this._logErr('dm-send', new Error('gift-wrapped DM not sent'));
+    if (!wrapped) {
+      const why = relays
+        ? Object.entries(relays).map(([u, r]) => `${u}: ${r.message || 'rejected'}`).join('; ')
+        : 'not published';
+      this._logErr('dm-send', new Error(`gift-wrapped DM not accepted by any relay (${why})`));
+    }
     return wrapped;
   }
 
