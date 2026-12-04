@@ -880,6 +880,9 @@ class JunkieJarvisAgent {
     this._decisions = new investigator.SerialQueue();
     this._decisionSubId = null;
     this._decisionKey = '';
+    // While the stored backlog is being applied oldest-first, the live 31403
+    // subscription is held back so nothing is applied in arrival order.
+    this._catchingUp = false;
     this._panelPublished = false;
     this._governanceWarned = false;
   }
@@ -936,6 +939,9 @@ class JunkieJarvisAgent {
     // (c) topics where an open item waits on its reporter's answer: members do
     // not always @-mention JunkieJarvis when they reply in the thread.
     if (this.investigating) {
+      // Hold the live 31403 watch until the backlog below has been applied
+      // (recovery may refresh it synchronously).
+      this._catchingUp = true;
       // Items that went stale while JunkieJarvis was down lose their cards now.
       try { this.items.expire(); } catch (err) { this._logErr('item-expiry', err); }
       this._recoverItems();
@@ -944,7 +950,7 @@ class JunkieJarvisAgent {
       // backlog oldest-first (first valid decision wins), then watch live.
       this._catchUpDecisions()
         .catch((err) => this._logErr('decision-backlog', err))
-        .finally(() => this._refreshDecisionWatch());
+        .finally(() => { this._catchingUp = false; this._refreshDecisionWatch(); });
       this._expiryTimer = setInterval(() => {
         try {
           const gone = this.items.expire();
@@ -1776,7 +1782,7 @@ class JunkieJarvisAgent {
 
   /** (Re)subscribe to 31403s for the live cards. */
   _refreshDecisionWatch() {
-    if (!this.items || !this.bridge) return;
+    if (!this.items || !this.bridge || this._catchingUp) return;
     const ds = this.items.liveCards().map((it) => it.card.d).sort();
     const key = ds.join(',');
     if (key === this._decisionKey) return;

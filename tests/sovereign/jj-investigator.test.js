@@ -779,6 +779,7 @@ describe('ItemLedger approvals', () => {
 describe('JunkieJarvis governance panel', () => {
   async function escalated(opts = {}) {
     const ctx = makeAgent({ llm: async () => `{"tool":"investigate","title":"${SENTINEL_TITLE}","problem":"${SENTINEL_PROBLEM}"}\nok`, ...opts });
+    ctx.agent._threadContext = async () => []; // no relay round-trip (the real one waits for a quiet window)
     await ctx.agent._handleChannel(channelMsg(`@junkiejarvis ${SENTINEL_PROBLEM}`));
     await ctx.agent._investigations._tail;
     const [item] = ctx.ledger.all();
@@ -814,6 +815,7 @@ describe('JunkieJarvis governance panel', () => {
     const warn = jest.fn();
     const logger = { ...silentLogger, warn };
     const ctx = makeAgent({ llm: async () => '{"tool":"investigate","title":"T","problem":"P"}\nok', logger });
+    ctx.agent._threadContext = async () => [];
     ctx.bridge.accept = false;
     await ctx.agent._handleChannel(channelMsg('@junkiejarvis broken one'));
     await ctx.agent._investigations._tail;
@@ -938,6 +940,24 @@ describe('JunkieJarvis governance panel', () => {
     await ctx.agent._catchUpDecisions();
     expect(ctx.ledger.get(ctx.item.id).state).toBe('declined');
     expect(runEscalation).not.toHaveBeenCalled();
+  });
+
+  test('start() holds the live decision watch until the backlog has been applied', async () => {
+    let finishQuery;
+    const ctx = makeAgent({ queryOnce: () => new Promise((r) => { finishQuery = r; }) });
+    const it = ctx.ledger.create({ reporter: REPORTER, title: 'T', problem: 'P', surface: 'dm' });
+    ctx.ledger.requestApproval(it.id, 'B');
+    ctx.ledger.setCard(it.id, { eventId: hexId('c'), d: it.id, publishedAt: 1, briefHash: ctx.ledger.get(it.id).briefHash });
+    ctx.agent._scheduleProfilePublish = () => {};
+    ctx.agent.start();
+    await new Promise((r) => setImmediate(r));
+    const watching = () => ctx.bridge.subs.some((s) => (s.filter.kinds || [])[0] === 31403);
+    expect(watching()).toBe(false);
+    finishQuery([]);
+    await new Promise((r) => setImmediate(r));
+    await new Promise((r) => setImmediate(r));
+    expect(watching()).toBe(true);
+    ctx.agent.stop();
   });
 
   test('DM approve works for any admin (beema copied); hash still required', async () => {
