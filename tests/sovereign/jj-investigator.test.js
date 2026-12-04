@@ -18,7 +18,9 @@ const os = require('os');
 const path = require('path');
 const { execFileSync } = require('child_process');
 
+const crypto = require('crypto');
 const items = require('../../management-api/lib/jj-items');
+const gov = require('../../management-api/lib/jj-governance');
 const inv = require('../../management-api/lib/jj-investigator');
 const esc = require('../../management-api/lib/jj-escalate');
 const jj = require('../../management-api/lib/junkiejarvis-agent');
@@ -381,12 +383,18 @@ describe('jj-escalate', () => {
 
 // ── junkiejarvis-agent integration ───────────────────────────────────────────
 
+const FORUM_RELAY = 'wss://forum.test';
+const hexId = (seed) => crypto.createHash('sha256').update(String(seed)).digest('hex');
+
 function makeBridge() {
   const published = [];
+  const governance = []; // events sent with publishSigned (forum relay only)
   const subs = [];
-  return {
+  const bridge = {
     published,
+    governance,
     subs,
+    accept: true,
     subscribe(filter, handler) { subs.push({ filter, handler }); return `sub-${subs.length}`; },
     unsubscribe() {},
     async publish(unsigned, signer) {
@@ -394,28 +402,45 @@ function makeBridge() {
       published.push(signed);
       return signed;
     },
+    async publishSigned(ev, opts = {}) {
+      governance.push({ ev, relays: opts.relays });
+      return { [FORUM_RELAY]: bridge.accept ? { ok: true, message: '' } : { ok: false, message: 'blocked: not a registered agent' } };
+    },
   };
+  return bridge;
 }
 
-function makeAgent({ llm, sealerFor = (r) => r.pubkey, investigate, runEscalation } = {}) {
+/**
+ * The fake signer gives hex ids. `admins` answers the relay admin check;
+ * `verifyEvent` stands in for Schnorr (real signatures: jj-approval.node-test.js).
+ */
+function makeAgent({ llm, sealerFor = (r) => r.pubkey, investigate, runEscalation, admins = [BEEMA], adminCheck, queryOnce, logger } = {}) {
   const bridge = makeBridge();
   const ledger = memLedger(() => Date.now());
   let n = 0;
   const signer = {
     pubkey: jj.JUNKIEJARVIS_PUBKEY,
     skBytes: new Uint8Array(32),
-    sign: (ev) => ({ ...ev, id: `signed-${(n += 1)}`, sig: 'x', pubkey: jj.JUNKIEJARVIS_PUBKEY }),
+    sign: (ev) => ({ ...ev, id: hexId(`signed-${(n += 1)}`), sig: 'x', pubkey: jj.JUNKIEJARVIS_PUBKEY }),
     // The fake wrap carries its rumor in clear; sealerFor decides what the seal reports.
     unwrapAny: async (wrap) => ({ rumor: wrap.rumor, sealer: sealerFor(wrap.rumor) }),
   };
+  const adminSet = new Set(admins);
   const agent = new jj.JunkieJarvisAgent({
-    bridge, signer, logger: silentLogger, llm, items: ledger,
+    bridge, signer, logger: logger || silentLogger, llm, items: ledger,
     investigate: investigate || jest.fn(async () => ({ verdict: null, error: 'not under test' })),
     runEscalation: runEscalation || jest.fn(async () => ({ ok: true, declined: false, report: 'Fixed and deployed.' })),
+    adminCheck: adminCheck || jest.fn(async (pk) => ({ admin: adminSet.has(pk) })),
+    governanceRelay: FORUM_RELAY,
+    relayHttpBase: null,
+    verifyEvent: (ev) => ev.sig === 'valid',
+    npubOf: (hex) => `npub-${hex.slice(0, 8)}`,
+    zoneLabelOf: (z) => (z ? `Zone ${z}` : null),
+    queryOnce: queryOnce || (async () => []),
   });
   agent._startedAt = 0;
   agent._sendDm = jest.fn(async () => ({}));
-  return { agent, bridge, ledger };
+  return { agent, bridge, ledger, signer };
 }
 
 const wrap = (rumor) => ({ kind: 1059, id: `w-${Math.random()}`, rumor: { kind: 14, created_at: Math.floor(Date.now() / 1000), id: `r-${Math.random()}`, ...rumor } });
@@ -521,13 +546,14 @@ describe('JunkieJarvis problem items', () => {
     expect(agent._sendDm.mock.calls[0][1]).toMatch(/can't verify/);
   });
 
-  test('"approve" from anyone else is just chat', async () => {
+  test('"approve" from a non-admin is refused plainly and approves nothing', async () => {
     const llm = jest.fn(async () => 'Hi.');
     const runEscalation = jest.fn();
     const { agent, ledger, it } = await itemAwaitingApproval({ llm, runEscalation });
     await agent._handleDm(wrap({ pubkey: REPORTER, content: `approve ${it.id} ${it.briefHash.slice(0, 12)}` }));
     expect(runEscalation).not.toHaveBeenCalled();
-    expect(llm).toHaveBeenCalled();
+    expect(llm).not.toHaveBeenCalled();
+    expect(agent._sendDm.mock.calls).toEqual([[REPORTER, jj.NOT_ADMIN_REPLY]]);
     expect(ledger.get(it.id).state).toBe('awaiting-approval');
   });
 
@@ -536,7 +562,7 @@ describe('JunkieJarvis problem items', () => {
     expect(jj.parseOperatorCommand('approve jj-abcdef deadbeef')).toEqual({ verb: 'approve', id: 'jj-abcdef', hash: 'deadbeef' });
     const { agent, ledger, it } = await itemAwaitingApproval({ llm: jest.fn() });
     await agent._handleDm(wrap({ pubkey: BEEMA, content: `reject ${it.id}` }));
-    expect(ledger.get(it.id).state).toBe('failed');
+    expect(ledger.get(it.id).state).toBe('declined');
   });
 
   test('a DECLINED report reaches beema unchanged', async () => {
@@ -599,5 +625,399 @@ describe('JunkieJarvis investigator boundaries', () => {
     expect(agent._queueInvestigation).toHaveBeenCalledWith(a.id);
     expect(ledger.get(b.id).state).toBe('failed');
     expect(agent._sendDm.mock.calls[0][0]).toBe(BEEMA);
+  });
+});
+
+// ── governance-panel approvals (ADR-2088 amendment 2026-12-04 (b)) ───────────
+
+const ADMIN2 = 'e'.repeat(64);
+const REVIEWER = '7'.repeat(64);
+
+/** Distinctive member text: any leak into a card shows as a substring. */
+const SENTINEL_TITLE = 'zq-title-8f3a91c4 private wifi problem';
+const SENTINEL_PROBLEM = 'zq-problem-27bd55e0 my password is hunter2 please help';
+const SENTINEL_REPLY = 'zq-reply-c0ffee42 it happens in the family zone';
+
+function decision(card, { pubkey = ADMIN2, action = 'approve', diff, e = card.eventId, d = card.d, sig = 'valid', id, createdAt = 1_800_000_000, marker } = {}) {
+  const content = { action, ...(diff !== undefined ? { diff } : {}), reasoning: 'Checked the brief by DM; this is safe to run.' };
+  return {
+    kind: 31403, id: id || hexId(`dec-${Math.random()}`), pubkey, created_at: createdAt, sig,
+    tags: [['d', d], marker ? ['e', e, '', marker] : ['e', e]],
+    content: JSON.stringify(content),
+  };
+}
+
+describe('jj-governance builders', () => {
+  const item = { id: 'jj-abcdef', briefHash: 'b'.repeat(64) };
+
+  test('panel: d=jj-escalations, approve/reject/amend', () => {
+    const p = gov.buildPanel({ createdAt: 1 });
+    expect(p.kind).toBe(31400);
+    expect(p.tags[0]).toEqual(['d', 'jj-escalations']);
+    const c = JSON.parse(p.content);
+    expect(c.title).toBe('Member problem escalations');
+    expect(c.actions.map((a) => a.id)).toEqual(['approve', 'reject', 'amend']);
+  });
+
+  test('card: fixed title and instruction, hash, zone label, risk high, bound to the panel', () => {
+    const ev = gov.buildCard(item, { jjPubkey: jj.JUNKIEJARVIS_PUBKEY, zoneLabel: 'Family', createdAt: 5 });
+    expect(ev.kind).toBe(31402);
+    const tag = (n) => (ev.tags.find((t) => t[0] === n) || [])[1];
+    expect(tag('d')).toBe('jj-abcdef');
+    expect(tag('a')).toBe(`31400:${jj.JUNKIEJARVIS_PUBKEY}:jj-escalations`);
+    expect(tag('title')).toBe('Member problem escalation jj-abcdef');
+    expect(tag('priority')).toBe('high');
+    expect(tag('risk-tier')).toBe('high');
+    const c = JSON.parse(ev.content);
+    expect(c.fields).toEqual({ item: 'jj-abcdef', zone: 'Family', brief_sha256: 'b'.repeat(64), risk_tier: 'high' });
+    expect(c.reasoning).toBe('The brief is private. DM JunkieJarvis `brief jj-abcdef` to read it. Decision text on this card is public: do not quote member posts in your reason or amendment.');
+    // Same item and timestamp → same unsigned event (stable ids).
+    expect(gov.buildCard(item, { jjPubkey: jj.JUNKIEJARVIS_PUBKEY, zoneLabel: 'Family', createdAt: 5 })).toEqual(ev);
+  });
+
+  test('withdrawal: kind 5 with e, a and k, no member text', () => {
+    const w = gov.buildWithdrawal({ itemId: 'jj-abcdef', card: { eventId: 'c'.repeat(64), d: 'jj-abcdef' }, jjPubkey: jj.JUNKIEJARVIS_PUBKEY, reason: 'resolved', createdAt: 9 });
+    expect(w).toEqual({ kind: 5, created_at: 9, content: 'jj-abcdef resolved', tags: [['e', 'c'.repeat(64)], ['a', `31402:${jj.JUNKIEJARVIS_PUBKEY}:jj-abcdef`], ['k', '31402']] });
+  });
+
+  test('validateDecision: binding, self-signing, signature and outcome rules', () => {
+    const card = { eventId: 'c'.repeat(64), d: 'jj-abcdef' };
+    const ctx = { card, jjPubkey: jj.JUNKIEJARVIS_PUBKEY, verify: (ev) => ev.sig === 'valid' };
+    expect(gov.validateDecision(decision(card), ctx)).toMatchObject({ ok: true, action: 'approve', decider: ADMIN2 });
+    expect(gov.validateDecision(decision(card, { pubkey: jj.JUNKIEJARVIS_PUBKEY }), ctx).reason).toBe('self-signed');
+    expect(gov.validateDecision(decision(card, { sig: 'forged' }), ctx).reason).toBe('signature does not verify');
+    expect(gov.validateDecision(decision(card, { d: 'jj-zzzzzz' }), ctx).reason).toBe('d does not match the case');
+    expect(gov.validateDecision(decision(card, { e: 'f'.repeat(64) }), ctx).reason).toBe('not bound to the current card');
+    expect(gov.validateDecision(decision(card, { marker: 'reply' }), ctx).reason).toBe('not bound to the current card');
+    for (const action of ['delegate', 'promote', 'demote', 'precedent', 'nope']) {
+      expect(gov.validateDecision(decision(card, { action }), ctx).ok).toBe(false);
+    }
+    expect(gov.validateDecision(decision(card, { action: 'amend', diff: '  ' }), ctx).reason).toBe('amend without an amendment');
+    expect(gov.validateDecision(decision(card, { action: 'amend', diff: 'x'.repeat(gov.MAX_AMENDMENT_CHARS + 1) }), ctx).ok).toBe(false);
+    expect(gov.validateDecision(decision(card, { action: 'amend', diff: 'only touch the CSS' }), ctx)).toMatchObject({ ok: true, action: 'amend', diff: 'only touch the CSS' });
+    expect(gov.validateDecision({ ...decision(card), kind: 31402 }, ctx).ok).toBe(false);
+  });
+});
+
+describe('fresh admin check (fail closed, no cache)', () => {
+  const ok = (body) => ({ ok: true, status: 200, json: async () => body });
+
+  test('a definite isAdmin answer is returned, and every call goes to the relay', async () => {
+    const fetchImpl = jest.fn(async () => ok({ isAdmin: true, isWhitelisted: true }));
+    const check = gov.makeFreshAdminCheck({ fetchImpl, baseUrl: 'https://relay.test' });
+    expect(await check(ADMIN2)).toEqual({ admin: true });
+    expect(await check(ADMIN2)).toEqual({ admin: true });
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
+    expect(fetchImpl.mock.calls[0][0]).toBe(`https://relay.test/api/check-whitelist?pubkey=${ADMIN2}`);
+  });
+
+  test('throw, HTTP error, non-JSON, missing isAdmin, timeout and no relay all mean not admin', async () => {
+    const cases = [
+      async () => { throw new Error('ECONNREFUSED'); },
+      async () => ({ ok: false, status: 503 }),
+      async () => ({ ok: true, status: 200, json: async () => { throw new Error('bad json'); } }),
+      async () => ok({ isAdmin: 'yes' }),
+      () => new Promise(() => {}),
+    ];
+    for (const fetchImpl of cases) {
+      const r = await gov.makeFreshAdminCheck({ fetchImpl, baseUrl: 'https://relay.test', timeoutMs: 20 })(ADMIN2);
+      expect(r.admin).toBe(false);
+      expect(r.error).toBeTruthy();
+    }
+    expect((await gov.makeFreshAdminCheck({ fetchImpl: async () => ok({ isAdmin: true }), baseUrl: null })(ADMIN2)).admin).toBe(false);
+  });
+
+  test('the brief cache keeps answers for its window but never errors', async () => {
+    let t = 0;
+    const check = jest.fn()
+      .mockResolvedValueOnce({ admin: false, error: 'down' })
+      .mockResolvedValueOnce({ admin: true })
+      .mockResolvedValueOnce({ admin: false });
+    const cached = gov.withShortCache(check, { ttlMs: 1000, now: () => t });
+    expect((await cached(ADMIN2)).admin).toBe(false);
+    expect((await cached(ADMIN2)).admin).toBe(true);
+    t = 500;
+    expect((await cached(ADMIN2)).admin).toBe(true);
+    t = 1600;
+    expect((await cached(ADMIN2)).admin).toBe(false);
+    expect(check).toHaveBeenCalledTimes(3);
+  });
+});
+
+describe('ItemLedger approvals', () => {
+  test('amend re-freezes the amended brief, re-hashes it and keeps the original hash', () => {
+    const l = memLedger();
+    const it = l.create({ reporter: REPORTER, title: 'T', problem: 'P', surface: 'dm' });
+    l.requestApproval(it.id, 'BRIEF');
+    const original = l.get(it.id).briefHash;
+    const text = gov.amendBrief('BRIEF', 'npub1admin', 'only change the CSS');
+    expect(text).toBe('BRIEF\n\nOperator amendment (npub1admin):\nonly change the CSS');
+    const r = l.approve(it.id, { approver: ADMIN2, approverLabel: 'npub1admin', via: 'panel', decisionEventId: 'd1', amendment: { text, diff: 'only change the CSS' } });
+    expect(r.ok).toBe(true);
+    expect(r.item).toMatchObject({ state: 'escalated', brief: text, briefHash: items.sha256Hex(text), originalBriefHash: original, approver: ADMIN2, approvedVia: 'panel', decisionEventId: 'd1' });
+  });
+
+  test('an amendment must extend the frozen brief', () => {
+    const l = memLedger();
+    const it = l.create({ reporter: REPORTER, title: 'T', problem: 'P', surface: 'dm' });
+    l.requestApproval(it.id, 'BRIEF');
+    expect(l.approve(it.id, { amendment: { text: 'OTHER BRIEF', diff: 'x' } }).ok).toBe(false);
+    expect(l.get(it.id).state).toBe('awaiting-approval');
+  });
+
+  test('reject is single-use and lands in declined', () => {
+    const l = memLedger();
+    const it = l.create({ reporter: REPORTER, title: 'T', problem: 'P', surface: 'dm' });
+    l.requestApproval(it.id, 'BRIEF');
+    expect(l.reject(it.id, { approver: ADMIN2, via: 'dm' }).ok).toBe(true);
+    expect(l.get(it.id).state).toBe('declined');
+    expect(l.reject(it.id, {}).ok).toBe(false);
+    expect(l.approve(it.id, {}).ok).toBe(false);
+  });
+});
+
+describe('JunkieJarvis governance panel', () => {
+  async function escalated(opts = {}) {
+    const ctx = makeAgent({ llm: async () => `{"tool":"investigate","title":"${SENTINEL_TITLE}","problem":"${SENTINEL_PROBLEM}"}\nok`, ...opts });
+    ctx.agent._threadContext = async () => []; // no relay round-trip (the real one waits for a quiet window)
+    await ctx.agent._handleChannel(channelMsg(`@junkiejarvis ${SENTINEL_PROBLEM}`));
+    await ctx.agent._investigations._tail;
+    const [item] = ctx.ledger.all();
+    return { ...ctx, item: ctx.ledger.get(item.id) };
+  }
+  const kindsSent = (bridge) => bridge.governance.map((g) => g.ev.kind);
+
+  test('escalating publishes the panel and a card to the forum relay only, records it, and watches its d', async () => {
+    const { bridge, item, agent } = await escalated();
+    expect(item.state).toBe('awaiting-approval');
+    expect(kindsSent(bridge)).toEqual([31400, 31402]);
+    expect(bridge.governance.every((g) => g.relays.length === 1 && g.relays[0] === FORUM_RELAY)).toBe(true);
+    const card = bridge.governance[1].ev;
+    expect(item.card).toMatchObject({ eventId: card.id, d: item.id, briefHash: item.briefHash, withdrawnAt: null });
+    expect(bridge.subs.some((s) => (s.filter.kinds || [])[0] === 31403 && s.filter['#d'].includes(item.id))).toBe(true);
+    expect(agent._sendDm.mock.calls[0][1]).toContain('governance panel');
+  });
+
+  test('the card carries no member text: not the brief, the title, nor any stored turn', async () => {
+    const { bridge, ledger, item } = await escalated();
+    ledger.get(item.id).turns.push({ role: 'reporter', text: SENTINEL_REPLY, at: 0 });
+    const serialised = JSON.stringify(bridge.governance.find((g) => g.ev.kind === 31402).ev);
+    const rebuilt = JSON.stringify(gov.buildCard(ledger.get(item.id), { jjPubkey: jj.JUNKIEJARVIS_PUBKEY, zoneLabel: 'Zone zone2' }));
+    for (const s of [serialised, rebuilt]) {
+      expect(s).not.toContain(item.brief);
+      expect(s).not.toContain(item.title);
+      for (const t of ledger.get(item.id).turns) expect(s).not.toContain(t.text);
+      for (const needle of ['zq-title', 'zq-problem', 'zq-reply', 'hunter2', REPORTER, TOPIC, CHANNEL]) expect(s).not.toContain(needle);
+    }
+  });
+
+  test('a refused card degrades to DM: logged once, beema told, no card recorded', async () => {
+    const warn = jest.fn();
+    const logger = { ...silentLogger, warn };
+    const ctx = makeAgent({ llm: async () => '{"tool":"investigate","title":"T","problem":"P"}\nok', logger });
+    ctx.agent._threadContext = async () => [];
+    ctx.bridge.accept = false;
+    await ctx.agent._handleChannel(channelMsg('@junkiejarvis broken one'));
+    await ctx.agent._investigations._tail;
+    await ctx.agent._handleChannel(channelMsg('@junkiejarvis broken two', { id: '1'.repeat(64) }));
+    await ctx.agent._investigations._tail;
+    const all = ctx.ledger.all();
+    expect(all.every((i) => i.state === 'awaiting-approval' && i.card === null)).toBe(true);
+    expect(warn.mock.calls.filter((c) => /governance panel unavailable/.test(c[1]))).toHaveLength(1);
+    expect(ctx.agent._sendDm.mock.calls.filter((c) => c[0] === BEEMA).every((c) => /could not be published/.test(c[1]))).toBe(true);
+  });
+
+  test('an admin approves on the panel → Claude gets the frozen brief, beema is copied, the card is withdrawn', async () => {
+    const runEscalation = jest.fn(async () => ({ ok: true, declined: false, report: 'Fixed.' }));
+    const { agent, bridge, ledger, item } = await escalated({ runEscalation, admins: [BEEMA, ADMIN2] });
+    await agent._onEvent(decision(item.card));
+    await agent._decisions._tail;
+    await agent._escalations._tail;
+    expect(runEscalation).toHaveBeenCalledTimes(1);
+    expect(runEscalation.mock.calls[0][0]).toMatchObject({ brief: item.brief, approver: ADMIN2, approvedVia: 'panel' });
+    expect(esc.escalationPrompt(runEscalation.mock.calls[0][0])).toContain('approved by forum admin npub-eeeeeeee on the forum governance panel');
+    const it = ledger.get(item.id);
+    expect(it.state).toBe('resolved');
+    expect(agent._sendDm.mock.calls.some((c) => c[0] === BEEMA && /Approved .* by npub-eeeeeeee on the governance panel/.test(c[1]))).toBe(true);
+    const w = bridge.governance.at(-1).ev;
+    expect(w.kind).toBe(5);
+    expect(w.tags).toEqual([['e', item.card.eventId], ['a', `31402:${jj.JUNKIEJARVIS_PUBKEY}:${item.id}`], ['k', '31402']]);
+    expect(it.card.withdrawnAt).toBeTruthy();
+  });
+
+  test('non-admins, delegated reviewers, failed lookups, self-signed, forged and stale-card decisions do nothing', async () => {
+    const adminCheck = jest.fn(async (pk) => {
+      if (pk === BEEMA) throw new Error('relay down');
+      return { admin: false };
+    });
+    const runEscalation = jest.fn();
+    const { agent, ledger, item } = await escalated({ runEscalation, adminCheck });
+    const card = item.card;
+    for (const ev of [
+      decision(card, { pubkey: REVIEWER }),
+      decision(card, { pubkey: REPORTER }),
+      decision(card, { pubkey: BEEMA }), // admin lookup throws → fail closed
+      decision(card, { pubkey: jj.JUNKIEJARVIS_PUBKEY }),
+      decision(card, { sig: 'forged' }),
+      decision(card, { e: hexId('an older card for the same item') }),
+    ]) await agent._onEvent(ev);
+    await agent._decisions._tail;
+    expect(runEscalation).not.toHaveBeenCalled();
+    expect(ledger.get(item.id).state).toBe('awaiting-approval');
+    // self-signed / forged / stale never reach the admin lookup
+    expect(adminCheck.mock.calls.map((c) => c[0])).toEqual([REVIEWER, REPORTER, BEEMA]);
+  });
+
+  test('a republished card does not inherit approvals bound to the old one', async () => {
+    const runEscalation = jest.fn(async () => ({ ok: true, declined: false, report: 'ok' }));
+    const { agent, ledger, item } = await escalated({ runEscalation, admins: [ADMIN2] });
+    const oldCard = item.card;
+    ledger.setCard(item.id, { eventId: hexId('republished'), d: item.id, publishedAt: 2, briefHash: item.briefHash });
+    await agent._onEvent(decision(oldCard));
+    await agent._decisions._tail;
+    expect(runEscalation).not.toHaveBeenCalled();
+    await agent._onEvent(decision(ledger.get(item.id).card));
+    await agent._decisions._tail;
+    await agent._escalations._tail;
+    expect(runEscalation).toHaveBeenCalledTimes(1);
+  });
+
+  test('amend: Claude receives exactly the amended frozen text, both hashes are kept', async () => {
+    const runEscalation = jest.fn(async () => ({ ok: true, declined: false, report: 'ok' }));
+    const { agent, ledger, item } = await escalated({ runEscalation, admins: [ADMIN2] });
+    const { brief: frozen, briefHash: frozenHash } = item; // the ledger object is updated in place
+    await agent._onEvent(decision(item.card, { action: 'amend', diff: 'Only fix the preview worker; do not deploy the site.' }));
+    await agent._decisions._tail;
+    await agent._escalations._tail;
+    const sent = runEscalation.mock.calls[0][0];
+    const want = `${frozen}\n\nOperator amendment (npub-eeeeeeee):\nOnly fix the preview worker; do not deploy the site.`;
+    expect(sent.brief).toBe(want);
+    expect(sent.briefHash).toBe(items.sha256Hex(want));
+    expect(sent.originalBriefHash).toBe(frozenHash);
+    expect(frozenHash).not.toBe(sent.briefHash);
+    const prompt = esc.escalationPrompt(sent);
+    expect(prompt).toContain(`<frozen_brief sha256="${items.sha256Hex(want)}">\n${want}\n</frozen_brief>`);
+    expect(ledger.get(item.id).amendment).toEqual({ by: ADMIN2, diff: 'Only fix the preview worker; do not deploy the site.' });
+  });
+
+  test('reject on the panel declines, tells the reporter in fixed words, and withdraws the card', async () => {
+    const runEscalation = jest.fn();
+    const { agent, bridge, ledger, item } = await escalated({ runEscalation, admins: [ADMIN2] });
+    await agent._onEvent(decision(item.card, { action: 'reject' }));
+    await agent._decisions._tail;
+    expect(runEscalation).not.toHaveBeenCalled();
+    expect(ledger.get(item.id).state).toBe('declined');
+    expect(bridge.published.at(-1).content).toBe(jj.REJECTED_REPLY);
+    expect(bridge.governance.at(-1).ev.kind).toBe(5);
+  });
+
+  test('first valid decision wins; a later conflicting one is reported to beema once and not acted on', async () => {
+    let release;
+    const runEscalation = jest.fn(() => new Promise((r) => { release = r; }));
+    const { agent, ledger, item } = await escalated({ runEscalation, admins: [BEEMA, ADMIN2] });
+    await agent._onEvent(decision(item.card, { pubkey: ADMIN2 }));
+    const late = decision(item.card, { pubkey: BEEMA, action: 'reject' });
+    await agent._onEvent(late);
+    await agent._decisions._tail;
+    await agent._onDecision(late); // a relay replay of the same event
+    expect(ledger.get(item.id).state).toBe('escalated');
+    const notes = agent._sendDm.mock.calls.filter((c) => c[0] === BEEMA && /already running/.test(c[1]));
+    expect(notes).toHaveLength(1);
+    release({ ok: true, declined: false, report: 'done' });
+    await agent._escalations._tail;
+    expect(ledger.get(item.id).state).toBe('resolved');
+  });
+
+  test('backlog after a restart is applied oldest first', async () => {
+    const runEscalation = jest.fn(async () => ({ ok: true, declined: false, report: 'ok' }));
+    const ctx = await escalated({ runEscalation, admins: [BEEMA, ADMIN2] });
+    const older = decision(ctx.item.card, { pubkey: ADMIN2, action: 'reject', createdAt: 100 });
+    const newer = decision(ctx.item.card, { pubkey: BEEMA, action: 'approve', createdAt: 200 });
+    ctx.agent.queryOnce = async (_bridge, filter) => {
+      expect(filter).toEqual({ kinds: [31403], '#d': [ctx.item.id] });
+      return [newer, older]; // relays answer newest first
+    };
+    await ctx.agent._catchUpDecisions();
+    expect(ctx.ledger.get(ctx.item.id).state).toBe('declined');
+    expect(runEscalation).not.toHaveBeenCalled();
+  });
+
+  test('start() holds the live decision watch until the backlog has been applied', async () => {
+    let finishQuery;
+    const ctx = makeAgent({ queryOnce: () => new Promise((r) => { finishQuery = r; }) });
+    const it = ctx.ledger.create({ reporter: REPORTER, title: 'T', problem: 'P', surface: 'dm' });
+    ctx.ledger.requestApproval(it.id, 'B');
+    ctx.ledger.setCard(it.id, { eventId: hexId('c'), d: it.id, publishedAt: 1, briefHash: ctx.ledger.get(it.id).briefHash });
+    ctx.agent._scheduleProfilePublish = () => {};
+    ctx.agent.start();
+    await new Promise((r) => setImmediate(r));
+    const watching = () => ctx.bridge.subs.some((s) => (s.filter.kinds || [])[0] === 31403);
+    expect(watching()).toBe(false);
+    finishQuery([]);
+    await new Promise((r) => setImmediate(r));
+    await new Promise((r) => setImmediate(r));
+    expect(watching()).toBe(true);
+    ctx.agent.stop();
+  });
+
+  test('DM approve works for any admin (beema copied); hash still required', async () => {
+    const runEscalation = jest.fn(async () => ({ ok: true, declined: false, report: 'ok' }));
+    const { agent, ledger, item } = await escalated({ runEscalation, admins: [BEEMA, ADMIN2] });
+    await agent._handleDm(wrap({ pubkey: ADMIN2, content: `approve ${item.id}` }));
+    expect(ledger.get(item.id).state).toBe('awaiting-approval'); // not a command without the hash → chat
+    await agent._handleDm(wrap({ pubkey: ADMIN2, content: `approve ${item.id} ${item.briefHash.slice(0, 10)}` }));
+    await agent._escalations._tail;
+    expect(runEscalation.mock.calls[0][0]).toMatchObject({ approver: ADMIN2, approvedVia: 'dm' });
+    expect(agent._sendDm.mock.calls.some((c) => c[0] === BEEMA && /by npub-eeeeeeee by DM/.test(c[1]))).toBe(true);
+  });
+
+  test('brief: an admin gets the frozen brief and hash; a non-admin gets the same refusal whether or not the item exists', async () => {
+    const { agent, item } = await escalated({ admins: [BEEMA, ADMIN2] });
+    agent._sendDm.mockClear();
+    await agent._handleDm(wrap({ pubkey: ADMIN2, content: `brief ${item.id}` }));
+    const [to, text] = agent._sendDm.mock.calls[0];
+    expect(to).toBe(ADMIN2);
+    expect(text).toContain(item.brief);
+    expect(text).toContain(item.briefHash);
+    agent._sendDm.mockClear();
+    await agent._handleDm(wrap({ pubkey: REPORTER, content: `brief ${item.id}` }));
+    await agent._handleDm(wrap({ pubkey: REPORTER, content: 'brief jj-zzzzzz' }));
+    expect(agent._sendDm.mock.calls).toEqual([[REPORTER, jj.NOT_ADMIN_REPLY], [REPORTER, jj.NOT_ADMIN_REPLY]]);
+  });
+
+  test('brief with an unverified seal author is refused before any lookup', async () => {
+    const adminCheck = jest.fn(async () => ({ admin: true }));
+    const { agent, item } = await escalated({ adminCheck, sealerFor: () => null });
+    adminCheck.mockClear();
+    agent._sendDm.mockClear();
+    await agent._handleDm(wrap({ pubkey: ADMIN2, content: `brief ${item.id}` }));
+    expect(adminCheck).not.toHaveBeenCalled();
+    expect(agent._sendDm.mock.calls[0][1]).toMatch(/can't verify/);
+  });
+
+  test('expiry and restart recovery withdraw cards; live cards are re-watched, not republished', async () => {
+    const { agent, bridge, ledger, item } = await escalated();
+    const published = bridge.governance.length;
+    ledger.get(item.id).approvalExpiresAt = Date.now() - 1;
+    expect(ledger.expire()).toEqual([item.id]);
+    await agent._sweepCards();
+    expect(bridge.governance.length).toBe(published + 1);
+    expect(bridge.governance.at(-1).ev.kind).toBe(5);
+
+    // An escalation orphaned by a restart: failed, and its card withdrawn.
+    const ctx = await escalated({ runEscalation: jest.fn(() => new Promise(() => {})), admins: [ADMIN2] });
+    ctx.ledger.approve(ctx.item.id, { hashPrefix: ctx.item.briefHash.slice(0, 8), approver: ADMIN2 });
+    const other = ctx.ledger.create({ reporter: REPORTER, title: 'U', problem: 'P', surface: 'dm' });
+    ctx.ledger.requestApproval(other.id, 'B2');
+    ctx.ledger.setCard(other.id, { eventId: hexId('live'), d: other.id, publishedAt: 1, briefHash: ctx.ledger.get(other.id).briefHash });
+    const before = ctx.bridge.governance.length;
+    ctx.agent._recoverItems();
+    await ctx.agent._sweepCards();
+    expect(ctx.ledger.get(ctx.item.id).state).toBe('failed');
+    expect(ctx.ledger.get(ctx.item.id).card.withdrawnAt).toBeTruthy();
+    const sent = ctx.bridge.governance.slice(before).map((g) => g.ev);
+    expect(sent.filter((e) => e.kind === 31402)).toHaveLength(0);
+    expect(sent.filter((e) => e.kind === 5).every((e) => e.tags[0][1] === ctx.item.card.eventId)).toBe(true);
+    expect(ctx.bridge.subs.some((s) => (s.filter.kinds || [])[0] === 31403 && s.filter['#d'].join() === other.id)).toBe(true);
   });
 });
