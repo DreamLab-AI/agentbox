@@ -230,6 +230,13 @@ describe('classifyShellError names the failure in a closed vocabulary (ADR-2228 
     ["Exit code 127\nfish: Unsupported use of '='. In fish, please use 'set D x'.", 'syntax-or-usage'],
     ['Exit code 127\n/nix/store/abc-rsync-3.5.0/bin/rsync', 'command-not-found'],
     ['Exit code 124\npartial output before the deadline', 'timeout'],
+    // The repository's own state, in the wordings measured in EXP-stuck-sessions-2026-12-04.
+    ["Exit code 128\nAuthor identity unknown\n\n*** Please tell me who you are.\nfatal: unable to auto-detect email address (got 'u@h.(none)')", 'git-state'],
+    ["Exit code 128\nfatal: Unable to create '/r/.git/index.lock': File exists.", 'git-state'],
+    ['Exit code 128\nfatal: Needed a single revision', 'git-state'],
+    ['Exit code 128\nfatal: not a git repository (or any parent up to mount point /home)', 'git-state'],
+    ["Exit code 1\nnode:internal/modules/esm/resolve:1\nError [ERR_MODULE_NOT_FOUND]: Cannot find package 'nostr-tools' imported from /x.mjs", 'no-such-file'],
+    ['Exit code 2\nugrep: error: error at position 654\n exceeds complexity limits', 'syntax-or-usage'],
   ];
   test.each(cases)('%j → %s', (text, expected) => {
     expect(util.classifyShellError(text)).toBe(expected);
@@ -250,6 +257,19 @@ describe('classifyShellError names the failure in a closed vocabulary (ADR-2228 
     expect(util.classifyShellError('Exit code 128\ncurl: (56) Recv failure: Connection reset by peer\nfatal: unexpected EOF')).toBe('network');
     expect(util.classifyShellError('Exit code 2\ntar: Unexpected EOF in archive')).toBe('unclassified');
     expect(util.classifyShellError('Exit code 1\nGet "https://x/y": unexpected EOF')).toBe('unclassified');
+  });
+
+  test('git-state is the last rule, so a git line naming a more specific failure keeps that class', () => {
+    expect(util.classifyShellError("Exit code 128\nfatal: unable to access 'https://x/': Could not resolve host: x")).toBe('network');
+    expect(util.classifyShellError("Exit code 128\nfatal: could not open '/x/y' for reading: No such file or directory")).toBe('no-such-file');
+    expect(util.classifyShellError("Exit code 128\nfatal: cannot create directory at 'x': Permission denied")).toBe('permission');
+    // `fatal:` counts only at the start of a line.
+    expect(util.classifyShellError('Exit code 1\nlog: a non-fatal: warning')).toBe('unclassified');
+  });
+
+  test('a failing test run that names a missing module is still a test failure', () => {
+    expect(util.classifyShellError("Exit code 1\nFAIL tests/a.test.js\n  Cannot find module './x' from 'a.test.js'")).toBe('test-or-build-fail');
+    expect(util.classifyShellError("Exit code 1\nnpm ERR! Cannot find module 'x'")).toBe('test-or-build-fail');
   });
 
   test('an exit code names the class only when the text matched no rule', () => {

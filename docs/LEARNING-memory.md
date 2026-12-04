@@ -1,10 +1,11 @@
 ---
 title: "Agentbox Memory & Learning — Ground Truth"
 doc_id: AB-LEARNING
-version: 0.1.11
+version: 0.1.12
 status: draft-for-ratification
 verified_commit: 
 changelog:
+  - "0.1.12 (2026-12-04): ERROR_CLASSES gains git-state; harness refusals are matched in seven wordings; the telemetry views carry failure_kind. Checked against 1,406 failed shell calls with their real output (EXP-stuck-sessions-2026-12-04)."
   - "0.1.11 (2026-12-03): ADR-2228 cutover complete. Historical actions and rollups applied; aggregate_sweep and pattern_distillation re-enabled. The sweep query no longer uses a JSON operator on the text result column (every sweep had failed since 2026-09-05). Stale distilled patterns are removed by telemetry-backfill.mjs derived; stale aggregates stay in place."
   - "0.1.10 (2026-12-03): Owner-approved ADR-2228 deployment pause: aggregate_sweep and pattern_distillation off while the action vocabulary is mixed. Recording and existing retrieval stay on. Historical backfills, derived-pattern deletion and re-enablement require separate review; this change does not authorise them."
   - "0.1.9 (2026-12-02): ADR-2228 - the trajectory corpus is made fit to analyse: leading cd/export/assignment/sleep preludes and timeout/nohup/env/git -C wrappers are not the action, a harness-lost result is undetermined, failure text reaches the classifiers and an error_class tag is persisted, NUL is stripped, the rollup is recomputed from the stored rows, and trajectories.success is declared not an outcome label. Divergence D9; Invariants 16 and 17. Implementation partial, activation inactive: the image has not been rebuilt."

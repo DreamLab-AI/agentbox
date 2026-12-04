@@ -20,6 +20,11 @@ A refused call never ran: the result has no `Exit code` line and names the refus
 - One part of a compound call that needs approval refuses the whole call. Split it.
 - A write outside the working directory (`/tmp`, `~/.claude`) needs approval. Write scratch files under the workspace.
 
+A call that ran is graded by its exit code alone, and the last stage sets it:
+
+- A check that answers "no" (`ls`, `which`, `grep`, a health `curl`) chained after real work marks the whole call failed. Run the check in its own call, or end it with `|| true`.
+- `pkill -f <pattern>` also matches the shell running it, whose command line holds the pattern, and kills the call (exit 144). Bracket one character: `pkill -f '[v]ite preview'`.
+
 ## Browser
 
 Use the `browser` skill (browsercontainer sidecar, MCP `browser-gpu`). Never install local Playwright / `agent-browser` / `@claude-flow/browser`.

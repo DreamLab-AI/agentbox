@@ -83,17 +83,53 @@ after dropping the harness's missing-result placeholder. Classified with `classi
 97 of 1,406 failures move out of `unclassified`. Between named classes: one refusal had been read as a timeout because the
 refused command contained the word, and one call with exit code 124 and unmatched text becomes a timeout.
 
-## 4. Not done
+## 4. Second reading: the unclassified failures, with their output
+
+The 500 failures left `unclassified` after section 3 were read by the same model with the command and its real output, at
+`reasoning_effort: low` (5 s median, 500 of 500 parsed). Each reading names a kind and quotes the fragment of output that
+identifies the failure; all 200 non-empty fragments are literally present in the output they cite.
+
+| Kind | Count |
+|---|---|
+| A probe that answered "no" (`ls`, `which`, `grep`, a health check as the last stage) | 156 |
+| The useful work succeeded and a trailing stage set the exit code | 150 |
+| A real error | 140 |
+| Killed or interrupted | 22 |
+| Cannot tell | 21 |
+| The script stopped on purpose | 11 |
+
+- **306 of the 500 are not errors**: 21.8% of all 1,406 failures. With the 118 silent exits and the 247 calls that never
+  ran, about half of what is recorded as a failed shell call is not a command going wrong.
+- **Real errors, by the model's class:** 47 repository state (no class existed), 24 syntax, 14 build or test, 12 missing
+  file, 6 Node module not found.
+- **Exit code 144 appears 24 times; 17 of those commands contain `pkill` or `kill`.** Reproduced: `pkill -f <pattern>` matches
+  the shell that runs it and kills the call; `pkill -f '[p]attern'` does not.
+- **Not usable:** the model answered "avoidable: yes" for 460 of 500. That is a yes-bias, and the field is not counted.
+
+Rules added from the quoted fragments, each counted against the 1,406 outputs and not taken on the model's word:
+
+| Rule | Class | Outputs it moves out of `unclassified` |
+|---|---|---|
+| `^fatal: `, `Author/Committer identity unknown`, `.lock': File exists`, as the last rule | `git-state` (new) | 50 (44 with `git` or `gh` in the command; the other 6 are scripts that call git) |
+| `exceeds complexity limits` (ugrep rejecting a pattern) | `syntax-or-usage` | 7 |
+| `Cannot find module` / `Cannot find package` (Node) | `no-such-file` | 6 |
+
+`unclassified` falls from 500 to 437; no failure moves between two named classes. Of the 50 `git-state` rows the model read
+39 as real errors, 9 as a trailing stage and 2 as probes: the class names what the output says, not whether it mattered.
+`jq: parse error` (5) was left alone: it means the input was not JSON, which no existing class describes.
+
+## 5. Not done
 
 - **`quality` is unchanged.** A refused call and a silent probe still score 0.0, so the aggregate sweep and the distiller
   still count them against the command. `failure_kind` lets analysis exclude them; changing the grade is a separate decision.
 - **6,649 of 6,714 stored failures are `unknown`**: recorded before ADR-2228, with no class and no error text. About 1,400
   could be given a class from the transcripts still on disk, keyed by `tool_use_id`. Not built.
-- **No model reading of real error text yet.** The streak reading was of commands only. The next reading should take the
-  500 unclassified failures with their text.
+- **Probes and trailing-stage exits are not detected by the recorder.** Telling them from an error took a model reading the
+  command's intent; no regex here does it. 437 failures stay `unclassified`.
 
 ## Reproduce
 
 The scripts are with the readings in `backups/telemetry-experiments/stuck-sessions-2026-12-04/`: `extract.mjs` and
 `digest.mjs` build the streak digests from the sidecar, `read2.mjs` reads them (`EXTRA='{"reasoning_effort":"low"}'` for a
-bulk run), `tally.mjs` counts, `gt2.mjs` rebuilds the ground-truth set from `~/.claude/projects`.
+bulk run), `tally.mjs` counts, `gt2.mjs` rebuilds the ground-truth set from `~/.claude/projects`, `read3.mjs` reads the unclassified
+failures with their output.

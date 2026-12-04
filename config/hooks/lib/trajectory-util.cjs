@@ -588,7 +588,7 @@ function isHarnessNoise(content) {
  */
 const ERROR_CLASSES = Object.freeze([
   'command-not-found', 'db-error', 'no-such-file', 'permission', 'syntax-or-usage',
-  'timeout', 'network', 'python-exception', 'test-or-build-fail', 'nonzero-silent',
+  'timeout', 'network', 'python-exception', 'test-or-build-fail', 'git-state', 'nonzero-silent',
   'not-executed-tool-input', 'not-executed-permission', 'not-executed-user-rejected',
   'unclassified',
 ]);
@@ -604,13 +604,19 @@ const SHELL_ERROR_RULES = [
   // `unexpected EOF while looking for matching` is bash's unbalanced quote, spelled out in full
   // because a bare `unexpected EOF` is also a dropped connection or a truncated archive.
   // `fish:` is the login shell rejecting bash syntax.
-  ['syntax-or-usage', /syntax error|unexpected token|unexpected EOF while looking for matching|unrecognized (?:option|arguments?)|unknown (?:option|flag|command)|invalid option|^usage:|^fish: |unterminated|unmatched/im],
+  ['syntax-or-usage', /syntax error|unexpected token|unexpected EOF while looking for matching|unrecognized (?:option|arguments?)|unknown (?:option|flag|command)|invalid option|exceeds complexity limits|^usage:|^fish: |unterminated|unmatched/im],
   // Before `timeout`: a failing test run often names a timeout setting; the test verdict is the stronger signal.
   ['test-or-build-fail', /\bFAIL\b|tests? failed|\b\d+ failed\b|AssertionError|error\[E\d+\]|could not compile|build failed|npm ERR!|panicked at/],
+  // Node's missing file or dependency. After the test verdict: a failing suite that names a
+  // missing import is still a failing suite.
+  ['no-such-file', /Cannot find (?:module|package) /],
   ['timeout', /timed? ?out|deadline exceeded|\bETIMEDOUT\b|curl: \(28\)/i],
   // curl: only transport-level exit codes (resolve, connect, TLS, empty reply, send/recv). (22) is an HTTP status, (3) a bad URL.
   ['network', /could not resolve|connection (?:refused|reset|closed)|\bECONNREFUSED\b|name or service not known|network is unreachable|failed to connect|curl: \((?:5|6|7|35|52|55|56)\)/i],
   ['python-exception', /Traceback \(most recent call last\)|^\w+(?:Error|Exception):/m],
+  // Last, so a git line that names a missing file, a refused connection or a timeout keeps that
+  // class. What is left is the repository's own state: no identity, a lock, a bad revision.
+  ['git-state', /^fatal: |^(?:Author|Committer) identity unknown|\.lock': File exists/m],
 ];
 
 // A command that ran reports `Exit code N` first. A failed call without that prefix never ran:
