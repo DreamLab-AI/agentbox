@@ -121,7 +121,7 @@ sidecar was captured.
 
 ## Scoped OPF per-field verification — 2026-12-04
 
-**Governed delta (code commit `4e467b9092f2f0d83a885da0f910fccc1c7afddc`).** The 2026-09-05
+**Governed delta (code commits `4e467b9092f2f0d83a885da0f910fccc1c7afddc`, `8a6de04c02c11d5df9c50b7239cdd3d99279635d`).** The 2026-09-05
 *One round trip* bullet above no longer describes the mechanism. Against the live sidecar
 (openai/privacy-filter, CPU bf16), the model tags the delimiter's 32-hex run as `secret`
 and redacts it. The response then never splits back, so every multi-field write became a
@@ -132,7 +132,9 @@ rejected the write. The live `/metrics` showed `opf_fail_open_total{slot="beads"
 - *One request per field, one deadline.* Each distinct field text is its own `/redact`
   request. The requests run in parallel under a single 5 s deadline for the dispatch, and the
   first failure aborts the rest and goes to the unchanged policy branch. No delimiter remains.
-  `opf_requests_total` and `opf_latency_ms` are still recorded once per dispatch.
+  `opf_requests_total` and `opf_latency_ms` are still recorded once per dispatch that sent a
+  request, failed dispatches included. A field is sent whenever any letter or digit in any
+  script remains after masking: the live model tags Cyrillic, Greek and Han names.
 - *Estate identifier shapes are not personal data.* Before classification the filter swaps
   each public estate id for a `‹idN›` placeholder and restores it afterwards. The ids are
   `urn:agentbox:<kind>:<64hex>[:sha256-N-<hex>]`, `did:nostr:<64hex>`, npub/note/nevent/
@@ -148,13 +150,14 @@ rejected the write. The live `/metrics` showed `opf_fail_open_total{slot="beads"
 - *Residual risk (accepted).* A bare 40- or 64-hex **secret** in content, such as a raw hex
   private key, has the same shape as a public id and passes unredacted. Before this change no
   multi-field content was redacted at all, so this is strictly narrower than the defect it
-  replaces.
+  replaces. The 7–12-hex rule likewise masks a short hex password or PIN, even after
+  `password:`, which the model would otherwise catch from context.
 
 **The decision holds.** Privacy redaction still completes before encoding, field roles and
 fail-open/fail-closed policy semantics are unchanged, and a response that cannot be used
 (non-JSON, no `text`) is still a `RedactionShapeError` handled by the policy branch.
 
-**Tests.** `tests/contract/privacy-per-field.contract.spec.js` (new, 17) uses a stub calibrated
-on the live model: it fragments hex runs, tags paths, URNs and npubs, and misses nsec. 14 of the
-17 cases fail against the previous filter. The contract suite reports **40 suites, 741 passed**.
+**Tests.** `tests/contract/privacy-per-field.contract.spec.js` (new, 19) uses a stub calibrated
+on the live model: it fragments hex runs, tags paths, URNs and npubs, and misses nsec. 16 of the
+19 cases fail against the previous filter. The contract suite reports **40 suites, 743 passed**.
 The per-slot before/after evidence from the live sidecar is in the PR description.
