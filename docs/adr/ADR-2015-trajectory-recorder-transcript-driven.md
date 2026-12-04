@@ -7,7 +7,7 @@ implementation_status: partial
 activation_status: live
 supersedes: []
 superseded_by: []
-verified_commit: 640a5f140a4aa02d1cea74218b7796f1e49eb4d3
+verified_commit: 44bb8c3c64239751a2516585d00c957cc466193b
 verified_paths: [config/hooks/trajectory-recorder.cjs, config/hooks/lib/trajectory-util.cjs]
 owner: jjohare
 review_trigger: A Claude Code build lands where a successful Bash tool_response carries an exit code, or the redaction pattern set changes
@@ -172,3 +172,7 @@ Three statements above are superseded:
 - **"parameterised INSERTs, `trajectory-recorder.cjs:386-424`" and the `duration_ms` column probe at `:251-261`** moved to `management-api/lib/trajectory-store.js` (`persistTrajectory`, `hasDurationColumn`). The recorder sends `duration_ms` per step; the API puts it in the column, or in `result.duration_ms` when the table has none, exactly as before.
 
 `implementation_status` stays `partial` for the same reasons as the closeout. Evidence: `tests/sovereign/task-trajectory-ingest.test.js`, `tests/sovereign/task-trajectory-env.test.js`, the watermark cases in `tests/sovereign/learning-evidence-closeout.test.js`.
+
+## Scoped error-class re-verification — 2026-12-04
+
+The diff to `44bb8c3c6` touches one governed path of this record, `config/hooks/lib/trajectory-util.cjs`, and only `classifyShellError`: harness refusals are recognised in seven wordings as the first line of a result with no exit code, bash's unbalanced quote and fish errors are `syntax-or-usage`, and exit codes 127 and 124 name the class when no text rule matched. The recorder, `gradeResult`, `commandPattern`, the redactor and the watermark are untouched, so every decision here stands: a step is still graded by the transcript's `is_error` and only the closed-vocabulary tag is persisted, never the text. Evidence: `tests/sovereign/telemetry-corpus.test.js` (the `classifyShellError` block) and `docs/experiments/EXP-stuck-sessions-2026-12-04.md`.
