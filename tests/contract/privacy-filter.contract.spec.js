@@ -99,7 +99,8 @@ test('strict policy: email in value is redacted before reaching adapter', async 
 
   await wrapped({ key: 'test', value: 'contact victim@example.com for details' });
 
-  expect(stub.calls.length).toBe(1);
+  // One /redact request per field (key + value) — there is no joined body.
+  expect(stub.calls.length).toBe(2);
   expect(received.length).toBe(1);
   expect(received[0].value).toBe('contact [REDACTED:email] for details');
   expect(received[0].value).not.toContain('victim@example.com');
