@@ -185,6 +185,26 @@ test('identical field texts are sent once and applied to every occurrence', asyn
   assert.deepEqual(received[0][0].value, { a: 'x [PRIVATE_EMAIL][PRIVATE_EMAIL]', b: 'x [PRIVATE_EMAIL][PRIVATE_EMAIL]' });
 });
 
+test('a field with no ASCII letters is still classified (non-Latin names are personal data)', async () => {
+  stub = await modelStub();
+  const { wrapped } = harness('beads', 'createEpic', 'soft');
+  await wrapped({ title: 'Иван Петров', description: '张伟', actor: PK });
+  assert.ok(stub.calls.includes('Иван Петров'));
+  assert.ok(stub.calls.includes('张伟'));
+  assert.ok(!stub.calls.includes(PK), 'a field that is only an estate id needs no request');
+});
+
+test('opf_requests_total counts failed dispatches too, once per dispatch', async () => {
+  stub = await modelStub({ failOn: 'boom' }); cap = captureEvents();
+  const before = await pf._requestCount('beads', 'createEpicMetric');
+  const { wrapped } = harness('beads', 'createEpicMetric', 'soft');
+  await wrapped({ title: 'fine', description: 'boom', note: 'also fine' });
+  await wrapped({ title: 'fine again', description: 'still fine' });
+  assert.equal(await pf._requestCount('beads', 'createEpicMetric') - before, 2,
+    'one per dispatch, the failed one included, regardless of field count');
+  assert.ok(cap.events.includes('opf_fail_open'));
+});
+
 // ---------------------------------------------------------------------------
 // The identifier screen still catches real personal data
 // ---------------------------------------------------------------------------

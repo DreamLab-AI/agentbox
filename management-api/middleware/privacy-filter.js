@@ -574,19 +574,23 @@ function unmaskPublicIds(text, tokens) {
  * @param {string} text
  * @param {string} slot
  * @param {AbortSignal} signal
+ * @param {Function} [attempt]  called just before a request is sent
  * @returns {Promise<{text: string, replacedCount: number, requested: boolean}>}
  */
-async function _redactField(text, slot, signal) {
+async function _redactField(text, slot, signal, attempt) {
   let local = 0;
   const denied = text.replace(NSEC_RE, () => { local += 1; return '[SECRET]'; });
   const { masked, tokens } = maskPublicIds(denied);
 
-  // Nothing left but placeholders and punctuation (a bare pubkey `actor`, a
-  // bead URN `parent_id`): there is no free text for the model to classify.
-  if (!/[0-9A-Za-z]/.test(masked.replace(PLACEHOLDER_RE, ''))) {
+  // Nothing left but placeholders, punctuation and whitespace (a bare pubkey
+  // `actor`, a bead URN `parent_id`): there is no free text to classify. Any
+  // letter or digit in ANY script still goes to the model — a name written in
+  // Cyrillic or Han is personal data the model tags.
+  if (!/[\p{L}\p{N}]/u.test(masked.replace(PLACEHOLDER_RE, ''))) {
     return { text: denied, replacedCount: local, requested: false };
   }
 
+  if (attempt) attempt();
   const response = await fetch(`${_opfEndpoint()}/redact`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -615,7 +619,9 @@ async function _redactField(text, slot, signal) {
  * survive (or not survive) redaction.
  *
  * Metrics keep their per-dispatch meaning: opf_requests_total and
- * opf_latency_ms are recorded once per dispatch that reached the redactor.
+ * opf_latency_ms are recorded once per dispatch that sent at least one
+ * request, whether it then succeeded or failed — so opf_fail_open_total /
+ * opf_requests_total stays a meaningful failure rate.
  *
  * @param {string[]} texts
  * @param {string} slot
@@ -626,28 +632,29 @@ async function _callOpfFields(texts, slot, op) {
   const abort = new AbortController();
   const signal = AbortSignal.any([abort.signal, AbortSignal.timeout(OPF_DEADLINE_MS)]);
 
+  const t0 = Date.now();
+  let attempted = false;
+  const attempt = () => { attempted = true; };
   const unique = new Map();
   for (const t of texts) {
     if (!unique.has(t)) {
-      const p = _redactField(t, slot, signal);
+      const p = _redactField(t, slot, signal, attempt);
       p.catch(() => abort.abort());
       unique.set(t, p);
     }
   }
 
-  const t0 = Date.now();
   let results;
   try {
     results = await Promise.all(unique.values());
   } finally {
     abort.abort(); // release anything still pending after a failure
+    if (attempted) {
+      opfLatencyMsHistogram.labels(slot, op).observe(Date.now() - t0);
+      opfRequestsTotal.labels(slot, op).inc();
+    }
   }
   const byText = new Map([...unique.keys()].map((t, i) => [t, results[i]]));
-
-  if (results.some((r) => r.requested)) {
-    opfLatencyMsHistogram.labels(slot, op).observe(Date.now() - t0);
-    opfRequestsTotal.labels(slot, op).inc();
-  }
 
   const redacted = texts.map((t) => byText.get(t).text);
   const replacedCount = results.reduce((n, r) => n + r.replacedCount, 0);
@@ -882,6 +889,12 @@ module.exports = {
   // on whatever register the counter was created against. Avoids the test
   // needing to resolve prom-client from a different node_modules root.
   // prom-client 15's Counter.get() is async, so this returns a Promise.
+  async _requestCount(slot, op) {
+    if (!_countersBootstrapped) return 0;
+    const snapshot = await opfRequestsTotal.get();
+    const hit = ((snapshot && snapshot.values) || []).find((v) => v.labels && v.labels.slot === slot && v.labels.op === op);
+    return hit ? hit.value : 0;
+  },
   async _violationCount(slot) {
     if (!_countersBootstrapped) return 0;
     const snapshot = await opfMiddlewareOrderViolations.get();
