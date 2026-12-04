@@ -872,7 +872,7 @@ Some tasks benefit from combining skills. Common compositions:
 | Debug web app from Docker | `host-webserver-debug` | `chrome-cdp`, `browser` |
 | Swarm with automated hooks | `swarm-advanced` | `hooks-automation` |
 | Architecture review before feature build | `human-architect-mindset` | `visioncraft` |
-| UK contract review with checked authorities | `uk-legal` | `citation-audit`, `docx` |
+| UK contract review with checked authorities | `uk-legal` | `citation-audit` |
 | Hallucination audit of a brief or report | `citation-audit` | `uk-legal` (UK sources), `web-researcher` (academic and web sources) |
 
 ---

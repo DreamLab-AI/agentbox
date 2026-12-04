@@ -144,27 +144,36 @@ export function caseNameBefore(text, index) {
  */
 export function extractLegislation(text) {
   const out = [];
-  const title = "((?:the )?[A-Z][A-Za-z'()\\-]*(?: (?:[A-Z][A-Za-z'()\\-]*|and|of|for|to|in|on|the|\\(\\w+\\)))* (?:Act|Regulations|Order|Rules) \\d{4})";
+  // A title is capitalised words, lower-case connectors and parenthetical groups
+  // ("Contracts (Rights of Third Parties) Act 1999"), with a comma allowed only
+  // before another capitalised word ("Copyright, Designs and Patents Act 1988").
+  const word = "[A-Z][A-Za-z'’\\-]*";
+  const conn = '(?:and|of|for|to|in|on|the|&)';
+  const paren = '\\([^()\\n]{1,80}\\)';
+  const title = `(${word}(?:(?:\\s+|,\\s+(?=[A-Z]))(?:${word}|${conn}|${paren}))*\\s+(?:Act|Regulations|Order|Rules)\\s+\\d{4})`;
   const prov = '(s|ss|section|sections|reg|regs|regulation|regulations|art|arts|article|articles|para|paragraph|sch|schedule|r|rule)\\.?\\s*(\\d+[A-Z]*(?:\\(\\d+[A-Za-z]*\\))*)';
-  const clean = (t) => t.replace(/^the /, '').trim();
+  // Sentence openers and signals that a capitalised-word run picks up in front of a title.
+  const LEAD = /^(?:(?:See|Under|By|In|Also|Cf|Per|Section|Sections|Part|Parts|Schedule|Regulation|Regulations|Article|This|That|These|Its|Our|Their|Both|Whereas|Pursuant|Following|Since|As|Of|To|For|On|At|With|And|He|She|It|They|We|Following|Then|Thus|However|Moreover|Applying|Under|Note|Unlike|Like)\s+)+/;
+  // "UK GDPR and the Data Protection Act 2018" is two instruments: keep the titled one.
+  const clean = (t) => t.replace(LEAD, '').replace(/^the\s+/i, '').split(/\s+and\s+the\s+/).pop().trim();
   const provKind = (p) => /^(s|ss|section)/i.test(p) ? 'section' : /^reg/i.test(p) ? 'regulation' : /^art/i.test(p) ? 'article' : /^(sch|schedule)/i.test(p) ? 'schedule' : /^(para)/i.test(p) ? 'paragraph' : 'rule';
-  const seen = new Set();
-  const push = (index, rawTitle, p, n) => {
+  const taken = [];
+  const push = (index, end, rawTitle, p, n) => {
     const t = clean(rawTitle);
-    const base = n.match(/^\d+[A-Z]*/)[0];
-    const key = p ? `${t}, ${provKind(p)} ${base}` : t;
-    const dedupe = `${index}|${key}`;
-    if (seen.has(dedupe)) return;
-    seen.add(dedupe);
-    out.push({ key, kind: 'uk-legislation', index, title: t, provisionType: p ? provKind(p) : null, provision: p ? base : null, pinpoint: n || null });
+    const base = p && n ? (n.match(/^\d+[A-Z]*/) || [null])[0] : null;
+    const key = base ? `${t}, ${provKind(p)} ${base}` : t;
+    if (taken.some((x) => x.key === key && x.index === index)) return;
+    taken.push({ index, end, key });
+    out.push({ key, kind: 'uk-legislation', index, title: t, provisionType: base ? provKind(p) : null, provision: base, pinpoint: base ? n : null });
   };
-  for (const m of text.matchAll(new RegExp(`\\b${prov}\\s+of\\s+${title}`, 'g'))) push(m.index, m[3], m[1], m[2]);
-  for (const m of text.matchAll(new RegExp(`${title},?\\s+${prov}`, 'g'))) push(m.index, m[1], m[2], m[3]);
-  for (const m of text.matchAll(new RegExp(`\\b${title}`, 'g'))) {
-    if (![...seen].some((s) => { const [i] = s.split('|'); return Math.abs(Number(i) - m.index) < 60; })) push(m.index, m[1], null, '');
+  for (const m of text.matchAll(new RegExp(`\\b${prov}\\s+of\\s+(?:the\\s+)?${title}`, 'g'))) push(m.index, m.index + m[0].length, m[3], m[1], m[2]);
+  for (const m of text.matchAll(new RegExp(`${title},?\\s+${prov}`, 'g'))) push(m.index, m.index + m[0].length, m[1], m[2], m[3]);
+  for (const m of text.matchAll(new RegExp(title, 'g'))) {
+    const end = m.index + m[0].length;
+    if (!taken.some((x) => x.end >= end - 1 && x.index <= m.index + m[0].length)) push(m.index, end, m[1], null, '');
   }
-  for (const m of text.matchAll(/\b(art(?:icle)?s?\.?)\s*(\d+[A-Z]*(?:\(\d+[a-z]*\))*)\s+(?:of\s+(?:the\s+)?)?(UK GDPR)/gi)) push(m.index, m[3], 'article', m[2]);
-  return out;
+  for (const m of text.matchAll(/\b(art(?:icle)?s?\.?)\s*(\d+[A-Z]*(?:\(\d+[a-z]*\))*)\s+(?:of\s+(?:the\s+)?)?(UK GDPR)/gi)) push(m.index, m.index + m[0].length, m[3], 'article', m[2]);
+  return out.sort((a, b) => a.index - b.index);
 }
 
 // --------------------------------------------------------------- quotes ----

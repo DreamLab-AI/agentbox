@@ -15,7 +15,7 @@ repo: agentbox
 domain: GOVERNANCE-capabilities
 relates: [ADR-2091, ADR-2150, ADR-2192, ADR-2202]
 evidence_class: test
-acceptance_boundary: "Node tests for the three scripts pass offline (citation-audit 17, uk-sources 9, review-findings 3), deep-research's gate suite stays green (26), skill lint, count and routing-table checks pass, and a live end-to-end audit of a sample advice note against legislation.gov.uk and Find Case Law produced the expected RED, AMBER and pinpoint findings. Legal content was checked against primary sources on 2026-12-04 and is a point-in-time check, not a guarantee of currency. No routing-accuracy figure is claimed for the seven new labelled cases; the baked-tree parity case fails until the image is rebuilt."
+acceptance_boundary: "Node tests for the three scripts pass offline (citation-audit 18, uk-sources 9, review-findings 3), deep-research's gate suite stays green (26), skill lint, count and routing-table checks pass, and a live end-to-end audit of a sample advice note against legislation.gov.uk and Find Case Law produced the expected RED, AMBER and pinpoint findings, and a self-audit of the six uk-legal references found all 45 authorities they name in the primary sources (0 RED; 12 AMBER: 9 with amendments not yet applied to the published text, 3 Scotland-only Acts cited as Scots law). Legal content was checked against primary sources on 2026-12-04 and is a point-in-time check, not a guarantee of currency. No routing-accuracy figure is claimed for the seven new labelled cases; the baked-tree parity case fails until the image is rebuilt."
 ---
 
 # ADR-2230 — Citation audit and England and Wales legal work are two skills whose authorities are delivered from primary sources, never recalled
@@ -43,4 +43,5 @@ acceptance_boundary: "Node tests for the three scripts pass offline (citation-au
 ## Verification
 - `node --test skills/citation-audit/scripts/citation-audit.test.mjs skills/uk-legal/scripts/*.test.mjs skills/deep-research/scripts/research-gates.test.mjs`
 - `bash skills/lint-skills.sh`; `node scripts/skill-count-check.js`; `node skills/gen-routing-table.mjs --check`
+- Self-audit: the six uk-legal references concatenated and run through `citation-audit` (`extract --profile uk`, `uk-sources.mjs fetch`, `deliver`, `match`): 45 citations, 45 delivered, 0 RED.
 - Live: `uk-sources.mjs lookup` for `[2015] UKSC 67`, `[2019] UKSC 32`, `[2013] EWHC 111 (QB)`, UCTA 1977 ss 2 and 11, UK GDPR art 28, DPA 2018 s 170, WTR 1998 reg 4, MSA 2015 s 54; and an end-to-end audit of a sample note (one verbatim, one altered, one fabricated quotation, one out-of-range pinpoint), all classified as expected.

@@ -50,6 +50,18 @@ test('extractLegislation: provision before and after the Act title, and UK GDPR 
   assert.ok(keys.includes('UK GDPR, article 28'));
 });
 
+test('extractLegislation: multi-word parentheticals, commas in titles, bare titles; no sentence text swallowed', () => {
+  const keys = (t) => extractLegislation(t).map((l) => l.key);
+  assert.deepEqual(keys('Under section 1 of the Contracts (Rights of Third Parties) Act 1999 a third party may enforce.'), ['Contracts (Rights of Third Parties) Act 1999, section 1']);
+  assert.deepEqual(keys('The Data (Use and Access) Act 2025 amends the regime.'), ['Data (Use and Access) Act 2025']);
+  assert.deepEqual(keys('By section 2 of the Law of Property (Miscellaneous Provisions) Act 1989, a contract must be in writing.'), ['Law of Property (Miscellaneous Provisions) Act 1989, section 2']);
+  assert.deepEqual(keys('See the Copyright, Designs and Patents Act 1988, s 11(2).'), ['Copyright, Designs and Patents Act 1988, section 11']);
+  assert.deepEqual(keys('He relied on the Landlord and Tenant Act 1954, s 38A, and on regulation 4 of the Working Time Regulations 1998.'), ['Landlord and Tenant Act 1954, section 38A', 'Working Time Regulations 1998, regulation 4']);
+  assert.deepEqual(keys('In 2019, the Supreme Court considered the Employment Rights Act 1996.'), ['Employment Rights Act 1996']);
+  assert.deepEqual(keys('Landlord and Tenant (Covenants) Act 1995 s 16 governs AGAs.'), ['Landlord and Tenant (Covenants) Act 1995, section 16']);
+  assert.deepEqual(keys('Processors must follow UK GDPR and the Data Protection Act 2018 closely.'), ['Data Protection Act 2018']);
+});
+
 test('extractQuotations: UK single quotes, double quotes and block quotes; short quotes ignored', () => {
   const raw = 'He said ‘a penalty is a secondary obligation which imposes a detriment’ and “the court will not ordinarily interfere with a bargain”.\n\n> A long block quotation that runs to well over six words in length.\n\nA ‘term of art’ is short.';
   const q = extractQuotations(raw).map((x) => x.form);

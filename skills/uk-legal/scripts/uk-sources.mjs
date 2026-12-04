@@ -122,9 +122,12 @@ export function provisionFromXml(xml, provisionType = null, provision = null) {
   // The provision's own extent, not an enclosing default: <Body> often carries
   // E+W while the section's <P1group> is UK-wide (Modern Slavery Act 2015 s 54).
   const extentOf = (tags) => (body.match(new RegExp(`<(?:${tags})\\b[^>]*RestrictExtent="([^"]*)"`)) || [])[1];
-  const extent = extentOf('P1group|P1|Schedule|ScheduleBody|P2group|Article|EUArticle|Regulation')
+  const rootExtent = (xml.match(/<Legislation\b[^>]*RestrictExtent="([^"]*)"/) || [])[1];
+  // A whole-Act citation takes the Act's own extent, not its first section's.
+  const extent = (provisionType ? null : rootExtent)
+    || extentOf('P1group|P1|Schedule|ScheduleBody|P2group|Article|EUArticle|Regulation')
     || extentOf('Pblock|Chapter|Part|EUPart|EUChapter') || extentOf('Body|EURetained|Schedules')
-    || (xml.match(/<Legislation\b[^>]*RestrictExtent="([^"]*)"/) || [])[1] || null;
+    || rootExtent || null;
   const prospective = /\bStatus="Prospective"/.test(body);
   const repealed = /<Repeal\b|>\s*\.\s*\.\s*\.\s*</.test(body) && stripMarkup(body).replace(/\s+/g, ' ').length < 400;
   return {

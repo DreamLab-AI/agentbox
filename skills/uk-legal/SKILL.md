@@ -1,6 +1,6 @@
 ---
 name: uk-legal
-description: "Legal work under the law of England and Wales for a qualified lawyer: contract review against built-in checklists (NDA, services/MSA, DPA under UK GDPR, employment, commercial lease) or a firm's own playbook; redline reduction, issues lists, comparison, key terms and proofreading; letters before claim, disclosure lists, chronologies and case premortems; and stress tests of advice, skeletons and submissions. Every statute and case is looked up on legislation.gov.uk or Find Case Law, with extent and currency checked, never recalled. Use for any UK contract, dispute or legal document. Not for checking the citations of a finished document (citation-audit), personal email (email-search) or other jurisdictions."
+description: "Legal work under the law of England and Wales for a qualified lawyer: contract review against built-in checklists (NDA, services/MSA, DPA under UK GDPR, employment, commercial lease) or a firm's own playbook; redline reduction, issues lists, comparison, key terms and proofreading; letters before claim, disclosure lists, chronologies and case premortems; and stress tests of advice, skeletons and submissions. Every statute and case is looked up on legislation.gov.uk or Find Case Law, with extent and currency checked, never recalled. Use for any UK contract, dispute or legal document. Not for checking the citations of a finished document (citation-audit) or other jurisdictions."
 license: "MIT AND Apache-2.0 (portions; see LICENSE)"
 compatibility: "Claude Code and Codex. Node >= 18 for scripts/; network access to legislation.gov.uk and caselaw.nationalarchives.gov.uk for lookups. pandoc and pdftotext (baked) read .docx and .pdf."
 section: Legal and Document Verification
@@ -9,7 +9,6 @@ metadata:
   adaptation: "England and Wales adaptation of jurisdiction-neutral and UK litigation workflows; authorities verified against primary sources on 2026-12-04."
 related_skills:
   - citation-audit
-  - docx
   - prose-sanitiser
   - web-researcher
 triggers:
@@ -46,7 +45,7 @@ Legal workflows under the law of England and Wales, adapted from the open-source
 | How will a judge read this; what will the other side say; is this advice ready to send | [references/verification.md](references/verification.md) |
 | Find, check or cite a statute or case; is it in force; does it extend to Scotland | [references/authorities.md](references/authorities.md) |
 | Check every citation and quotation in a finished document | the `citation-audit` skill, with sources from `scripts/uk-sources.mjs fetch` |
-| Return suggested language as tracked changes in Word | the `docx` skill |
+| Return suggested language as tracked changes in Word | Claude Code's Anthropic `docx` skill where the harness offers it (not an estate skill; Codex lacks it); otherwise the redline table for the lawyer to apply |
 
 ## Tools
 

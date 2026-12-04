@@ -89,7 +89,7 @@ It fails on any quote or `insertAfter` that is not verbatim contract text, an un
 
 ## Redlines
 
-To return suggested language as tracked changes in the client's Word document, hand the findings to the `docx` skill (tracked changes, comments). If the document has changed since the review read it, re-run the review against the new version before applying anything.
+To return suggested language as tracked changes in the client's Word document, hand the findings to Claude Code's Anthropic `docx` skill (tracked changes, comments) where the harness offers it; it is not an estate skill and Codex does not have it, so otherwise deliver the redline table for the lawyer to apply. If the document has changed since the review read it, re-run the review against the new version before applying anything.
 
 ## Authorities in a review
 

@@ -1,6 +1,6 @@
 # Litigation workflows: letter before claim, disclosure list, chronology, case premortem
 
-Adapted from Andrew Bird's cpr-letter-drafter, disclosure-list, chronology-builder and pre-motion skills (lawvable/awesome-legal-skills). Their SKILL.md frontmatter declares MIT and their READMEs declare Apache-2.0; this file is distributed under Apache-2.0, whose terms satisfy both (see the skill's LICENSE). Condensed to steps, formats and checks; every rule, protocol and period re-checked against the primary text (appendix) and several upstream statements corrected as noted in the text; case-law lists, emoji tagging, plugin install and host-workspace plumbing dropped.
+Adapted from Andrew Bird's cpr-letter-drafter, disclosure-list, chronology-builder and pre-motion skills (lawvable/awesome-legal-skills). Their SKILL.md frontmatter declares MIT and their READMEs declare Apache-2.0; this file is distributed under Apache-2.0, whose terms satisfy both (see the skill's `LICENSE` and `LICENSE-APACHE-2.0`). Condensed to steps, formats and checks; every rule, protocol and period re-checked against the primary text (appendix) and several upstream statements corrected as noted in the text; case-law lists, emoji tagging, plugin install and host-workspace plumbing dropped.
 
 These support a qualified lawyer's work and do not replace it. The agent sends, serves and files nothing; every output is a draft for the responsible solicitor, and nothing is certified or signed by the agent.
 

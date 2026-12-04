@@ -6,7 +6,7 @@ Adapted from the legal-verification-pack in open-legal-products/mike-workflows (
 - Rung 3's debate-plus-verification pattern is inspired by AnttiHero/lavern (Apache-2.0); its loop control, reviewer access tiers, conflict-priority rule and always-deliver invariant were adapted by Mazur, clean-room, from gregmos/memoforge (MIT).
 - Rung 4's two-layer method is based on DISC-Law-Eval from DISC-LawLLM (Fudan DISC Lab, Apache-2.0); the rubric is Mazur's.
 
-The England and Wales adaptation is new. See the repository NOTICE.
+The England and Wales adaptation is new. Licence texts: the skill's `LICENSE` and `LICENSE-APACHE-2.0`.
 
 These workflows support a qualified lawyer's work and do not replace it. Each assesses or attacks an existing text. None drafts, files, signs or sends; the agent sends and files nothing. The decision to send, and what to change, is the responsible lawyer's.
 

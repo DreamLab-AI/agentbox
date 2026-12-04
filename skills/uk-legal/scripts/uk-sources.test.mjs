@@ -72,6 +72,9 @@ test('provisionFromXml: the provision\'s own extent wins over the enclosing Body
   const xml = '<Legislation RestrictExtent="E+W+S+N.I."><Body RestrictExtent="E+W"><Part RestrictExtent="E+W+S+N.I."><P1group RestrictExtent="E+W+S+N.I."><P1><Text>Transparency in supply chains.</Text></P1></P1group></Part></Body></Legislation>';
   assert.equal(provisionFromXml(xml).extent, 'E+W+S+N.I.');
   assert.equal(provisionFromXml('<Body RestrictExtent="E+W"><P1><Text>x</Text></P1></Body>').extent, 'E+W');
+  const act = '<Legislation RestrictExtent="E+W+S+N.I."><Body><P1group RestrictExtent="S"><P1><Text>Scottish rule.</Text></P1></P1group></Body></Legislation>';
+  assert.equal(provisionFromXml(act).extent, 'E+W+S+N.I.');
+  assert.equal(provisionFromXml(act, 'section', '1').extent, 'S');
 });
 
 test('fetchJudgment: 404 is a manual retrieval, never a search', async () => {
