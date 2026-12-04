@@ -216,7 +216,7 @@ pub fn run_domain_probe(out_dir: &Path, ontology_dir: Option<&Path>) -> Value {
         println!("       export LLM_PROVIDER=openai_compatible");
         println!("       export LLM_BASE_URL=http://loom:8080/v1");
         println!("       export LLM_API_KEY=not-needed");
-        println!("       export LLM_MODEL_NAME=qwen3.8-27b");
+        println!("       export LLM_MODEL_NAME=qwen4-35b-a3b");
         println!("    3. Run OntoCast on a sample transcript:");
         println!("       ontocast process --input-path sample.txt --output-dir ./ontocast-out");
         println!("    4. Stage candidates via the knowledgeGraph pipeline:");

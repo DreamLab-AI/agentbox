@@ -331,7 +331,7 @@ Governance shape (operator decision, 2026-08-15): **the digest is visibility, no
 
 **Annexe cleanup is automatic.** Each successful cycle removes its own night dir on the connected node (`rm -rf <annexe>/<date>-<repo>`) once the report, ledger row, witness, and memory write are all control-plane side; failed cycles keep the dir for debugging. A retention sweep before the node-health gate removes any night dir older than 3 days, so debug leftovers cannot accumulate either. Nothing on the connected node is a source of truth — every dir under the annexe is disposable at any time.
 
-**Freeing VRAM for GPU work on the connected node.** The `loom-model` container (qwen3.8-27B) holds ~45 GB across both Quadro RTX 6000s while running. To run GPU code on the connected node:
+**Freeing VRAM for GPU work on the connected node.** The `loom-model` container (Qwen4-35B-A3B) holds ~45 GB across both Quadro RTX 6000s while running. To run GPU code on the connected node:
 
 ```bash
 ssh ${CONNECTED_NODE_SSH} "bash -lc 'docker stop loom-model'"   # frees VRAM (~2 min to stop)

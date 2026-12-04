@@ -192,7 +192,7 @@ fn default_loom_url() -> String {
     "http://loom:8080/v1".into()
 }
 fn default_loom_model() -> String {
-    "qwen3.8-27B".into()
+    "qwen4-35b-a3b".into()
 }
 fn default_max_tokens() -> u32 {
     16384

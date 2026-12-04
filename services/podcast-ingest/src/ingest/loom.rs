@@ -12,7 +12,7 @@ use std::sync::OnceLock;
 use std::time::Duration;
 use tokio::sync::Mutex;
 
-/// Qwen3.8's reasoning tokens count against `max_tokens`; 4096 truncated real
+/// The Loom model's reasoning tokens (Qwen3.8 when measured) count against `max_tokens`; 4096 truncated real
 /// extractions mid-array.
 const EXTRACTION_MAX_TOKENS: u64 = 12288;
 

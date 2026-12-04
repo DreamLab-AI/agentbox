@@ -1224,7 +1224,7 @@ direct_axiom_load = false
 [skills.ontology.condense]
 enabled = true
 endpoint = "${LOOM_BASE_URL}"   # Ontology Loom façade (model-swap door; DNAT via ml). Was the dead .48 host.
-model = "qwen3.8-27B"
+model = "qwen4-35b-a3b"
 style = "openai"                            # openai | ollama
 max_concurrency = 2                         # llama.cpp serves multiple KV slots
 # C7 / ADR-113: the condensation index has no natural trigger — nothing re-runs
@@ -1877,7 +1877,7 @@ release           = "claude:claude-sonnet-5-5" # kit-originated activity (no ups
 # (docs/diagrams/.tiers.json records a confirmed, sticky de-escalation per corpus).
 # Seal review must be a different model family from the author. Claude ids follow
 # the live ids above (ADR-2130 names the families sonnet-5 / opus-5 / fable-5-1).
-diagram-polish    = "loom:qwen3.8-27B -> claude:claude-sonnet-5-5"          # T1
+diagram-polish    = "loom:qwen4-35b-a3b -> claude:claude-sonnet-5-5"       # T1
 diagram-narrative = "claude:claude-sonnet-5-5 -> claude:claude-opus-5-5"    # T2
 diagram-synthesis = "claude:claude-opus-5-5 -> claude:claude-fable-5-1"     # T3
 seal-review       = "zai:glm-5.3 -> claude:claude-fable-5-1"                # T3 cross-family
@@ -2179,7 +2179,7 @@ enabled    = true
 key_file   = "/home/devuser/workspace/sidestr/agents/poker-coach.key"   # pubkey 032f0527…ea50 — forum [[agents]] poker-coach
 relay      = "wss://dreamlab-nostr-relay-v2.solitary-paper-764d.workers.dev"
 llm_url    = "http://192.168.2.132:8084/v1"
-model      = "qwen3.8-27b-heretic-q8_0"
+model      = "qwen4-35b-a3b"
 extra_file = ""        # unset: config/poker/coach-llm.json
 key_file_llm = ""      # a bearer-token file for a keyed model; unset for the Loom
 max_tokens = 400

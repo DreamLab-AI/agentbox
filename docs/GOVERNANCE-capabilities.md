@@ -372,12 +372,13 @@ contract.** Verified live wiring:
   `mcp/servers/lib/ontology-retrieval.js:345-393` via `LOOM_FACADE_URL`; the "one brain"
   ontology retrieval resolves through the Loom rather than re-deriving index state locally.
 - **Model-swap contract** — consumers hold the façade; the model is a URL behind it,
-  swappable with zero consumer change. Session seeds encode both a scaffolded path
-  (`slug = "loom"` → `model = "loom-lan/qwen3.8-27B"`) and a raw path
-  (`slug = "loom-raw"` → `model = "loom-raw/qwen3.8-27B"` via `:8085`), both in
-  `agentbox.toml [[interaction_plane.session_seeds]]`.
-- **Current model** — **Qwen3.8-27B** (`agentbox.toml [dream_machine].loom_model`;
-  `.loom_max_tokens = 32768`, raised from 16384 after reasoning-token truncation).
+  swappable with zero consumer change. The `loom-raw` session seed
+  (`agentbox.toml [[interaction_plane.session_seeds]]`) uses the model-agnostic
+  `model = "loom-agent/current"`, which `scripts/session-provision.mjs` binds to the
+  model the façade advertises at provisioning time (re-provision after a swap); the
+  `loom-raw/qwen3.8-27B` key survives only as an alias for saved sessions.
+- **Current model** — **Qwen4-35B-A3B** (`qwen4-35b-a3b`, `LOOM_MODEL_PROFILE=qwen4`;
+  `[dream_machine].loom_max_tokens = 32768`, raised from 16384 after reasoning-token truncation).
 - **Distillation tools** — ADR-051's deferred-distillation MCP tools (submit/await/fetch as
   beads work items) are **not yet a discrete server**; only the beads substrate primitives
   (`mcp/servers/substrate-tools.js`, "activates after image rebuild") exist. Retrieval is
@@ -722,7 +723,7 @@ daily budget must survive `supervisorctl restart management-api`, and a chain-se
 ADR-2130 (accepted; implementation `partial`, routing activation `inactive`) records the owner's decision
 from sealmap DESIGN §6. Diagram skills name `[model_routing]` activities and never name model
 ids. Deterministic steps (extraction, symbol to line, staleness, pack) are **T0** in `sealmap`
-and cost zero tokens. Four activities are added: `diagram-polish` (T1, `loom:qwen3.8-27B` or
+and cost zero tokens. Four activities are added: `diagram-polish` (T1, `loom:qwen4-35b-a3b` or
 Claude Haiku), `diagram-narrative` (T2, Sonnet), `diagram-synthesis` (T3, Opus, with T4 Fable as
 its rung) and `seal-review` (T3 cross-family, `zai:glm-5.3` for Claude-authored work, with T4
 on a contract-class disagreement). The escalation triggers are checked by the skill; the

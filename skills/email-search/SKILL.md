@@ -17,7 +17,7 @@ depends_on_mcps:
 
 ## What this is
 A local, self-contained MCP gateway that searches the owner's personal email archive. All
-reading and reasoning happen **locally** (Qwen3.8-27B dense + bge-m3 retrieval). The gateway
+reading and reasoning happen **locally** (Qwen4-35B-A3B + bge-m3 retrieval). The gateway
 exposes **three tools across two access tiers**:
 
 | Tool | Returns | Egress filter |
@@ -92,7 +92,7 @@ stable, **model-swappable façade** that adds ontology grounding and keeps email
   ontology-grounded (benchmark: static scaffold lifts grounded recall ~3.5×, and ~3–6× faster than
   cold parametric reasoning) AND never leave the LAN: the Loom delegates only to the LAN/local model
   behind `DISTILL_BACKEND_URL`, never to a cloud endpoint. The Loom is the email privacy system.
-- **Current model behind the Loom** — **Qwen3.8-27B** (runs inside the Loom
+- **Current model behind the Loom** — **Qwen4-35B-A3B** (runs inside the Loom
   stack as the `loom-model` container on `:8085`). This is a **swappable** choice behind the Loom
   façade; swapping it needs **zero change to the gateway**. Reached by the Loom over the LAN rail; the connected node is downstream of
   the gateway host with **no LAN IP** (`the gateway's NAT service` DNAT over the 25 G rail; old `a retired address` is <!-- lint-ok -->
@@ -215,7 +215,7 @@ the Bridge stays logged in, so no password/2FA is needed and the listener return
   delegates to the current `loom-model` container on `:8085` over the rail) and recreate the
   container. **Verify** from the gateway host / `visionclaw_network`:
   `curl -s ${LOOM_BASE_URL}/models` should return the real model list — currently
-  Qwen3.8-27B (`{"models":[{"name":"Qwen3.8-27B"…}]}`); the exact name tracks whatever model is
+  qwen4-35b-a3b (`{"models":[{"name":"qwen4-35b-a3b"…}]}`); the exact name tracks whatever model is
   deployed behind the Loom, so match it to the current backend rather than a fixed string. Ref:
   `dreamlab-cumbria/infrastructure/network/experiments/deployed/hp-nat.sh` (DNAT + MSS-clamp) and
   `/compute/README.md`.

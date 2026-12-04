@@ -35,7 +35,7 @@ model-swappable external-LLM door (agentbox ADR-051 / VisionClaw PRD-025).
 
 - Primary endpoint: `${LOOM_BASE_URL}` (OpenAI-compatible
   `/chat/completions`). The facade grounds each call in the ontology and
-  delegates to whatever model sits behind it (currently Qwen3.8-27B on `:8085`),
+  delegates to whatever model sits behind it (currently Qwen4-35B-A3B on `:8085`),
   so this skill never changes when the model is swapped.
 - Sidecar alternative (Deployment B): `http://loom:8080/v1` on
   `visionclaw_network` (compose profile `loom`).

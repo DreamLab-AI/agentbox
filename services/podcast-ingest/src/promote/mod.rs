@@ -15,6 +15,6 @@ pub mod splice;
 pub mod working_page;
 
 pub const DEFAULT_LOOM_URL: &str = "http://loom:8080/v1";
-pub const DEFAULT_LOOM_MODEL: &str = "qwen3.8-27b";
+pub const DEFAULT_LOOM_MODEL: &str = "qwen4-35b-a3b";
 
 pub use run::run_main;

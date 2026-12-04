@@ -39,7 +39,7 @@ test('hot swapping models updates wire ID and removes Qwen-only options and unad
 test('endpoint overrides cannot silently restore retired raw port; ontology profile is unchanged', () => {
   const config = seeder.openCodeConfig({ LOOM_BASE_URL: 'http://hp:8084/', LOOM_RAW_BASE_URL: 'http://old:8085' }, '/agent-home', {}, selected);
   for (const id of ['loom-agent', 'loom-raw', 'loom-lan']) assert.equal(config.provider[id].options.baseURL, 'http://hp:8084/v1');
-  assert.equal(config.provider['loom-lan'].models['qwen3.8-27B'].options?.loom_options, undefined);
+  assert.equal(config.provider['loom-lan'].models['qwen4-35b-a3b'].options?.loom_options, undefined);
 });
 
 test('config preserves unrelated providers, user settings and skill paths without mutating inputs', () => {
