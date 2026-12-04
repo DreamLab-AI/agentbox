@@ -7,8 +7,8 @@ implementation_status: complete
 activation_status: live
 supersedes: []
 superseded_by: []
-verified_commit: ae5a6a9d494ebff876a3ee949af88d2d5c478bbc
-verified_paths: [management-api/lib/junkiejarvis-clarify.js, management-api/lib/junkiejarvis-agent.js, management-api/lib/jj-items.js, management-api/lib/jj-investigator.js, management-api/lib/jj-escalate.js, tests/sovereign/jj-investigator.test.js, management-api/server.js, scripts/dream-forum-suggestions.mjs, scripts/run-junkiejarvis.cjs, tests/sovereign/junkiejarvis-clarify.test.js, tests/sovereign/junkiejarvis-dm-send.test.js, tests/sovereign/dream-forum-suggestions-jj-gate.test.js]
+verified_commit: c318181983cd1b737f6b89a9a66ba34a6961eb15
+verified_paths: [management-api/lib/junkiejarvis-clarify.js, management-api/lib/junkiejarvis-agent.js, management-api/lib/jj-items.js, management-api/lib/jj-investigator.js, management-api/lib/jj-escalate.js, tests/sovereign/jj-investigator.test.js, tests/sovereign/jj-approval.node-test.js, management-api/server.js, scripts/dream-forum-suggestions.mjs, scripts/run-junkiejarvis.cjs, tests/sovereign/junkiejarvis-clarify.test.js, tests/sovereign/junkiejarvis-dm-send.test.js, tests/sovereign/dream-forum-suggestions-jj-gate.test.js]
 owner: jjohare
 review_trigger: any change to the clarity signals, MIN_SPECIFICITY, the 7-day expiry, or the forum-suggestions ingest path; any change to the investigator sandbox (snapshot, OpenCode permissions, child environment), the probe allow-list, or the escalation approval rule
 repo: agentbox
@@ -299,6 +299,8 @@ The nightly gate above still governs the forum-suggestions tenant unchanged. Thi
   - **The approval.** Only `approve <id> <hash prefix ≥ 8>` counts, and only when the rumor author and the seal author are both that key. A signer that does not report the seal author fails closed. Approval is single-use and expires after 24 hours; `reject <id>` closes the item.
   - **What runs.** `lib/jj-escalate.js` runs `claude -p` over exactly the frozen brief, inside fixed operating rules: worktrees under `~/workspace/wt/`, tests before merge, never print secrets, and stop for anything beyond code, configuration, merge and deploy. The operator chose to let it merge and deploy.
   - **Declines.** A report beginning `DECLINED:` goes to the operator unchanged and is never retried.
+- **Zone scoping.** Each item records the encrypted zone its report was posted in (`keyZone`, from the `zk` tag). Relay probes and the thread context decrypt only that zone; every other zone reads as redacted. A DM or plaintext item decrypts nothing. Without this, a Friends member could have had Family or Business posts quoted back into their thread.
+- **Restart recovery.** On start, items left `investigating` are re-queued. `escalated` items whose Claude session died with the process are closed as failed, with a DM to the operator.
 - **Threading fix.** Replies now tag the forum topic as their `reply` parent, as members' replies do. They used to tag the triggering message.
 - **Ontology fix.** On forum surfaces, an ontology snapshot in answer to a non-lookup message is treated as the brain being down. `callLlm` keeps the snapshot as the website chat's escape lane.
 
@@ -309,7 +311,14 @@ The nightly gate above still governs the forum-suggestions tenant unchanged. Thi
 
 **Verification.**
 - `tests/sovereign/jj-investigator.test.js`: 41 tests covering the ledger, a real temporary git snapshot, config and environment shape, verdict grounding, the probe allow-list, orchestration, the escalation prompt, approval with and without a verified seal, DECLINED pass-through and topic threading.
-- `tests/sovereign/` passes: 79 suites. `jj-investigator.test.js` now has 42 tests.
+- `tests/sovereign/` passes: 79 suites. `jj-investigator.test.js` has 46 tests, including zone-scoped decryption and restart recovery.
+- **`tests/sovereign/jj-approval.node-test.js`** (in `npm run test:node`) proves approval over real NIP-17 crypto:
+  - `signerFromHex` has no `unwrapAny`, and `zoneKeys.unwrapAny` reports the sealer;
+  - a real wrap from the escalation key approves;
+  - one from any other key does not.
+- **The escalation command was smoke-tested live.** `claude -p … --output-format json --permission-mode bypassPermissions` from `~/workspace` returns one JSON array of messages ending in `{type:"result"}`. `resultText` reads that shape, and an older single object.
+- **The chat entry point was checked on qwen4.** `callLlm` with JunkieJarvis's own brain settings put the `investigate` directive on line 1 for a preview complaint and answered a plain question directly, in 1–2 s, with no reasoning leaked.
+- **The snapshot was scanned for key-shaped strings.** Hits are public NIP-19 test vectors, doc examples and redaction-test dummies only.
 - **End to end on the Loom (`qwen4-35b-a3b`), 2026-12-04.** The real investigator was run on Flapface's 2026-12-03 preview report.
   - **The first rounds:** the first two runs timed out (the undo snapshot, then unbounded reading). After the fixes above it finished in 168 s.
   - **What it did:** 34 tool calls, then the finalise turn, which returned four HTTPS probes. JunkieJarvis ran them, and a second round followed.
