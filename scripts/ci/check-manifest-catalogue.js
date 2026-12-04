@@ -64,7 +64,7 @@ const BASELINE = [
       'diagram_review.weekly_window',     // ADR-2131 cadence knob under the catalogued diagram_review gate
       'sovereign_mesh.solid_pod', 'sovereign_mesh.nostr_bridge', 'sovereign_mesh.https_bridge',
       'sovereign_mesh.publish_agent_events', 'sovereign_mesh.voice_intent', 'sovereign_mesh.kg_elevation',
-      'sovereign_mesh.junkiejarvis_clarify_before_acting', 'sovereign_mesh.per_user_agents', 'sovereign_mesh.mobile_bridge.enabled',
+      'sovereign_mesh.junkiejarvis_clarify_before_acting', 'sovereign_mesh.junkiejarvis_investigate', 'sovereign_mesh.per_user_agents', 'sovereign_mesh.mobile_bridge.enabled',
       'sovereign_mesh.relay.enabled', 'sovereign_mesh.relay.expose', 'sovereign_mesh.relay.pod_bridge',
       'sovereign_mesh.relay.allow_nip04', 'sovereign_mesh.git.enabled', 'sovereign_mesh.git.auto_init',
       'sovereign_mesh.git.read_public', 'sovereign_mesh.multi_user.enabled',

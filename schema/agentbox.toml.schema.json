@@ -2043,6 +2043,10 @@
           "type": "boolean",
           "description": "Clarify-before-acting gate (ADR-2088). When true, JunkieJarvis never triages or queues a forum issue/suggestion whose actionable detail is unclear — missing reproduction steps, missing surface, an ambiguous target, or below the specificity floor. It gift-wrap DMs the author 1–3 clarifying questions, records the item as awaiting-clarification with the question set and the DM event id, and resumes only when that author replies, re-running the same check with the reply appended. One DM per item; 7 days of silence expires the item to stale. Default TRUE (grilling first is the safe behaviour); JUNKIEJARVIS_CLARIFY_BEFORE_ACTING is the runtime override."
         },
+        "junkiejarvis_investigate": {
+          "type": "boolean",
+          "description": "Problem investigation (ADR-2088 amendment, 2026-12). A forum member's problem report becomes an item worked by a READ-ONLY local agent (OpenCode on the Loom over a snapshot of git-tracked files, deny-by-default permissions, no shell, no network; live checks only through JunkieJarvis's allow-listed probes). It answers with cited code, asks the reporter to clarify in the thread or by DM, or escalates: the operator key receives the frozen brief and its hash, and an explicit `approve <id> <hash>` DM hands that brief to a Claude Code session that may fix, merge and deploy. Fails closed: default false."
+        },
         "per_user_agents": {
           "type": "boolean",
           "description": "Per-user agent sessions (per-user-agent.js + run-per-user-agent.cjs): one Claude session per pod user, spawned on inbound relay messages. Canonical gate for ADR-028 (Per-User Agent Fabric, Accepted) — this key, [sovereign_mesh].per_user_agents, is the gate, NOT a top-level [per_user_agents] table (see ADR-028 gate-key alignment + ADR-030). Default false."
