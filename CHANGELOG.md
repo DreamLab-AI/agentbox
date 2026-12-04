@@ -4,6 +4,23 @@ All notable changes to agentbox are documented here. Format inspired by [Keep a 
 
 ## [Unreleased]
 
+### Citation audit and UK legal skills (2026-12-04, ADR-2230)
+
+- `citation-audit`: audits the citations of a finished document against delivered sources.
+  `scripts/citation-audit.mjs` extracts citations (UK neutral citations, law reports,
+  legislation, US reporters, DOIs) and quotations (double, single, block), attributes them
+  (footnotes, cite-after-quote, ibid), and matches exact, segmented and fuzzy with a
+  whole-corpus search before flagging; rounds, rulings and a versioned report regenerated
+  from disk. Ported from Lee Czocher's Verity (mike-workflows, MIT).
+- `uk-legal`: England and Wales contract review (checklists and firm playbooks), negotiation,
+  litigation and verification workflows. `scripts/uk-sources.mjs` looks up provisions on
+  legislation.gov.uk (extent, in force, unapplied amendments, point in time) and judgments on
+  Find Case Law (one per citation; no bulk search); `scripts/review-findings.mjs` holds a
+  playbook review to the contract. Adapted from mike-workflows (MIT) and Andrew Bird's UK
+  litigation skills (Apache-2.0 followed); licences in each skill's `LICENSE`.
+- New routing section *Legal and Document Verification*; seven labelled routing cases;
+  `deep-research` and `web-researcher` gain one when-not pointer each. 127 skills.
+
 ### Ruflo Nix template compatibility (2026-11-29)
 
 - Scope a packaging fix to Ruflo 3.80.9: copied helpers and skill templates remain

@@ -9,7 +9,7 @@
 > consultant-deepseek, consultant-perplexity, consultant-zai, consultant-antigravity) are
 > not skills; route to them directly via their `consult` tool when a second model opinion is wanted.
 
-Skills: 125 active, 0 deprecated redirects. Sections mirror SKILL-DIRECTORY.md Artefact 1.
+Skills: 127 active, 0 deprecated redirects. Sections mirror SKILL-DIRECTORY.md Artefact 1.
 
 ## How to route
 
@@ -139,6 +139,13 @@ Skills: 125 active, 0 deprecated redirects. Sections mirror SKILL-DIRECTORY.md A
 | `github-release-management` | Orchestrate GitHub releases end-to-end: version bumps, changelog/release-note generation, multi-platform builds, staged deployment, and rollback. Use when cutting a release, generating a changelog, coordinating a multi-package or multi-repo release, or running an emergency hotfix. Not for PR review (github-code-review), workflow YAML (github-workflow-automation) or cross-repo dependency sync (github-multi-repo). |
 | `github-workflow-automation` | Writes, optimises and debugs GitHub Actions workflow YAML and CI/CD pipelines with the gh CLI. Use when creating or fixing a workflow, a CI gate or repository automation. Not for PR review (github-code-review), releases (github-release-management), issues and boards (github-project-management) or multi-repo sync (github-multi-repo). |
 
+## Legal and Document Verification
+
+| Skill | Route when (from the skill's own description) |
+|---|---|
+| `citation-audit` | Audits the citations in a finished document someone else wrote (a brief, skeleton argument, advice, report, paper or AI draft) against the sources themselves: does each authority exist, is each quotation verbatim, does each pinpoint fall inside the source, is each characterisation fair. Sources are delivered to disk and quotations matched by script, never checked from model memory; a person rules only on the exception queue, round by round. Use before signing, filing, publishing or relying on any document whose citations have not been mechanically verified, or when asked to check for hallucinated cases or quotes. Not for writing … |
+| `uk-legal` | Legal work under the law of England and Wales for a qualified lawyer: contract review against built-in checklists (NDA, services/MSA, DPA under UK GDPR, employment, commercial lease) or a firm's own playbook; redline reduction, issues lists, comparison, key terms and proofreading; letters before claim, disclosure lists, chronologies and case premortems; and stress tests of advice, skeletons and submissions. Every statute and case is looked up on legislation.gov.uk or Find Case Law, with extent and currency checked, never recalled. Use for any UK contract, dispute or legal document. Not for checking the citations of a finished … |
+
 ## Media Processing
 
 | Skill | Route when (from the skill's own description) |
@@ -191,7 +198,7 @@ Skills: 125 active, 0 deprecated redirects. Sections mirror SKILL-DIRECTORY.md A
 | Skill | Route when (from the skill's own description) |
 |---|---|
 | `autoresearch` | Runs an autonomous measure-mutate-repeat loop on code: tries a change, runs your benchmark, keeps what improves the metric and discards what does not, recording experiments in RuVector. Use when optimising latency, throughput, bundle size, GPU kernel time or accuracy iteratively, or for a benchmark sweep. Not web or literature research despite the name (deep-research), nor swarm profiling (performance-analysis). |
-| `deep-research` | Writes a fact-checked, cited research brief by fanning out parallel researcher agents over ceramic-search, Perplexity and web-researcher, then verifying it mechanically. Use when a topic needs several independent sources, cross-checking and provenance: a survey, decision brief or claim that must survive a hostile reviewer. Gates catch fabricated quotations, dangling citations and claims resting on one origin. Not for a single quick lookup (ceramic-search, perplexity-research) or the estate's own knowledge graph (ontology-augment). |
+| `deep-research` | Writes a fact-checked, cited research brief by fanning out parallel researcher agents over ceramic-search, Perplexity and web-researcher, then verifying it mechanically. Use when a topic needs several independent sources, cross-checking and provenance: a survey, decision brief or claim that must survive a hostile reviewer. Gates catch fabricated quotations, dangling citations and claims resting on one origin. Not for a single quick lookup (ceramic-search, perplexity-research), the estate's own knowledge graph (ontology-augment) or auditing others' citations (citation-audit). |
 | `provenance-tracking` | Add provenance tracking to any research or analysis output. Use when you need source verification, citation tracking, or evidence chains. Creates a .provenance.md sidecar documenting sources, verification status, and confidence levels. Integrates with RuVector. Not for live citation checking during active research (web-researcher). |
 
 ## Software Architecture and Strategic Review

@@ -1,0 +1,52 @@
+MIT License
+
+Copyright (c) 2026 Mike (open-legal-products/mike-workflows), including work by
+  Open Legal Products, Victor Wang, Anna Guo, Lee Czocher and
+  Wiesław Mazur / MateMatic Solutions
+Copyright (c) 2026 DreamLab AI (England and Wales adaptation, scripts/)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+--------------------------------------------------------------------------------
+Apache-2.0 portions
+
+references/verification.md (rungs 1 and 2) is derived, through Wiesław Mazur's
+MIT-licensed adaptations, from Larissa Meredith-Flister's
+judicial-first-impression and opposing-counsel-review skills
+(github.com/lawvable/awesome-legal-skills), licensed under the Apache License,
+Version 2.0: http://www.apache.org/licenses/LICENSE-2.0
+
+Those portions are distributed under the Apache License, Version 2.0. They were
+modified: condensed, re-set for England and Wales courts and procedure, and tied
+to this skill's source fetcher and the citation-audit skill. The modifications
+are described at the head of references/verification.md.
+
+Rung 3 of the same file is inspired by AnttiHero/lavern (Apache-2.0); rung 4's
+two-layer method is based on DISC-Law-Eval from DISC-LawLLM (Fudan DISC Lab,
+Apache-2.0). No text or code from either is reproduced.
+
+references/litigation.md is adapted from Andrew Bird's cpr-letter-drafter,
+disclosure-list, chronology-builder and pre-motion skills
+(github.com/lawvable/awesome-legal-skills), Copyright (c) 2026 Andrew Bird.
+Their SKILL.md frontmatter declares MIT and their READMEs declare Apache-2.0;
+the stricter terms are followed and the file is distributed under the Apache
+License, Version 2.0. It was modified: condensed to steps, formats and checks;
+rules and protocols re-checked against the CPR text on 2026-12-04, with
+upstream statements corrected where the text differs; case-law lists, emoji
+tagging and install plumbing removed.

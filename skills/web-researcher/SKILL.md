@@ -14,7 +14,7 @@ description: >
   auditable, private counterpart to perplexity-research (fast closed synthesis).
   NOT for quick uncited lookups (use perplexity/ceramic), interactive browser
   flows or JS-rendered pages (headless scrape tier DISABLED here → delegate to
-  `browser`), or grounding in our own ontology (use ontology-augment).
+  `browser`), grounding in our own ontology (ontology-augment), or auditing a finished document's citations (citation-audit).
 version: 1.50.3
 triggers:
   - /research

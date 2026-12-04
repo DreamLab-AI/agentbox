@@ -59,7 +59,7 @@ detect changes to files it already lists — it is structurally blind to **addit
 is exactly how a new crate landed unlicensed under ADR-2030 while the record still read as
 verified and its `review_trigger` ("any new crate under `services/`") sat unactioned.
 
-_181 record(s). Regenerate with_ `node scripts/adr-index-gen.js docs/adr`.
+_182 record(s). Regenerate with_ `node scripts/adr-index-gen.js docs/adr`.
 
 | ID | Title | Domain | Date | Decision | Impl | Activation | Supersedes | Superseded by | Owner | Repo |
 |----|-------|--------|------|----------|------|------------|------------|---------------|-------|------|
@@ -244,3 +244,4 @@ _181 record(s). Regenerate with_ `node scripts/adr-index-gen.js docs/adr`.
 | [ADR-2226](ADR-2226-repair-compaction-transcripts-so-resume-keeps-the-history.md) | Repair compaction transcripts so resume keeps the history | — | 2026-11-30 | accepted | partial | live | — | — | operator | agentbox |
 | [ADR-2228](ADR-2228-make-the-trajectory-corpus-fit-to-analyse-before-clustering-it.md) | Make the trajectory corpus fit to analyse before clustering it | — | 2026-12-02 | proposed | partial | live | — | — | operator | agentbox |
 | [ADR-2229](ADR-2229-decision-layer-vocabulary-version-3-upstream-temporal-terms.md) | The dl vocabulary retires its own closure terms for upstream temporal terms | — | 2026-12-04 | accepted | complete | staged | — | — | jjohare | agentbox |
+| [ADR-2230](ADR-2230-citation-audit-and-uk-legal-skills.md) | Citation audit and England and Wales legal work are two skills whose authorities are delivered from primary sources, never recalled | GOVERNANCE-capabilities | 2026-12-04 | accepted | complete | staged | — | — | jjohare | agentbox |

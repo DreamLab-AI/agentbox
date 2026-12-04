@@ -1602,6 +1602,62 @@
       "class": "near-neighbour",
       "provenance": "directory-derived",
       "late_discriminative": true
+    },
+    {
+      "prompt": "Before we file this skeleton argument tomorrow, can you check that every case it cites actually exists and that the quotations are word for word?",
+      "expected_skill": "citation-audit",
+      "rationale": "Mechanically checking the existence and quotations of authorities in a finished document is citation-audit; uk-legal reviews the substance and hands its citation round to citation-audit, and deep-research writes its own brief rather than auditing someone else's.",
+      "class": "near-neighbour",
+      "provenance": "directory-derived",
+      "late_discriminative": true
+    },
+    {
+      "prompt": "A supplier sent us a report full of references to academic papers and I think some of the quotes are invented. Audit them against the actual sources.",
+      "expected_skill": "citation-audit",
+      "rationale": "Auditing quotations in a document someone else wrote against delivered sources is citation-audit in any domain; web-researcher checks that a reference exists and deep-research produces a new cited brief.",
+      "class": "near-neighbour",
+      "provenance": "directory-derived",
+      "late_discriminative": true
+    },
+    {
+      "prompt": "Review this NDA for us. We are the disclosing party and it is governed by English law, so flag anything we should push back on.",
+      "expected_skill": "uk-legal",
+      "rationale": "Contract review from one party's side under the law of England and Wales is uk-legal's checklist mode; docx only edits the file, and citation-audit checks citations rather than reviewing terms.",
+      "class": "near-neighbour",
+      "provenance": "directory-derived",
+      "late_discriminative": true
+    },
+    {
+      "prompt": "Draft a letter before claim to a customer who still owes us eighteen thousand pounds under our services contract.",
+      "expected_skill": "uk-legal",
+      "rationale": "A letter before claim under the Practice Direction on Pre-Action Conduct and the debt protocol is uk-legal's litigation workflow; no other skill owns pre-action correspondence.",
+      "class": "single",
+      "provenance": "directory-derived",
+      "late_discriminative": true
+    },
+    {
+      "prompt": "Is section 2 of the Unfair Contract Terms Act 1977 still in force, and does it apply in Scotland as well as England?",
+      "expected_skill": "uk-legal",
+      "rationale": "Checking a UK provision's currency and territorial extent against legislation.gov.uk is uk-legal's authorities lookup; a general web search (perplexity-research, ceramic-search) answers from secondary sources without the extent and unapplied-amendment data.",
+      "class": "boundary",
+      "provenance": "directory-derived",
+      "late_discriminative": true
+    },
+    {
+      "prompt": "The other side sent our MSA back with ninety tracked changes. Boil them down to the negotiating positions they actually contain.",
+      "expected_skill": "uk-legal",
+      "rationale": "Reducing a counterparty redline to positions with a conservation check is uk-legal's negotiation workflow (deal redux); docx manipulates tracked changes but does not classify or cluster them.",
+      "class": "near-neighbour",
+      "provenance": "directory-derived",
+      "late_discriminative": true
+    },
+    {
+      "prompt": "Write me a properly cited research brief on how the penalty rule in English contract law has developed, drawing on several independent sources.",
+      "expected_skill": "deep-research",
+      "rationale": "A new multi-source cited brief is deep-research; citation-audit audits a finished document's citations and uk-legal reviews or drafts legal work product rather than producing a research survey.",
+      "class": "near-neighbour",
+      "provenance": "directory-derived",
+      "late_discriminative": false
     }
   ]
 }

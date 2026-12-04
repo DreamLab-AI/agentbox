@@ -1,6 +1,6 @@
 # Skill Directory -- Comprehensive Inventory and Decision Tree
 
-> **125 active skills**. Categorised inventory (Artefact 1), decision tree (Artefact 2), composition patterns, MCP summary. Skills self-trigger from their frontmatter `description`; the always-loaded subsets are `registered-skills.txt` (Claude Code) and `codex-registered-skills.txt` (Codex); everything else is reached through `skill-router` (`/route`) and its generated `references/routing-table.md`. Facts here are gated: `scripts/skill-count-check.js` (count), `lint-skills.sh` (every skill named here, section map, routing table current).
+> **127 active skills**. Categorised inventory (Artefact 1), decision tree (Artefact 2), composition patterns, MCP summary. Skills self-trigger from their frontmatter `description`; the always-loaded subsets are `registered-skills.txt` (Claude Code) and `codex-registered-skills.txt` (Codex); everything else is reached through `skill-router` (`/route`) and its generated `references/routing-table.md`. Facts here are gated: `scripts/skill-count-check.js` (count), `lint-skills.sh` (every skill named here, section map, routing table current).
 > Updated 2026-09-09 (estate re-audit for Fable 5.1 / GPT-6 Astra workloads; history in `CHANGELOG.md` and `docs/adr/`). Reference this file from CLAUDE.md for intelligent routing.
 
 ---
@@ -32,13 +32,13 @@
 
 ---
 
-## Artefact 1: Categorised Skill Inventory (125 Active Skills)
+## Artefact 1: Categorised Skill Inventory (127 Active Skills)
 
 ### Context, Discovery, and Session Management
 
 | Skill | MCP | Key Capability | When to Choose |
 |-------|-----|----------------|----------------|
-| `skill-router` | No | **Unified dispatcher** for 125 skills. `/route [task]` classifies intent and routes to optimal skill. Single entry point | Don't know which skill to use — describe your task and get routed |
+| `skill-router` | No | **Unified dispatcher** for 127 skills. `/route [task]` classifies intent and routes to optimal skill. Single entry point | Don't know which skill to use — describe your task and get routed |
 | `lazy-fetch` | Yes | 25 MCP tools: context hydration, plan tracking, blueprints, PRD-to-sprints, security scanning, persistent memory | Starting a new session, managing context across tasks, tracking phased plans, running autonomous PRD execution |
 | `skill-builder` | No | Create new Claude Code skills with YAML frontmatter and progressive disclosure | Building new custom skills for the skills directory |
 | `skill-tuning` | No | Empirically optimize an existing skill against a measurable reward via the SkillOpt loop + noise-robust held-out A/B (single-optimizer vs mesh arms). Live harness in skillopt-lab | Tuning a skill by evidence — raising an agent's success rate on a bounded scoreable task, not eyeballing prose |
@@ -161,6 +161,13 @@ Testing is integrated into `visioncraft` (TDD agents) and `sparc-methodology` (T
 
 | Skill | MCP | Key Capability | When to Choose |
 |-------|-----|----------------|----------------|
+
+### Legal and Document Verification
+
+| Skill | MCP | Key Capability | When to Choose |
+|-------|-----|----------------|----------------|
+| `citation-audit` | No | Mechanical citation audit of a finished document (Verity method, MIT): sources delivered to disk, quotations matched by script (exact, segmented across marked ellipses and brackets, fuzzy with removed qualifiers named, whole-corpus search before flagging), pinpoint range, existence by title; rounds with approval gates, Flag/Research/Pass rulings and precedents, versioned severity-sorted report regenerated from disk (`citation-audit.mjs`) | Before signing, filing or relying on a brief, advice, report, paper or AI draft whose citations have not been mechanically verified |
+| `uk-legal` | No | England and Wales legal workflows (Mike workflows, MIT; Andrew Bird's UK litigation skills, Apache-2.0): contract review by checklist or firm playbook with a verbatim-quote gate (`review-findings.mjs`), redline reduction, issues lists, comparison, key terms, proofreading, letters before claim, disclosure lists, chronologies, premortems, cold-read/attack/debate/scorecard verification; authorities looked up on legislation.gov.uk and Find Case Law with extent and currency (`uk-sources.mjs`) | Any UK contract, dispute or legal document; checking whether a statute or case says what is claimed and is in force |
 
 ### Documentation and Reports
 
@@ -304,7 +311,7 @@ Answer these questions in order. Stop at the first match.
 
 ```
 Q0: Unsure which skill handles your task?
-    --> /route [describe task]  (skill-router — intelligent dispatcher for all 125 skills)
+    --> /route [describe task]  (skill-router — intelligent dispatcher for all 127 skills)
 
 Q1: Is the task about an EXISTING skill that is deprecated?
     YES --> Use its replacement (see Deprecated table above)
@@ -786,6 +793,19 @@ Q3: What security task?
         --> security-testing (OWASP Top 10, auth/authorisation testing, API security, SAST/DAST)
 ```
 
+### [O] Legal and Document Verification
+
+```
+Q: What legal or citation task?
+    |
+    +-- Check the citations/quotations of a finished document (any domain)
+    |       --> citation-audit  (sources delivered to disk; UK sources via uk-legal's uk-sources.mjs)
+    |
+    +-- UK (England and Wales) contract, dispute or legal document
+            --> uk-legal  (review, negotiation, litigation, verification; authorities from legislation.gov.uk / Find Case Law)
+                then citation-audit before anything with citations goes out
+```
+
 ### [P] 3D, Game, and Spatial Computing
 
 ```
@@ -852,6 +872,8 @@ Some tasks benefit from combining skills. Common compositions:
 | Debug web app from Docker | `host-webserver-debug` | `chrome-cdp`, `browser` |
 | Swarm with automated hooks | `swarm-advanced` | `hooks-automation` |
 | Architecture review before feature build | `human-architect-mindset` | `visioncraft` |
+| UK contract review with checked authorities | `uk-legal` | `citation-audit`, `docx` |
+| Hallucination audit of a brief or report | `citation-audit` | `uk-legal` (UK sources), `web-researcher` (academic and web sources) |
 
 ---
 

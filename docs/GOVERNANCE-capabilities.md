@@ -1,10 +1,11 @@
 ---
 title: Agentbox Capability Governance
 doc_id: AB-GOVERNANCE
-version: 0.6.21
+version: 0.6.22
 status: draft-for-ratification
 verified_commit: 
 changelog:
+  - "0.6.22 (2026-12-04): ADR-2230 (accepted, complete, staged for rebuild): `citation-audit` (domain-neutral port of the Verity hallucination audit with an executable matcher) and `uk-legal` (England and Wales workflows from mike-workflows and Andrew Bird's litigation skills), both in a new Legal and Document Verification section. Every authority is delivered from legislation.gov.uk or Find Case Law, never recalled; Find Case Law is fetched per citation within the Open Justice Licence. `deep-research` and `web-researcher` gain one pointer each. 127 skills."
   - "0.6.21 (2026-11-29): ADR-2225 (proposed, partial, staged) under ADR-2150: `codebase-video` is the one entry skill for explainer and walkthrough video and advertises only the runtime's seven explainer binaries; its Python scripts are deleted. `video-production` keeps continuity films and shares the runtime; each names the other in its when-not. ADR-2224 adds the `music` profile to the ComfyUI skill. No registered-skill, section or routing-scope change beyond the regenerated routing table."
   - "0.6.20 (2026-11-14): ADR-2202 (accepted, complete, staged for rebuild): `paper-orchestra`, one arXiv-only skill ported from PaperOrchestra, beside `latex-documents`, `report-builder` and `book-publishing`, which keep their territory and gain one pointer each. Helpers are one Rust binary in skill-tools. 124 skills."
   - "0.6.19 (2026-11-11): ADR-2197 (accepted, complete, staged for rebuild) amends ADR-2024 for non-live repos only. An operator-delegated agent sweep (yolo mode, `/dream sweep`) may merge dream PRs the agent judged correct and green, oldest first, each with a comment stating that no human review is recorded. It may also fix candidate rot, close wrong PRs, answer code-design inbox questions with an agent prefix, dismiss stale alerts, withdraw resolved cases and push the ledger fast-forward outside the night. It never writes review.json, answers owner-fact questions, signs a 31403, touches protected or HANDOFF paths, force-pushes, or touches a repo on the gitignored exclusion list, and with no list it does not run. The engine still merges nothing and ACCEPT still triggers nothing. Invariants: the human-merge-gate invariant gains the sweep exception."
@@ -527,6 +528,7 @@ above, enabled but explicitly-invoke-only.
 - A third-party tool that installs or updates itself (text-to-cad's `cad`, ADR-2195) runs only from a hash-locked wheelhouse baked into the image, offline, with no package index, its telemetry and update feed off, and its self-install subcommands refused by the launcher. Its daemon is a supervised program. Gate: `tests/config/cad-launcher.test.sh`.
 - No skill ships half-installed (ADR-2196): a skill's tool is in the image or the skill is deleted; `not-installed` and `superseded` are not used. A deliberately-off skill names a `gate:`, and the router offers it only while that manifest key is true.
 - A ported skill pack becomes one skill that delegates what the estate already owns (ADR-2202): it adds a pointer to each neighbouring skill and changes nothing else in them, and labelled routing cases hold the boundary.
+- A skill that states law or cites authority delivers it from a primary source at use and records what it checked (ADR-2230): it never presents a recalled authority as checked, and it uses an official source only within that source's reuse terms (no bulk retrieval where the licence requires a separate permission).
 
 ## Change process
 
