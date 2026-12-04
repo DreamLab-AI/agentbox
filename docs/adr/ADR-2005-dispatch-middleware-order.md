@@ -118,3 +118,43 @@ sidecar was captured.
 
 **Governed paths changed.** `management-api/middleware/privacy-filter.js`,
 `tests/contract/privacy-coverage.contract.spec.js` (new).
+
+## Scoped OPF per-field verification — 2026-12-04
+
+**Governed delta (code commit `4e467b9092f2f0d83a885da0f910fccc1c7afddc`).** The 2026-09-05
+*One round trip* bullet above no longer describes the mechanism. Against the live sidecar
+(openai/privacy-filter, CPU bf16), the model tags the delimiter's 32-hex run as `secret`
+and redacts it. The response then never splits back, so every multi-field write became a
+`RedactionShapeError`. Soft slots wrote the original text unredacted, and strict slots
+rejected the write. The live `/metrics` showed `opf_fail_open_total{slot="beads"} 4` for
+8 `createEpic` requests. `management-api/middleware/privacy-filter.js` now works this way:
+
+- *One request per field, one deadline.* Each distinct field text is its own `/redact`
+  request. The requests run in parallel under a single 5 s deadline for the dispatch, and the
+  first failure aborts the rest and goes to the unchanged policy branch. No delimiter remains.
+  `opf_requests_total` and `opf_latency_ms` are still recorded once per dispatch.
+- *Estate identifier shapes are not personal data.* Before classification the filter swaps
+  each public estate id for a `‹idN›` placeholder and restores it afterwards. The ids are
+  `urn:agentbox:<kind>:<64hex>[:sha256-N-<hex>]`, `did:nostr:<64hex>`, npub/note/nevent/
+  nprofile/naddr, and lowercase hex runs of exactly 64, 40 or 7–12 characters containing a
+  digit and a letter, bounded by non-alphanumerics. Without this, the live model rejects every
+  strict pods write (the pod path carries the operator npub) and every hex-keyed memory store.
+  It also fails open on a soft `createEpic` with a pubkey `actor`, and mangles SHAs quoted in
+  content. A placeholder the model swallows leaves its id redacted (the safe direction). The
+  rest of the leaf is still classified, so a pod path carrying an email is still
+  `IdentifierPiiDetected`, as the live sidecar confirmed.
+- *`nsec1` is always secret.* The model misses a bare `nsec1…`. The filter redacts it in
+  content, screens it as dirty in identifiers, and never sends it to the sidecar.
+- *Residual risk (accepted).* A bare 40- or 64-hex **secret** in content, such as a raw hex
+  private key, has the same shape as a public id and passes unredacted. Before this change no
+  multi-field content was redacted at all, so this is strictly narrower than the defect it
+  replaces.
+
+**The decision holds.** Privacy redaction still completes before encoding, field roles and
+fail-open/fail-closed policy semantics are unchanged, and a response that cannot be used
+(non-JSON, no `text`) is still a `RedactionShapeError` handled by the policy branch.
+
+**Tests.** `tests/contract/privacy-per-field.contract.spec.js` (new, 17) uses a stub calibrated
+on the live model: it fragments hex runs, tags paths, URNs and npubs, and misses nsec. 14 of the
+17 cases fail against the previous filter. The contract suite reports **40 suites, 741 passed**.
+The per-slot before/after evidence from the live sidecar is in the PR description.
