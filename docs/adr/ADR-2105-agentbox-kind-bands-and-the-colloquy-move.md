@@ -7,7 +7,7 @@ implementation_status: complete
 activation_status: staged
 supersedes: []
 superseded_by: []
-verified_commit: 7903ea59bcda09fa6bf8387434bc87baabd5913d
+verified_commit: 9516b9cb30ead73da53f83f4848dd89c1e0d04e3
 verified_paths: [crates/colloquy/colloquy-nostr/src/kinds.rs, docs/PROTOCOL-registry.md, services/nostr-pod-bridge/src/colloquy_publish.rs, agentbox.toml]
 owner: jjohare
 review_trigger: the next agentbox Nostr kind allocation, or any change to the band table in docs/PROTOCOL-registry.md
@@ -504,3 +504,7 @@ Reviewed the governed delta through `19d3a02451c316b3e96424c251f615ed752740f4`: 
 ## Scoped JunkieJarvis-investigation verification — 2026-12-04
 
 Reviewed the governed delta through `7903ea59bcda09fa6bf8387434bc87baabd5913d`: `agentbox.toml` adds one flat key, `[sovereign_mesh].junkiejarvis_investigate = true`, with its comment, directly after `junkiejarvis_clarify_before_acting`; no other key changes. The key gates the JunkieJarvis problem investigator (ADR-2088 amendment) and fails closed. Nothing this record governs (The agentbox 38xxx bands below 38400 are all reserved, so colloquy and settlement move to 38400-38499) changes meaning; the decision holds. Activation is not claimed by this source check.
+
+## Scoped qwen4 model-id verification — 2026-12-04
+
+Reviewed the governed delta through `9516b9cb30ead73da53f83f4848dd89c1e0d04e3`: `agentbox.toml` changes three model ids from Qwen3.8 names to `qwen4-35b-a3b` (`[skills.ontology.condense].model`, the Loom rung of the `diagram-polish` route, `[poker_coach].model`); no key is added or removed. The Loom now serves Qwen4-35B-A3B and its façade answers any model name, so these are naming changes behind the model-swap door. Nothing this record governs (The agentbox 38xxx bands below 38400 are all reserved, so colloquy and settlement move to 38400-38499) changes meaning; the decision holds. Activation is not claimed by this source check.
