@@ -7,10 +7,10 @@ implementation_status: complete
 activation_status: live
 supersedes: []
 superseded_by: []
-verified_commit: c318181983cd1b737f6b89a9a66ba34a6961eb15
-verified_paths: [management-api/lib/junkiejarvis-clarify.js, management-api/lib/junkiejarvis-agent.js, management-api/lib/jj-items.js, management-api/lib/jj-investigator.js, management-api/lib/jj-escalate.js, tests/sovereign/jj-investigator.test.js, tests/sovereign/jj-approval.node-test.js, management-api/server.js, scripts/dream-forum-suggestions.mjs, scripts/run-junkiejarvis.cjs, tests/sovereign/junkiejarvis-clarify.test.js, tests/sovereign/junkiejarvis-dm-send.test.js, tests/sovereign/dream-forum-suggestions-jj-gate.test.js]
+verified_commit: 42b506d15a90aed75f900873a01ecc59246e2056
+verified_paths: [management-api/lib/junkiejarvis-clarify.js, management-api/lib/junkiejarvis-agent.js, management-api/lib/jj-items.js, management-api/lib/jj-investigator.js, management-api/lib/jj-escalate.js, management-api/lib/jj-governance.js, tests/sovereign/jj-investigator.test.js, tests/sovereign/jj-approval.node-test.js, management-api/server.js, scripts/dream-forum-suggestions.mjs, scripts/run-junkiejarvis.cjs, tests/sovereign/junkiejarvis-clarify.test.js, tests/sovereign/junkiejarvis-dm-send.test.js, tests/sovereign/dream-forum-suggestions-jj-gate.test.js]
 owner: jjohare
-review_trigger: any change to the clarity signals, MIN_SPECIFICITY, the 7-day expiry, or the forum-suggestions ingest path; any change to the investigator sandbox (snapshot, OpenCode permissions, child environment), the probe allow-list, or the escalation approval rule
+review_trigger: any change to the clarity signals, MIN_SPECIFICITY, the 7-day expiry, or the forum-suggestions ingest path; any change to the investigator sandbox (snapshot, OpenCode permissions, child environment), the probe allow-list, or the escalation approval rule, including who may approve, the admin lookup, and what a governance card may carry
 repo: agentbox
 ---
 
@@ -325,4 +325,52 @@ The nightly gate above still governs the forum-suggestions tenant unchanged. Thi
   - **The verdict:** clarify by DM. Its six citations all resolve, and the cited settings line was spot-checked.
   - **The conclusion:** the preview service is healthy and both sites are allow-listed, so the stale-app-shell or preview-switch questions follow. This matches the operator-side diagnosis of 2026-12-03.
 - `node scripts/adr-index-gen.js docs/adr --check` passes.
+
+## Amendment — 2026-12-04 (b): approval via governance panel, any admin (`42b506d15`)
+
+Approval authority for the deploy-capable escalation changes, so it is recorded here. Decided by the operator on 2026-12-04.
+
+**Decision.**
+- **Who may approve.** Any forum admin, not only beema. "Admin" means a FRESH `GET /api/check-whitelist?pubkey=` on the forum relay (`FORUM_RELAY_URL`) answering `isAdmin: true` at decision time. There is no cache for decisions. A timeout (5 s), network error, non-2xx, non-JSON or non-boolean answer is "not admin". Delegated `reviewer`s, whom the relay lets write 31403, fail this check and are ignored.
+- **The panel.** JunkieJarvis publishes a 31400, `d=jj-escalations`, titled "Member problem escalations", with the actions approve, reject and amend (`lib/jj-governance.js`, built with `agent-control-surface`).
+- **The card.** Each item awaiting approval gets one 31402 with `d=<item id>`, `a=31400:<jj>:jj-escalations`, `priority`/`risk-tier` `high`, and a fixed `title` "Member problem escalation jj-xxxxxx". It carries nothing derived from member text: only the item id, the zone's public display name, the brief's sha256, the risk tier and a fixed instruction line saying the brief is private and that decision text is public. Governance kinds are served to any socket and have no scoping field, which is why.
+- **Reading the brief.** Admins read it by DM: `brief jj-xxxxxx`. JunkieJarvis checks that the sealer is the rumor author, then runs the admin lookup (a 60-second cache is allowed here only), then replies over NIP-17 with the frozen brief and its hash. A non-admin gets the same fixed refusal whether or not the item exists. beema still receives the brief proactively.
+- **Accepting a 31403.** It counts only when all of these hold:
+  - the signature verifies, checked on a clone, because nostr-tools caches a verified flag on the event object;
+  - it is not signed by JunkieJarvis's own key;
+  - its `d` is the item's;
+  - its plain `e` is exactly the 31402 id recorded for the item, so a republished card does not inherit old approvals;
+  - the action is approve, reject or amend (an amend needs a non-empty `diff` of at most 4,000 characters);
+  - the admin lookup passes.
+- **Ordering.** Decisions are handled one at a time, and the first valid one wins (`approve` stays single-use). After a restart, the stored backlog is read and applied oldest first. Because 31403 is replaceable per signer per `d`, the backlog holds only each admin's latest decision. A conflicting decision that arrives after the Claude session has started is DMed to beema once and not acted on. The approver's pubkey, npub, channel (`panel` or `dm`) and 31403 id are recorded in the ledger.
+- **Amend.** An amend is an approval with an amendment. The frozen brief becomes `brief + "\n\nOperator amendment (<npub>):\n" + diff`. It is re-hashed, the original hash is kept in `originalBriefHash`, and Claude receives exactly the amended text. The prompt names the approver and the channel.
+- **Reject.** On either path, a reject now closes the item as `declined`. The reporter is told, on their own surface, in fixed words that quote nothing. Before this amendment, reject marked the item `failed` and told only beema.
+- **DM fallback.** `approve jj-xxxxxx <hash ≥ 8 hex>` and `reject jj-xxxxxx` are accepted from any verified admin, under the same sealer check and fresh lookup, and the hash is still required. When someone other than beema decides, beema is copied.
+- **Withdrawal.** The card is withdrawn with a kind 5 carrying `e`, `a` and `k`. This happens on resolve, decline, failure and expiry, including the hourly `expire()` and an expiry found inside `approve()`. Restart recovery withdraws the cards of orphaned escalations, publishes a card for any item that is waiting without one, and re-subscribes to 31403 for live cards without republishing them, since republishing would change their ids.
+- **Degradation.** Panel, card and withdrawal writes go only to the forum relay entry among `NOSTR_RELAYS`, through `publishSigned`. A card is recorded only after the relay answers OK. Any refusal (relay, signer or configuration) is logged at warn once, and beema's request DM then says the card could not be published. The DM path is unaffected.
+
+**Consequences.**
+- **A relay outage now blocks beema too.** Fail-closed applies uniformly: while check-whitelist cannot answer, no one can approve, reject or read a brief. This is deliberate.
+- **More people can start a deploy-capable session.** That authority now extends to every forum admin, as the relay records them at decision time. Removing an admin removes it on their next decision.
+- **Decision text is public.** Each card says so. An admin who quotes member posts in a reason or amendment publishes them.
+- **Panel writes are refused today: JunkieJarvis is not in `agent_registry`.** The relay admits 31400/31402 only from active registry rows (`nip_handlers.rs:1440-1447`). The public `GET /api/agents/disclosure` lists `junkiejarvis` with `registered: false`, which is a config ingress entry merged in at read time, not a D1 row (`agent_disclosure.rs`). Until an admin registers it (a NIP-98 `POST /api/governance/agents/register` to the auth worker, or the forum's agent roster), the panel path stays dormant and approvals continue by DM. The registration is a stored-data change and needs the operator's word.
+- **No panel under identity-port mode.** The identity-port ACL grants 31400/31402/5 only to an `agent_governance` key that signs nothing else (`acl.rs`). JunkieJarvis's key signs DMs and channel posts, so under `role_isolation` the signer refuses those kinds, and the panel degrades the same way.
+- **Activation needs a rebuild.** Nothing here is live until the operator rebuilds the agentbox.
+
+**Verification.**
+- `tests/sovereign/jj-investigator.test.js` has 70 tests. The new ones cover:
+  - the builders, including a serialisation test showing that neither the brief, the title, any stored turn, nor the reporter, topic or channel ids appear in the card;
+  - the binding, signature and outcome rules;
+  - the fail-closed lookup and its uncached decisions;
+  - amend hashing and reject;
+  - degradation, logged once;
+  - approve, amend and reject on the panel;
+  - non-admin, reviewer, failed-lookup, self-signed, forged and stale-card decisions;
+  - first-wins ordering and the conflict note;
+  - backlog ordering;
+  - DM approval by any admin, and `brief` for admins and non-admins;
+  - expiry and recovery withdrawal.
+- `tests/sovereign/jj-approval.node-test.js` has 11 tests over real crypto: real Schnorr-signed 31403s (admin, non-admin key, self-signed, wrong `e`, tampered after verification, stale republish, amend), and real NIP-17 `approve` and `brief` from a non-beema admin and from a stranger.
+- `governance-producer-contract.node-test.mjs` checks the panel and the card against `contracts/governance/v1`.
+- `tests/sovereign/` passes: 79 suites, 1,345 tests. `npm run test:node` passes: 336, with 8 todo known violations, none new.
 
