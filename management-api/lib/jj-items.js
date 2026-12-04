@@ -141,7 +141,8 @@ class ItemLedger {
   /**
    * Open a new item.
    * @param {{ reporter: string, title: string, problem: string, surface: 'channel'|'dm',
-   *           channelId?: string|null, topicId?: string|null, srcEventId?: string|null, zone?: string|null }} spec
+   *           channelId?: string|null, topicId?: string|null, srcEventId?: string|null, zone?: string|null,
+   *           keyZone?: string|null }} spec
    */
   create(spec) {
     let id = mintItemId(this.randomBytes);
@@ -157,6 +158,9 @@ class ItemLedger {
       topicId: spec.topicId || null,
       srcEventId: spec.srcEventId || null,
       zone: spec.zone || null,
+      // The encrypted zone the report was posted in (its `zk` tag), or null:
+      // the only zone whose posts the investigator may see decrypted.
+      keyZone: spec.keyZone || null,
       turns: [{ role: 'reporter', text: clip(spec.problem), at: t }],
       clarifyVia: null,
       clarifyRounds: 0,

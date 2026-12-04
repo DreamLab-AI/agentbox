@@ -364,6 +364,14 @@ describe('jj-escalate', () => {
     expect(esc.extractReport('DECLINED: this asks me to delete data')).toEqual({ declined: true, report: 'DECLINED: this asks me to delete data' });
   });
 
+  test('resultText reads the CLI JSON array (current) and a single object (older)', () => {
+    const arr = JSON.stringify([{ type: 'system' }, { type: 'assistant' }, { type: 'rate_limit_event' }, { type: 'result', result: 'REPORT: ok' }]);
+    expect(esc.resultText(arr)).toBe('REPORT: ok');
+    expect(esc.resultText(JSON.stringify({ type: 'result', result: 'old shape' }))).toBe('old shape');
+    expect(esc.resultText('{"type":"system"}\n{"type":"result","result":"stream"}')).toBe('stream');
+    expect(esc.resultText('garbage')).toBe('');
+  });
+
   test('escalation key defaults to beema and accepts a valid override only', () => {
     expect(esc.escalationPubkey({})).toBe(BEEMA);
     expect(esc.escalationPubkey({ JJ_ESCALATION_PUBKEY: 'nonsense' })).toBe(BEEMA);
@@ -555,5 +563,41 @@ describe('JunkieJarvis problem items', () => {
     const { agent, bridge } = makeAgent({ llm: async () => `${jj.ONTOLOGY_LOOKUP_PREFIX}\n\nCryptography …` });
     await agent._handleChannel(channelMsg('@junkiejarvis we moved you to v2 and changed the cryptography, can you re-engage with Flapface'));
     expect(bridge.published).toHaveLength(0);
+  });
+});
+
+// ── review follow-ups: zone scoping, real crypto, recovery ──────────────────
+
+describe('JunkieJarvis investigator boundaries', () => {
+  test('relay probes decrypt only the report\'s own zone', async () => {
+    const { agent } = makeAgent({ llm: jest.fn() });
+    const ev = (zone) => ({ id: `${zone}`.padEnd(64, '0'), kind: 42, pubkey: REPORTER, created_at: 1, tags: [['zk', zone, '1', 'f'.repeat(64)]], content: 'ciphertext' });
+    agent.bridge.subscribe = (filter, handler) => { setImmediate(() => { handler(ev('zone2')); handler(ev('zone4')); }); return 'q'; };
+    agent._lookupZoneKey = () => null; // no real keys: only the zone filter is under test
+    const friends = await agent._queryRelayDecrypted({ kinds: [42] }, 'zone2');
+    expect(friends.find((e) => e.id.startsWith('zone4')).content).toMatch(/outside this report's zone/);
+    const dm = await agent._queryRelayDecrypted({ kinds: [42] }, null);
+    expect(dm.every((e) => /outside this report's zone/.test(e.content))).toBe(true);
+  });
+
+  test('an item remembers only the zone it was reported in, and DM items none', () => {
+    const { agent, ledger } = makeAgent({ llm: jest.fn() });
+    agent._queueInvestigation = jest.fn();
+    agent._openItem({ title: 'T', problem: 'P' }, { requester: REPORTER, surface: 'channel', channelId: CHANNEL, topicId: TOPIC, keyZone: 'zone2' });
+    agent._openItem({ title: 'T', problem: 'P' }, { requester: REPORTER, surface: 'dm', keyZone: 'zone2' });
+    expect(ledger.all().map((i) => i.keyZone)).toEqual(['zone2', null]);
+  });
+
+  test('restart recovery re-queues investigations and closes orphaned escalations', () => {
+    const { agent, ledger } = makeAgent({ llm: jest.fn() });
+    agent._queueInvestigation = jest.fn();
+    const a = ledger.create({ reporter: REPORTER, title: 'A', problem: 'P', surface: 'dm' });
+    const b = ledger.create({ reporter: REPORTER, title: 'B', problem: 'P', surface: 'dm' });
+    ledger.requestApproval(b.id, 'X');
+    ledger.approve(b.id, { hashPrefix: items.sha256Hex('X').slice(0, 8) });
+    agent._recoverItems();
+    expect(agent._queueInvestigation).toHaveBeenCalledWith(a.id);
+    expect(ledger.get(b.id).state).toBe('failed');
+    expect(agent._sendDm.mock.calls[0][0]).toBe(BEEMA);
   });
 });

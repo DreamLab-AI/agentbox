@@ -66,6 +66,28 @@ function extractReport(resultText) {
 }
 
 /**
+ * The final `result` text from `claude -p --output-format json`. This CLI
+ * version prints ONE JSON array of messages (system, assistant, …, result);
+ * older ones printed a single result object. Both are accepted; a
+ * line-delimited stream falls back to its last parsable line.
+ */
+function resultText(stdout) {
+  const s = String(stdout || '').trim();
+  const pick = (v) => {
+    if (Array.isArray(v)) {
+      const r = [...v].reverse().find((m) => m && m.type === 'result');
+      return r && typeof r.result === 'string' ? r.result : '';
+    }
+    return v && typeof v.result === 'string' ? v.result : '';
+  };
+  try { return pick(JSON.parse(s)); } catch { /* not one document */ }
+  for (const line of s.split('\n').reverse()) {
+    try { const r = pick(JSON.parse(line)); if (r) return r; } catch { /* next */ }
+  }
+  return '';
+}
+
+/**
  * Run the escalated Claude session.
  * @returns {Promise<{ ok: boolean, declined: boolean, report: string, timedOut: boolean }>}
  */
@@ -88,11 +110,7 @@ function runEscalation(item, { spawnImpl = spawn, cwd = path.join(os.homedir(), 
     });
     child.on('close', (code) => {
       clearTimeout(timer);
-      let result = '';
-      try {
-        const json = JSON.parse(out.trim().split('\n').filter(Boolean).pop() || '{}');
-        result = typeof json.result === 'string' ? json.result : '';
-      } catch { result = ''; }
+      const result = resultText(out);
       if (timedOut) return resolve({ ok: false, declined: false, timedOut: true, report: 'the escalated session timed out' });
       if (!result) return resolve({ ok: false, declined: false, timedOut: false, report: `the escalated session exited with code ${code} and no report` });
       const { declined, report } = extractReport(result);
@@ -105,6 +123,7 @@ module.exports = {
   runEscalation,
   escalationPrompt,
   extractReport,
+  resultText,
   escalationPubkey,
   DEFAULT_ESCALATION_PUBKEY,
   ESCALATION_TIMEOUT_MS,

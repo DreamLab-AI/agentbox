@@ -914,6 +914,7 @@ class JunkieJarvisAgent {
     // (c) topics where an open item waits on its reporter's answer: members do
     // not always @-mention JunkieJarvis when they reply in the thread.
     if (this.investigating) {
+      this._recoverItems();
       this._refreshTopicWatch();
       this._expiryTimer = setInterval(() => {
         try {
@@ -969,6 +970,25 @@ class JunkieJarvisAgent {
       this._topicKey = '';
     }
     if (this._expiryTimer) { clearInterval(this._expiryTimer); this._expiryTimer = null; }
+  }
+
+  /**
+   * After a restart: re-queue items that were mid-investigation, and close
+   * escalations whose Claude session died with the process (telling the
+   * operator), so nothing is stranded in a working state forever.
+   */
+  _recoverItems() {
+    for (const it of this.items.open()) {
+      try {
+        if (it.state === 'investigating') {
+          this._queueInvestigation(it.id);
+        } else if (it.state === 'escalated') {
+          this.items.finishEscalation(it.id, { state: 'failed', outcome: 'interrupted by a restart' });
+          this._sendDm(this.escalationPubkey, `${it.id} ("${it.title}") was interrupted by a JunkieJarvis restart before the Claude session reported. Nothing was confirmed done; please check and re-raise it if needed.`)
+            .catch((err) => this._logErr('recover-dm', err));
+        }
+      } catch (err) { this._logErr('recover', err); }
+    }
   }
 
   /** (Re)subscribe to the topics whose items wait on a thread reply. */
@@ -1233,9 +1253,11 @@ class JunkieJarvisAgent {
 
     const root = channelRootTag(event);
     const zone = channelZone(event);
+    const zk = zoneKeys.parseZk(rawEvent.tags);
     const reply = await this._think(userText, {
       zone, requester: asker, requestId: event.id, surface: 'channel',
       channelId: root ? root.id : null, topicId, srcEvent: event,
+      keyZone: zk ? zk.zone : null,
     });
     if (reply == null) {
       this.logger.warn({ asker }, 'junkiejarvis brain unavailable — staying silent in channel');
@@ -1429,6 +1451,7 @@ class JunkieJarvisAgent {
         topicId: ctx.topicId || null,
         srcEventId: ctx.srcEvent ? ctx.srcEvent.id : null,
         zone: ctx.zone || null,
+        keyZone: ctx.surface === 'channel' ? (ctx.keyZone || null) : null,
       });
       this.logger.info({ item: item.id, surface: item.surface }, 'junkiejarvis opened a problem item');
       this._queueInvestigation(item.id);
@@ -1454,7 +1477,7 @@ class JunkieJarvisAgent {
       res = await this.investigate(item, {
         thread,
         fetchImpl: this.fetchImpl || globalThis.fetch,
-        queryRelay: (filter) => this._queryRelayDecrypted(filter),
+        queryRelay: (filter) => this._queryRelayDecrypted(filter, item.keyZone || null),
       });
     } catch (err) {
       res = { verdict: null, error: err && err.message };
@@ -1475,9 +1498,12 @@ class JunkieJarvisAgent {
         return this._requestEscalation(item, { verdict: { ...v, escalation: { ...v.escalation, why: `still unclear after ${item.clarifyRounds} rounds of questions` } } });
       }
       const via = item.surface === 'dm' || !item.channelId ? 'dm' : v.askVia;
-      const text = v.questions.length === 1
-        ? v.questions[0]
-        : `A few questions so I can pin this down:\n${v.questions.map((q, i) => `${i + 1}. ${q}`).join('\n')}`;
+      // The agent's reply usually explains what it already checked; post it
+      // when present, else the bare questions.
+      const text = v.reply
+        || (v.questions.length === 1
+          ? v.questions[0]
+          : `A few questions so I can pin this down:\n${v.questions.map((q, i) => `${i + 1}. ${q}`).join('\n')}`);
       await this._deliver(item, text, via);
       this.items.askClarification(id, v.questions, via);
       this._refreshTopicWatch();
@@ -1498,11 +1524,19 @@ class JunkieJarvisAgent {
     await this._sendDm(item.reporter, text);
   }
 
-  /** Relay query whose zone-encrypted results are decrypted where a key is held. */
-  async _queryRelayDecrypted(filter) {
+  /**
+   * Relay query for the investigator. Zone-encrypted results are decrypted ONLY
+   * for `allowZone`, the zone the report was posted in; every other zone reads
+   * as redacted, as if no key were held. Otherwise a Friends member could ask
+   * the investigator to quote Family or Business posts back into their thread.
+   * A DM or plaintext-channel item passes null and sees no encrypted content.
+   */
+  async _queryRelayDecrypted(filter, allowZone = null) {
     const events = await zoneKeys.queryOnce(this.bridge, filter);
     return events.map((e) => {
       if (!zoneKeys.hasZkTag(e.tags)) return e;
+      const zk = zoneKeys.parseZk(e.tags);
+      if (!allowZone || !zk || zk.zone !== allowZone) return { ...e, content: '[encrypted — outside this report\'s zone]' };
       const out = zoneKeys.readOutcome(e, (z, ep) => this._lookupZoneKey(z, ep));
       if (out.type !== 'decrypted') return { ...e, content: '[encrypted — no key held]' };
       return out.sealed ? { ...out.sealed } : { ...e, content: out.text };
@@ -1514,8 +1548,8 @@ class JunkieJarvisAgent {
     if (!item.topicId) return [];
     try {
       const [root, replies] = await Promise.all([
-        this._queryRelayDecrypted({ ids: [item.topicId] }),
-        this._queryRelayDecrypted({ kinds: [KIND_CHANNEL_MESSAGE], '#e': [item.topicId], limit: 40 }),
+        this._queryRelayDecrypted({ ids: [item.topicId] }, item.keyZone || null),
+        this._queryRelayDecrypted({ kinds: [KIND_CHANNEL_MESSAGE], '#e': [item.topicId], limit: 40 }, item.keyZone || null),
       ]);
       const seen = new Set();
       return [...root, ...replies]
