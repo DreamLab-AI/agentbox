@@ -7,7 +7,7 @@ implementation_status: complete
 activation_status: staged
 supersedes: []
 superseded_by: []
-verified_commit: 2496889c00ec939f8c70f82e509304b38972f638
+verified_commit: 2979164769ca772419d9a6cbfb7380ff10f01e44
 verified_paths: [ontology/decision-layer.ttl, ontology/decision-layer.ofn, ontology/test_decision_layer.py, NOTICE]
 owner: jjohare
 review_trigger: a new memory-ontology release that renames or removes a temporal term named here, or a loader that reads ontology/decision-layer.ttl at runtime
@@ -38,4 +38,4 @@ ADR-2220 gave version 2 of the `dl:` vocabulary its own closure terms because th
 - A reasoner loading only this file sees `temporal:Closure` as undeclared.
 
 ## Verification
-At the verified commit's successor: `python3 ontology/test_decision_layer.py` passes; both files parse (rdflib for the TTL, the test's reader for the OFN). Jena `shacl validate` with the v0.4.0 temporal shapes reported `sh:conforms true` for a classic-reified version and a closure carrying `dl:reason`.
+At the verified commit: `python3 ontology/test_decision_layer.py` passes; both files parse (rdflib for the TTL, the test's reader for the OFN). Jena `shacl validate` with the v0.4.0 temporal shapes reported `sh:conforms true` for a classic-reified version and a closure carrying `dl:reason`.
