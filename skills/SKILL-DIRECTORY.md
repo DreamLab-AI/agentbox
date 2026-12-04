@@ -1,6 +1,6 @@
 # Skill Directory -- Comprehensive Inventory and Decision Tree
 
-> **127 active skills**. Categorised inventory (Artefact 1), decision tree (Artefact 2), composition patterns, MCP summary. Skills self-trigger from their frontmatter `description`; the always-loaded subsets are `registered-skills.txt` (Claude Code) and `codex-registered-skills.txt` (Codex); everything else is reached through `skill-router` (`/route`) and its generated `references/routing-table.md`. Facts here are gated: `scripts/skill-count-check.js` (count), `lint-skills.sh` (every skill named here, section map, routing table current).
+> **128 active skills**. Categorised inventory (Artefact 1), decision tree (Artefact 2), composition patterns, MCP summary. Skills self-trigger from their frontmatter `description`; the always-loaded subsets are `registered-skills.txt` (Claude Code) and `codex-registered-skills.txt` (Codex); everything else is reached through `skill-router` (`/route`) and its generated `references/routing-table.md`. Facts here are gated: `scripts/skill-count-check.js` (count), `lint-skills.sh` (every skill named here, section map, routing table current).
 > Updated 2026-09-09 (estate re-audit for Fable 5.1 / GPT-6 Astra workloads; history in `CHANGELOG.md` and `docs/adr/`). Reference this file from CLAUDE.md for intelligent routing.
 
 ---
@@ -32,13 +32,13 @@
 
 ---
 
-## Artefact 1: Categorised Skill Inventory (127 Active Skills)
+## Artefact 1: Categorised Skill Inventory (128 Active Skills)
 
 ### Context, Discovery, and Session Management
 
 | Skill | MCP | Key Capability | When to Choose |
 |-------|-----|----------------|----------------|
-| `skill-router` | No | **Unified dispatcher** for 127 skills. `/route [task]` classifies intent and routes to optimal skill. Single entry point | Don't know which skill to use — describe your task and get routed |
+| `skill-router` | No | **Unified dispatcher** for 128 skills. `/route [task]` classifies intent and routes to optimal skill. Single entry point | Don't know which skill to use — describe your task and get routed |
 | `lazy-fetch` | Yes | 25 MCP tools: context hydration, plan tracking, blueprints, PRD-to-sprints, security scanning, persistent memory | Starting a new session, managing context across tasks, tracking phased plans, running autonomous PRD execution |
 | `skill-builder` | No | Create new Claude Code skills with YAML frontmatter and progressive disclosure | Building new custom skills for the skills directory |
 | `skill-tuning` | No | Empirically optimize an existing skill against a measurable reward via the SkillOpt loop + noise-robust held-out A/B (single-optimizer vs mesh arms). Live harness in skillopt-lab | Tuning a skill by evidence — raising an agent's success rate on a bounded scoreable task, not eyeballing prose |
@@ -167,7 +167,8 @@ Testing is integrated into `visioncraft` (TDD agents) and `sparc-methodology` (T
 | Skill | MCP | Key Capability | When to Choose |
 |-------|-----|----------------|----------------|
 | `citation-audit` | No | Mechanical citation audit of a finished document (Verity method, MIT): sources delivered to disk, quotations matched by script (exact, segmented across marked ellipses and brackets, fuzzy with removed qualifiers named, whole-corpus search before flagging), pinpoint range, existence by title; rounds with approval gates, Flag/Research/Pass rulings and precedents, versioned severity-sorted report regenerated from disk (`citation-audit.mjs`) | Before signing, filing or relying on a brief, advice, report, paper or AI draft whose citations have not been mechanically verified |
-| `uk-legal` | No | England and Wales legal workflows (Mike workflows, MIT; Andrew Bird's UK litigation skills, Apache-2.0): contract review by checklist or firm playbook with a verbatim-quote gate (`review-findings.mjs`), redline reduction, issues lists, comparison, key terms, proofreading, letters before claim, disclosure lists, chronologies, premortems, cold-read/attack/debate/scorecard verification; authorities looked up on legislation.gov.uk and Find Case Law with extent and currency (`uk-sources.mjs`) | Any UK contract, dispute or legal document; checking whether a statute or case says what is claimed and is in force |
+| `eu-ai-act` | No | EU Artificial Intelligence Act work (MateMatic Solutions' AI Act triage and privilege preflight via mike-workflows, MIT): eight-step triage card (AI system, prohibited, high-risk, GPAI, transparency, operator role, territorial scope, obligation map with dates), obligations by role, Digital Omnibus changes; current consolidated text and amending acts from the Publications Office (`eu-sources.mjs`) | A UK or other business building, selling or deploying AI that reaches the EU market; what the AI Act requires and from when |
+| `uk-legal` | No | England and Wales legal workflows (Mike workflows, MIT; Andrew Bird's UK litigation skills, Apache-2.0): contract review by checklist or firm playbook with a verbatim-quote gate (`review-findings.mjs`), tabular review of many documents (`tabular-findings.mjs`), drafting from England and Wales templates (MSA, UK GDPR DPA, design partner), UK GDPR and the Data (Use and Access) Act 2025, the rules binding a filing, redline reduction, issues lists, comparison, key terms, proofreading, letters before claim, disclosure lists, chronologies, premortems, cold-read/attack/debate/scorecard verification; authorities looked up on legislation.gov.uk and Find Case Law with extent and currency (`uk-sources.mjs`) | Any UK contract, dispute or legal document; checking whether a statute or case says what is claimed and is in force |
 
 ### Documentation and Reports
 
@@ -311,7 +312,7 @@ Answer these questions in order. Stop at the first match.
 
 ```
 Q0: Unsure which skill handles your task?
-    --> /route [describe task]  (skill-router — intelligent dispatcher for all 127 skills)
+    --> /route [describe task]  (skill-router — intelligent dispatcher for all 128 skills)
 
 Q1: Is the task about an EXISTING skill that is deprecated?
     YES --> Use its replacement (see Deprecated table above)
@@ -802,8 +803,12 @@ Q: What legal or citation task?
     |       --> citation-audit  (sources delivered to disk; UK sources via uk-legal's uk-sources.mjs)
     |
     +-- UK (England and Wales) contract, dispute or legal document
-            --> uk-legal  (review, negotiation, litigation, verification; authorities from legislation.gov.uk / Find Case Law)
-                then citation-audit before anything with citations goes out
+    |       --> uk-legal  (review, tabular review, drafting, UK GDPR, negotiation, litigation, verification;
+    |                      authorities from legislation.gov.uk / Find Case Law)
+    |           then citation-audit before anything with citations goes out
+    |
+    +-- EU AI Act: classification, obligations, dates
+            --> eu-ai-act  (current consolidated text from the Publications Office, never recalled)
 ```
 
 ### [P] 3D, Game, and Spatial Computing
@@ -873,6 +878,7 @@ Some tasks benefit from combining skills. Common compositions:
 | Swarm with automated hooks | `swarm-advanced` | `hooks-automation` |
 | Architecture review before feature build | `human-architect-mindset` | `visioncraft` |
 | UK contract review with checked authorities | `uk-legal` | `citation-audit` |
+| EU AI Act triage for a UK product | `eu-ai-act` | `uk-legal` (UK GDPR automated decisions), `citation-audit` |
 | Hallucination audit of a brief or report | `citation-audit` | `uk-legal` (UK sources), `web-researcher` (academic and web sources) |
 
 ---

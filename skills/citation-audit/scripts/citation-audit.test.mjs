@@ -11,6 +11,7 @@ import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 
 import {
+  extractEuLegislation,
   normaliseSource, extractCitations, extractLegislation, extractQuotations, attributeQuotes,
   exactMatch, fuzzyMatch, tokens, classify, segmentsOf, nameMatches, paragraphCount, pinpointNear,
   caseNameBefore, characterisations, indexTokens, fileToText, unescapeMarkdown,
@@ -202,4 +203,17 @@ test('docx through pandoc: escaped brackets and footnotes still attribute (needs
 test('CLI: usage error exits 2', () => {
   const io = { log() {}, error() {} };
   assert.equal(main([], io), 2);
+});
+
+test('extractEuLegislation: both numbering orders, old directives, aliases and article pinpoints; UK GDPR is not EU', () => {
+  const t = 'Under Article 6(2) of Regulation (EU) 2024/1689 and Regulation (EC) No 1907/2006, Directive 95/46/EC was repealed; see Directive (EU) 2022/2555, Article 50 of the AI Act and EU GDPR, art 28(3)(a). The UK GDPR differs.';
+  const got = extractEuLegislation(t).map((c) => [c.key, c.celex, c.pinpoint]);
+  assert.deepEqual(got, [
+    ['Regulation (EU) 2024/1689, Article 6', '32024R1689', '6(2)'],
+    ['Regulation (EC) No 1907/2006', '32006R1907', null],
+    ['Directive (EU) 2022/2555', '32022L2555', null],
+    ['Directive 95/46/EC', '31995L0046', null],
+    ['Regulation (EU) 2024/1689, Article 50', '32024R1689', '50'],
+    ['Regulation (EU) 2016/679, Article 28', '32016R0679', '28(3)(a)'],
+  ]);
 });

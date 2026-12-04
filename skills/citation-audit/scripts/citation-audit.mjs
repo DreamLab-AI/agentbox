@@ -117,6 +117,7 @@ export function extractCitations(text, profile = 'uk') {
       add(`[${year}] ${vol ? vol + ' ' : ''}${series} ${page}`, 'uk-report', m.index, { caseName: caseNameBefore(text, m.index) });
     }
     for (const leg of extractLegislation(text)) add(leg.key, leg.kind, leg.index, leg);
+    for (const eu of extractEuLegislation(text)) add(eu.key, eu.kind, eu.index, eu);
   }
   if (profile === 'us') {
     const us = /\b(\d{1,4})\s+(U\.S\.|S\.\s?Ct\.|L\.\s?Ed\.(?:\s?2d)?|F\.(?:\s?(?:2d|3d|4th))?|F\.\s?Supp\.(?:\s?(?:2d|3d))?|F\.\s?App'x)\s+(\d{1,5})/g;
@@ -125,6 +126,57 @@ export function extractCitations(text, profile = 'uk') {
   for (const m of text.matchAll(/\b10\.\d{4,9}\/[^\s"<>)\]]+[^\s"<>)\].,;]/g)) add(`doi:${m[0]}`, 'doi', m.index);
   if (profile === 'generic') for (const m of text.matchAll(/https?:\/\/[^\s"<>)\]]+[^\s"<>)\].,;]/g)) add(m[0], 'url', m.index);
   return [...found.values()];
+}
+
+/** Short names that stand for one EU act, so "Article 50 of the AI Act" resolves. */
+export const EU_ALIASES = { 'AI Act': { celex: '32024R1689', label: 'Regulation (EU) 2024/1689' }, 'EU GDPR': { celex: '32016R0679', label: 'Regulation (EU) 2016/679' } };
+const EU_TYPE = { Regulation: 'R', Directive: 'L', Decision: 'D' };
+
+/** CELEX number for an EU act: sector 3, year, type letter, number padded to four. */
+export function euCelex(type, year, num) {
+  return `3${year}${EU_TYPE[type]}${String(num).padStart(4, '0')}`;
+}
+
+/**
+ * EU legislation references: "Regulation (EU) 2024/1689" (year/number since
+ * 2015), "Regulation (EC) No 1907/2006" (number/year before), "Directive
+ * 95/46/EC", "Directive (EU) 2022/2555", and "Article 50 of the AI Act" or
+ * "EU GDPR, art 28". An "Article N of" lead becomes the pinpoint; the key
+ * names the article so each provision is delivered once.
+ */
+export function extractEuLegislation(text) {
+  const out = [];
+  const lead = (index) => {
+    const m = text.slice(Math.max(0, index - 60), index).match(/\b(?:Article|Art\.?|art\.?)\s+(\d+[a-z]?)((?:\(\d+[a-z]?\))*(?:\([a-z]+\))?)\s+(?:of\s+)?(?:the\s+)?$/);
+    return m ? { article: m[1], pinpoint: m[1] + (m[2] || '') } : null;
+  };
+  const push = (type, year, num, index, art, label) => {
+    const celex = euCelex(type, year, num);
+    out.push({ key: `${label}${art ? `, Article ${art.article}` : ''}`, kind: 'eu-legislation', index, celex, label, article: art?.article || null, pinpoint: art?.pinpoint || null });
+  };
+  const re = /\b(Regulation|Directive|Decision)\s+\((EU|EC|EEC|Euratom)\)\s+(No\.?\s+)?(\d{1,4})\/(\d{1,4})\b/g;
+  for (const m of text.matchAll(re)) {
+    const [, type, inst, no, a, b] = m;
+    const [year, num] = no ? [b, a] : [a, b];
+    if (!/^\d{4}$/.test(year)) continue;
+    push(type, year, num, m.index, lead(m.index), `${type} (${inst}) ${no ? `No ${a}/${b}` : `${a}/${b}`}`);
+  }
+  for (const m of text.matchAll(/\bDirective\s+(\d{2}|\d{4})\/(\d{1,4})\/(EC|EEC|EU)\b/g)) {
+    const y = m[1].length === 2 ? (Number(m[1]) > 50 ? `19${m[1]}` : `20${m[1]}`) : m[1];
+    push('Directive', y, m[2], m.index, lead(m.index), `Directive ${m[1]}/${m[2]}/${m[3]}`);
+  }
+  const names = Object.keys(EU_ALIASES).join('|');
+  const alias = (name, art, index) => {
+    const a = EU_ALIASES[name];
+    out.push({ key: `${a.label}, Article ${art.article}`, kind: 'eu-legislation', index, celex: a.celex, label: a.label, article: art.article, pinpoint: art.pinpoint });
+  };
+  for (const m of text.matchAll(new RegExp(`\\b(${names})\\b`, 'g'))) {
+    const before = lead(m.index);
+    const after = text.slice(m.index + m[0].length, m.index + m[0].length + 30).match(/^,?\s+(?:Article|Art\.?|art\.?)\s+(\d+[a-z]?)((?:\(\d+[a-z]?\))*(?:\([a-z]+\))?)/);
+    if (before) alias(m[1], before, m.index);
+    else if (after) alias(m[1], { article: after[1], pinpoint: after[1] + (after[2] || '') }, m.index);
+  }
+  return out;
 }
 
 /** The "X v Y" immediately before a citation, if there is one. */
@@ -518,7 +570,10 @@ export function cmdMatch(matter, opts = {}) {
     const e = manifest.entries[c.key] || {};
     if (!src) return { id, key: c.key, status: 'not-delivered', tier: 1, citedName: c.caseName || c.title || null, note: e.note || 'no source delivered for this authority' };
     const deliveredTitle = e.title || null;
-    const nm = c.kind === 'uk-legislation' ? nameMatches(c.title, deliveredTitle) : nameMatches(c.caseName, deliveredTitle);
+    // An EU act is named by its number: the delivered title must carry it.
+    const nm = c.kind === 'uk-legislation' ? nameMatches(c.title, deliveredTitle)
+      : c.kind === 'eu-legislation' ? (deliveredTitle ? deliveredTitle.includes(c.label.split(' ').pop()) : null)
+        : nameMatches(c.caseName, deliveredTitle);
     const extra = { extent: e.extent || null, unappliedEffects: e.unappliedEffects || [], currencyNote: e.currencyNote || null };
     if (nm === false) return { id, key: c.key, status: 'name-mismatch', tier: 1, citedName: c.caseName || c.title, deliveredTitle, note: 'the authority at this citation is not the one named', ...extra };
     const flags = [];

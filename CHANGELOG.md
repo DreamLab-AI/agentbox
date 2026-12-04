@@ -4,6 +4,23 @@ All notable changes to agentbox are documented here. Format inspired by [Keep a 
 
 ## [Unreleased]
 
+### Legal knowledge boundary, EU AI Act and the rest of the UK legal workflows (2026-12-04, ADR-2231)
+
+- Boundary: undated legal concepts live in the visionGraph ontology (proposed, not published),
+  dated law is read at the primary source at use, and method stays in the skill.
+- `eu-ai-act` (new): triage, obligations by role and class, and a privilege preflight under
+  English law, adapted from the MateMatic Solutions EU AI governance pack (mike-workflows, MIT).
+  `scripts/eu-sources.mjs` reads the current or as-at consolidation of an EU act from the
+  Publications Office CELLAR, lists amending acts, and steps back to the Official Journal text
+  when a consolidation is not served, saying so. Written against the AI Act as amended by the
+  Digital Omnibus on AI (Regulation (EU) 2026/1744).
+- `uk-legal`: tabular review with 12 column sets and `scripts/tabular-findings.mjs` (every cell
+  quote held to its own document); drafting with MSA, UK GDPR art 28 DPA and design partner
+  templates; corporate and finance checklists; a rule catcher; an in-their-own-words appendix;
+  a UK GDPR reference; `uk-sources.mjs lookup --full`.
+- `citation-audit` extracts EU legislation citations keyed by CELEX and article.
+- Four labelled routing cases. 128 skills.
+
 ### Citation audit and UK legal skills (2026-12-04, ADR-2230)
 
 - `citation-audit`: audits the citations of a finished document against delivered sources.

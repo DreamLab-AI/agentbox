@@ -18,7 +18,7 @@
 //
 // Commands:
 //   fetch  <matter> [--as-at YYYY-MM-DD] [--max-judgments 40] [--jurisdiction ew|s|ni]
-//   lookup "<neutral citation | Act or SI title>" [--section N | --regulation N | --article N | --schedule N] [--as-at YYYY-MM-DD]
+//   lookup "<neutral citation | Act or SI title>" [--section N | --regulation N | --article N | --schedule N | --annex N] [--as-at YYYY-MM-DD]
 //
 // <matter> is a citation-audit matter after `extract`; results land in
 // <matter>/sources/ and <matter>/work/manifest.json.
@@ -76,8 +76,8 @@ const TYPES_FOR = {
   Order: ['uksi', 'ssi', 'nisr', 'wsi'],
   Rules: ['uksi', 'ssi', 'nisr', 'wsi'],
 };
-const PROVISION_PATH = { section: 'section', regulation: 'regulation', article: 'article', schedule: 'schedule', rule: 'rule', paragraph: 'paragraph' };
-const EFFECT_PREFIX = { section: 's.', regulation: 'reg.', article: 'art.', schedule: 'Sch.', rule: 'r.', paragraph: 'para.' };
+const PROVISION_PATH = { section: 'section', regulation: 'regulation', article: 'article', schedule: 'schedule', annex: 'annex', rule: 'rule', paragraph: 'paragraph' };
+const EFFECT_PREFIX = { section: 's.', regulation: 'reg.', article: 'art.', schedule: 'Sch.', annex: 'Annex', rule: 'r.', paragraph: 'para.' };
 
 /** Canonical comparison form of a legislation title. */
 export function titleKey(t) {
@@ -129,7 +129,9 @@ export function provisionFromXml(xml, provisionType = null, provision = null) {
     || extentOf('Pblock|Chapter|Part|EUPart|EUChapter') || extentOf('Body|EURetained|Schedules')
     || rootExtent || null;
   const prospective = /\bStatus="Prospective"/.test(body);
-  const repealed = /<Repeal\b|>\s*\.\s*\.\s*\.\s*</.test(body) && stripMarkup(body).replace(/\s+/g, ' ').length < 400;
+  // Omitted text is a run of dots, often split across elements (UK GDPR art 77).
+  const flat = stripMarkup(body.replace(/<(Commentaries|CommentaryRef|Contents)[\s\S]*?<\/\1>/g, ' ')).replace(/\s+/g, ' ').trim();
+  const repealed = (/<Repeal\b/.test(body) || /(?:\.\s*){3,}$/.test(flat)) && flat.length < 400;
   return {
     title, valid, status, extent, prospective, repealed,
     unappliedEffects: unappliedEffectsFor(xml, provisionType, provision),
@@ -176,9 +178,15 @@ export async function resolveLegislation(title, opts = {}) {
 export async function fetchProvision(title, provisionType, provision, { asAt, jurisdiction = 'ew', ...opts } = {}) {
   const leg = await resolveLegislation(title, opts);
   if (!leg) return { ok: false, reason: `no exact title match for "${title}" on legislation.gov.uk` };
-  const path = provisionType && provision ? `/${PROVISION_PATH[provisionType]}/${provision}` : '';
-  const url = `${LEG}/${leg.id}${path}${asAt ? `/${asAt}` : ''}/data.xml`;
-  const { status, text } = await get(url, opts);
+  const at = (prov) => `${LEG}/${leg.id}${provisionType && prov ? `/${PROVISION_PATH[provisionType]}/${prov}` : ''}${asAt ? `/${asAt}` : ''}/data.xml`;
+  let url = at(provision);
+  let { status, text } = await get(url, opts);
+  // Inserted provisions are served with a trailing full stop (UK GDPR art 12A → article/12A.).
+  if (status === 404 && provision && /[A-Z]$/i.test(provision)) {
+    const alt = at(`${provision}.`);
+    const r = await get(alt, opts);
+    if (r.status === 200) { status = r.status; text = r.text; url = alt; }
+  }
   if (status !== 200) return { ok: false, reason: `${url} answered ${status}`, id: leg.id };
   const p = provisionFromXml(text, provisionType, provision);
   const notes = [];
@@ -245,14 +253,15 @@ export async function cmdFetch(matter, { asAt, maxJudgments = 40, jurisdiction =
   return { ...done, manual: manual.length, manualList: manualPath };
 }
 
-export async function cmdLookup(query, { section, regulation, article, schedule, asAt, jurisdiction = 'ew', ...opts } = {}) {
+export async function cmdLookup(query, { section, regulation, article, schedule, annex, asAt, jurisdiction = 'ew', full = false, ...opts } = {}) {
   if (/^\[\d{4}\]/.test(query.trim())) {
     const r = await fetchJudgment(query.trim(), opts);
     return r.ok ? { ...r, text: undefined, paragraphs: (r.text.match(/^\[(\d+)\]/gm) || []).length, opening: r.text.slice(0, 300) } : r;
   }
-  const [type, n] = section ? ['section', section] : regulation ? ['regulation', regulation] : article ? ['article', article] : schedule ? ['schedule', schedule] : [null, null];
+  const [type, n] = section ? ['section', section] : regulation ? ['regulation', regulation] : article ? ['article', article] : schedule ? ['schedule', schedule] : annex ? ['annex', annex] : [null, null];
   const r = await fetchProvision(query.trim(), type, n, { asAt, jurisdiction, ...opts });
-  return r.ok ? { ...r, text: r.text.slice(0, 600) } : r;
+  // A preview by default; --full when the wording itself is to be relied on.
+  return r.ok ? { ...r, text: full ? r.text : r.text.slice(0, 600), truncated: !full && r.text.length > 600 } : r;
 }
 
 // -------------------------------------------------------------------- CLI ----
@@ -271,7 +280,7 @@ export async function main(argv = process.argv.slice(2), io = console) {
   const { pos, opts } = parseArgs(argv);
   const [cmd, arg] = pos;
   if (!cmd || !arg || !['fetch', 'lookup'].includes(cmd)) {
-    io.error('usage: uk-sources.mjs fetch <matter> [--as-at YYYY-MM-DD] [--max-judgments 40] [--jurisdiction ew|s|ni]\n       uk-sources.mjs lookup "<citation | title>" [--section N|--regulation N|--article N|--schedule N] [--as-at YYYY-MM-DD]');
+    io.error('usage: uk-sources.mjs fetch <matter> [--as-at YYYY-MM-DD] [--max-judgments 40] [--jurisdiction ew|s|ni]\n       uk-sources.mjs lookup "<citation | title>" [--section N|--regulation N|--article N|--schedule N|--annex N] [--as-at YYYY-MM-DD] [--full]');
     return 2;
   }
   try {

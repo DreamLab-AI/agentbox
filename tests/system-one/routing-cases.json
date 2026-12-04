@@ -1658,6 +1658,38 @@
       "class": "near-neighbour",
       "provenance": "directory-derived",
       "late_discriminative": false
+    },
+    {
+      "prompt": "We're a London startup selling a CV-screening feature to recruiters in Germany and France. Does the EU AI Act catch us, is it high-risk, and from when?",
+      "expected_skill": "eu-ai-act",
+      "rationale": "Classifying a UK provider's system under the EU AI Act, with role, territorial reach and application dates, is eu-ai-act's triage; uk-legal excludes other jurisdictions and citation-audit checks finished documents.",
+      "class": "near-neighbour",
+      "provenance": "directory-derived",
+      "late_discriminative": true
+    },
+    {
+      "prompt": "What exactly did the Digital Omnibus on AI change for deployers, and which obligations already apply to us today?",
+      "expected_skill": "eu-ai-act",
+      "rationale": "Reading the amending regulation against the consolidated AI Act and computing what applies at a date is eu-ai-act's obligations reference; a web search would answer from commentary written before the consolidation.",
+      "class": "single",
+      "provenance": "directory-derived",
+      "late_discriminative": true
+    },
+    {
+      "prompt": "We have forty supplier contracts in a folder. Pull governing law, liability cap, termination notice and change of control into one table, with a quote for every cell.",
+      "expected_skill": "uk-legal",
+      "rationale": "A many-document review with a column set and a per-cell quote gate is uk-legal's tabular review; xlsx only builds a spreadsheet and citation-audit checks citations, not extracted terms.",
+      "class": "near-neighbour",
+      "provenance": "directory-derived",
+      "late_discriminative": true
+    },
+    {
+      "prompt": "Draft a UK GDPR article 28 data processing agreement for our SaaS platform, with the international transfer clause brought up to date with the Data (Use and Access) Act.",
+      "expected_skill": "uk-legal",
+      "rationale": "Drafting a processor agreement under UK GDPR with the transfer regime read from legislation.gov.uk is uk-legal's drafting workflow; eu-ai-act covers the EU AI Act only, and docx only produces the file.",
+      "class": "near-neighbour",
+      "provenance": "directory-derived",
+      "late_discriminative": true
     }
   ]
 }

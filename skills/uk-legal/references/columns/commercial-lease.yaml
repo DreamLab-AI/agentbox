@@ -1,0 +1,109 @@
+# Adapted from commercial-lease-tabular-review/table-columns.yaml (mike-workflows, MIT, Open Legal Products; https://github.com/open-legal-products/mike-workflows).
+# MIT licence, Open Legal Products. Modified for England and Wales on 2026-12-04.
+# Commercial leases of land in England and Wales (offices, retail, industrial). Not for residential tenancies. For each question, answer from the lease; leave to the lawyer whether a statutory provision applies.
+# Schema: workflow-schema/table-columns.schema.yaml in the upstream repository (index, name, format, prompt; tags for format tag only).
+columns:
+  - index: 0
+    name: "Landlord"
+    format: "text"
+    prompt: "Who is the landlord? State the full name, company number or address, and any superior landlord or management company named."
+  - index: 1
+    name: "Tenant"
+    format: "text"
+    prompt: "Who is the tenant? State the full name, company number or address."
+  - index: 2
+    name: "Guarantor"
+    format: "text"
+    prompt: "Is there a guarantor or surety? State who, the extent of the guarantee, any obligation to enter into an authorised guarantee agreement on assignment (section 16 of the Landlord and Tenant (Covenants) Act 1995), and any rent deposit given instead."
+  - index: 3
+    name: "Premises"
+    format: "text"
+    prompt: "What premises are let? State the address, any plan reference, and what is included or excluded (structure, airspace, cellar, pipes, shared parts, car parking)."
+  - index: 4
+    name: "Date of Lease"
+    format: "date"
+    prompt: "What is the date of the lease? State the term commencement date separately if different."
+  - index: 5
+    name: "Contractual Term"
+    format: "text"
+    prompt: "What is the contractual term? State the term commencement date, the number of years, the contractual expiry date, and whether it is a fixed term or periodic."
+  - index: 6
+    name: "Rent"
+    format: "monetary_amount"
+    prompt: "What is the initial yearly rent and when is it payable? State the amount, whether VAT is added or the option to tax is mentioned, the payment dates and whether in advance, and any rent-free period or stepped rent."
+  - index: 7
+    name: "Rent Review"
+    format: "text"
+    prompt: "What rent review provisions apply? State review dates, upwards-only or upwards-and-downwards, the basis (open market rent, indexation, fixed uplifts) and any assumptions or disregards, the procedure and who decides (expert, arbitrator), and whether time is of the essence for the review notice."
+  - index: 8
+    name: "Service Charge"
+    format: "text"
+    prompt: "How is service charge calculated and payable? State the tenant's proportion, the costs covered, any cap, estimates and reconciliations, sinking fund, and any statutory or RICS code reference in the lease."
+  - index: 9
+    name: "Insurance"
+    format: "text"
+    prompt: "Who insures the premises and what must be insured? State who arranges cover, the sum insured, whether the tenant pays the premium, rent suspension on damage, and what happens if reinstatement is impossible (termination right and date)."
+  - index: 10
+    name: "Permitted Use"
+    format: "text"
+    prompt: "What use is permitted? State the use clause exactly and any restriction on change of use, any prohibited uses, and any planning-related covenant."
+  - index: 11
+    name: "Repair and Maintenance"
+    format: "text"
+    prompt: "What repair obligations does the tenant have? State the standard (to keep in repair, put in repair), any schedule of condition, structural and decorating obligations and the landlord's right to enter to inspect and remedy."
+  - index: 12
+    name: "Alterations"
+    format: "text"
+    prompt: "What alterations are permitted? State what is prohibited, what needs landlord's consent, whether consent may be unreasonably withheld, and any obligation to reinstate at the end of the term."
+  - index: 13
+    name: "Assignment and Subletting"
+    format: "text"
+    prompt: "What are the conditions on assignment, subletting, charging and sharing of occupation? State whether there are absolute or qualified prohibitions, any authorised guarantee agreement or guarantor requirement, and any pre-conditions such as sub-letting at the open market rent."
+  - index: 14
+    name: "Break Rights"
+    format: "text"
+    prompt: "Does either party have a break right? State who, the date or dates, the notice required, and each condition (vacant possession, rent paid up to date, compliance with covenants). Quote the conditions exactly."
+  - index: 15
+    name: "Security of Tenure"
+    format: "tag"
+    tags:
+      - "Protected (no exclusion)"
+      - "Contracted out"
+      - "Not stated"
+    prompt: "Is the tenancy within Part 2 of the Landlord and Tenant Act 1954 (security of tenure), or has it been contracted out under section 38A so that sections 24 to 28 are excluded? Answer with the status the lease itself shows. Quote the exclusion wording and any reference to a notice or declaration. Do not say whether the formalities were completed: that needs documents outside the lease."
+  - index: 16
+    name: "Contracting-Out Documents"
+    format: "text"
+    prompt: "Does the lease refer to a landlord's notice, tenant's declaration or statutory declaration for contracting out of the 1954 Act, or to an agreement to surrender? State what is referred to and where it appears. If none, return Not found."
+  - index: 17
+    name: "Dilapidations"
+    format: "text"
+    prompt: "What provisions deal with the state of the premises at the end of the term (reinstatement of alterations, yielding up, redecoration, landlord's remedies)? State the standard and any obligation to pay for works instead of doing them."
+  - index: 18
+    name: "Rent Deposit"
+    format: "text"
+    prompt: "Is a rent deposit or bond provided? State the amount, how it is held, the circumstances in which it may be drawn, top-up obligations and release."
+  - index: 19
+    name: "Forfeiture and Termination"
+    format: "text"
+    prompt: "What are the landlord's rights to forfeit or terminate? State the events (arrears period, breach, insolvency), whether notice is needed, and any provision on re-entry."
+  - index: 20
+    name: "Tenant Covenants: Statutory Compliance and Energy"
+    format: "text"
+    prompt: "What obligations are placed on the tenant to comply with legislation, planning, health and safety, building regulations, energy performance and environmental requirements? Quote any obligation to carry out works required by law."
+  - index: 21
+    name: "Landlord's Covenants and Quiet Enjoyment"
+    format: "text"
+    prompt: "What covenants does the landlord give (quiet enjoyment, services, insurance, repair of retained parts)? State any limitation on the landlord's liability."
+  - index: 22
+    name: "Registration and Title"
+    format: "text"
+    prompt: "Does the lease refer to registration at HM Land Registry, a title number, or any restriction or notice? State the title number and any rights granted or reserved over neighbouring land."
+  - index: 23
+    name: "Rights Granted and Reserved"
+    format: "bulleted_list"
+    prompt: "List the rights granted to the tenant and the rights reserved to the landlord (access, services, signage, parking, rights to build on adjoining land, rights of light and air)."
+  - index: 24
+    name: "Governing Law and Jurisdiction"
+    format: "text"
+    prompt: "What law governs this document and the courts or forum with jurisdiction? State whether the law is that of England and Wales (or another law), whether the courts of England and Wales have exclusive, non-exclusive or asymmetric jurisdiction, any process agent, and whether the chosen law also covers non-contractual obligations. If the document is silent, return Not found."

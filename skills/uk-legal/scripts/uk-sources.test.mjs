@@ -77,6 +77,12 @@ test('provisionFromXml: the provision\'s own extent wins over the enclosing Body
   assert.equal(provisionFromXml(act, 'section', '1').extent, 'S');
 });
 
+test('provisionFromXml: omitted text (dots split across elements) reads as repealed; live text does not', () => {
+  const omitted = '<EURetained><EUArticle><Title>Right to lodge a complaint</Title><P><Text>. . .</Text><Text>. . . .</Text></P></EUArticle></EURetained>';
+  assert.equal(provisionFromXml(omitted, 'article', '77').repealed, true);
+  assert.equal(provisionFromXml('<EURetained><EUArticle><Text>The controller shall act. See p. 3.</Text></EUArticle></EURetained>').repealed, false);
+});
+
 test('fetchJudgment: 404 is a manual retrieval, never a search', async () => {
   const seen = [];
   const f = async (url) => { seen.push(url); return { status: 404, text: async () => '' }; };

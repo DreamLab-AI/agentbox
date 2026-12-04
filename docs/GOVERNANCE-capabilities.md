@@ -1,10 +1,11 @@
 ---
 title: Agentbox Capability Governance
 doc_id: AB-GOVERNANCE
-version: 0.6.22
+version: 0.6.23
 status: draft-for-ratification
 verified_commit: 
 changelog:
+  - "0.6.23 (2026-12-04): ADR-2231 (accepted, complete, staged for rebuild): the legal knowledge boundary. Undated legal concepts and their relations belong in the visionGraph ontology, anything dated is read from a primary source at use, and method, positions and templates belong in the skill; the corpus is a lead, never a source. `uk-legal` absorbs tabular review (`scripts/tabular-findings.mjs`), drafting, corporate and finance checklists, a rule catcher, an in-their-own-words appendix and a UK GDPR reference. New `eu-ai-act` skill reads the consolidated AI Act from the Publications Office (CELLAR) through `scripts/eu-sources.mjs`. `citation-audit` extracts EU legislation. 128 skills."
   - "0.6.22 (2026-12-04): ADR-2230 (accepted, complete, staged for rebuild): `citation-audit` (domain-neutral port of the Verity hallucination audit with an executable matcher) and `uk-legal` (England and Wales workflows from mike-workflows and Andrew Bird's litigation skills), both in a new Legal and Document Verification section. Every authority is delivered from legislation.gov.uk or Find Case Law, never recalled; Find Case Law is fetched per citation within the Open Justice Licence. `deep-research` and `web-researcher` gain one pointer each. 127 skills."
   - "0.6.21 (2026-11-29): ADR-2225 (proposed, partial, staged) under ADR-2150: `codebase-video` is the one entry skill for explainer and walkthrough video and advertises only the runtime's seven explainer binaries; its Python scripts are deleted. `video-production` keeps continuity films and shares the runtime; each names the other in its when-not. ADR-2224 adds the `music` profile to the ComfyUI skill. No registered-skill, section or routing-scope change beyond the regenerated routing table."
   - "0.6.20 (2026-11-14): ADR-2202 (accepted, complete, staged for rebuild): `paper-orchestra`, one arXiv-only skill ported from PaperOrchestra, beside `latex-documents`, `report-builder` and `book-publishing`, which keep their territory and gain one pointer each. Helpers are one Rust binary in skill-tools. 124 skills."
@@ -529,6 +530,7 @@ above, enabled but explicitly-invoke-only.
 - No skill ships half-installed (ADR-2196): a skill's tool is in the image or the skill is deleted; `not-installed` and `superseded` are not used. A deliberately-off skill names a `gate:`, and the router offers it only while that manifest key is true.
 - A ported skill pack becomes one skill that delegates what the estate already owns (ADR-2202): it adds a pointer to each neighbouring skill and changes nothing else in them, and labelled routing cases hold the boundary.
 - A skill that states law or cites authority delivers it from a primary source at use and records what it checked (ADR-2230): it never presents a recalled authority as checked, and it uses an official source only within that source's reuse terms (no bulk retrieval where the licence requires a separate permission).
+- Legal knowledge has three homes (ADR-2231): undated concepts and relations in the ontology, dated law (periods, thresholds, commencement, application dates, in-force status, pinpoints) at the primary source, method in the skill. A dated legal claim in a skill must name the provision it was read from and the date it was read, and is re-read at use; an unstamped dated claim in a skill, or any dated claim in a corpus page, is a defect. A grounded ontology answer about law is a lead to look up, never the authority.
 
 ## Change process
 

@@ -9,7 +9,7 @@
 > consultant-deepseek, consultant-perplexity, consultant-zai, consultant-antigravity) are
 > not skills; route to them directly via their `consult` tool when a second model opinion is wanted.
 
-Skills: 127 active, 0 deprecated redirects. Sections mirror SKILL-DIRECTORY.md Artefact 1.
+Skills: 128 active, 0 deprecated redirects. Sections mirror SKILL-DIRECTORY.md Artefact 1.
 
 ## How to route
 
@@ -144,7 +144,8 @@ Skills: 127 active, 0 deprecated redirects. Sections mirror SKILL-DIRECTORY.md A
 | Skill | Route when (from the skill's own description) |
 |---|---|
 | `citation-audit` | Audits the citations in a finished document someone else wrote (a brief, skeleton argument, advice, report, paper or AI draft) against the sources themselves: does each authority exist, is each quotation verbatim, does each pinpoint fall inside the source, is each characterisation fair. Sources are delivered to disk and quotations matched by script, never checked from model memory; a person rules only on the exception queue, round by round. Use before signing, filing, publishing or relying on any document whose citations have not been mechanically verified, or when asked to check for hallucinated cases or quotes. Not for writing … |
-| `uk-legal` | Legal work under the law of England and Wales for a qualified lawyer: contract review against built-in checklists (NDA, services/MSA, DPA under UK GDPR, employment, commercial lease) or a firm's own playbook; redline reduction, issues lists, comparison, key terms and proofreading; letters before claim, disclosure lists, chronologies and case premortems; and stress tests of advice, skeletons and submissions. Every statute and case is looked up on legislation.gov.uk or Find Case Law, with extent and currency checked, never recalled. Use for any UK contract, dispute or legal document. Not for checking the citations of a finished … |
+| `eu-ai-act` | EU Artificial Intelligence Act (Regulation (EU) 2024/1689, as amended by the Digital Omnibus on AI, Regulation (EU) 2026/1744) work for a qualified lawyer or compliance lead at a UK or other organisation that builds, sells or deploys AI touching the EU market: an eight-step triage (AI system, prohibited practices, high-risk, general-purpose AI, transparency, operator role, territorial reach, dated obligation map) ending in a triage card; obligations by role and risk class, with AI literacy, fundamental rights impact assessment against a DPIA, registration and penalties; and a privilege preflight before client material goes into an … |
+| `uk-legal` | Legal work under the law of England and Wales for a qualified lawyer: contract review against checklists (NDA, MSA, DPA, employment, lease, guarantee, shareholders', facility, outsourcing) or a firm playbook; tabular review of many documents; drafting from templates (MSA, UK GDPR DPA, design partner); UK GDPR and the Data (Use and Access) Act 2025; redlines, issues lists, comparison and proofreading; letters before claim, disclosure, chronologies, premortems and the rules binding a filing; stress tests of advice. Every statute and case is looked up on legislation.gov.uk or Find Case Law, never recalled. Use for any UK contract, … |
 
 ## Media Processing
 
