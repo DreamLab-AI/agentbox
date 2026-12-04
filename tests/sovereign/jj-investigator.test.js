@@ -173,12 +173,14 @@ describe('opencode sandbox config', () => {
     for (const t of ['read', 'grep', 'glob', 'list']) expect(c.permission[t]).toBe('allow');
     for (const t of ['bash', 'edit', 'webfetch', 'websearch', 'task', 'skill', 'external_directory']) expect(c.permission[t]).toBe('deny');
     expect(c.provider.jjloom.models.m.id).toBe('qwen4-x');
+    expect(c.snapshot).toBe(false);
+    expect(c.agent.build.steps).toBe(inv.MAX_STEPS);
   });
 
   test('child environment carries nothing from the parent', () => {
     process.env.JUNKIEJARVIS_PRIVKEY_HEX_TEST_CANARY = 'x';
     const env = inv.childEnv({ root: '/r', configPath: '/r/config/opencode.json', pathDirs: ['/bin'] });
-    expect(Object.keys(env).sort()).toEqual(['HOME', 'LANG', 'OPENCODE_CONFIG', 'PATH', 'XDG_CACHE_HOME', 'XDG_CONFIG_HOME', 'XDG_DATA_HOME', 'XDG_STATE_HOME']);
+    expect(Object.keys(env).sort()).toEqual(['HOME', 'LANG', 'OPENCODE_CONFIG', 'OPENCODE_DISABLE_CLAUDE_CODE', 'PATH', 'XDG_CACHE_HOME', 'XDG_CONFIG_HOME', 'XDG_DATA_HOME', 'XDG_STATE_HOME']);
     expect(env.HOME).toBe('/r/home');
     delete process.env.JUNKIEJARVIS_PRIVKEY_HEX_TEST_CANARY;
   });
@@ -194,12 +196,12 @@ describe('opencode sandbox config', () => {
 describe('verdicts', () => {
   test('parseEventStream keeps the last text and the tool calls', () => {
     const out = [
-      JSON.stringify({ type: 'text', part: { text: 'first' } }),
+      JSON.stringify({ type: 'text', sessionID: 'ses_1', part: { text: 'first' } }),
       JSON.stringify({ type: 'tool_use', part: { tool: 'read', state: { status: 'completed', input: { path: 'a' } } } }),
       'not json',
       JSON.stringify({ type: 'text', part: { text: 'final' } }),
     ].join('\n');
-    expect(inv.parseEventStream(out)).toEqual({ finalText: 'final', tools: [{ tool: 'read', status: 'completed', input: { path: 'a' } }] });
+    expect(inv.parseEventStream(out)).toEqual({ finalText: 'final', sessionId: 'ses_1', tools: [{ tool: 'read', status: 'completed', input: { path: 'a' } }] });
   });
 
   test('extractVerdict reads the last fenced json block', () => {
@@ -314,10 +316,22 @@ describe('investigate()', () => {
     expect(JSON.parse(fs.readFileSync(path.join(deps.root, 'config/opencode.json'), 'utf8')).provider.jjloom.models.m.id).toBe('qwen4');
   });
 
-  test('a timeout fails the investigation', async () => {
-    const res = await inv.investigate(item, base([{ ok: false, timedOut: true, finalText: '', tools: [], code: null }]));
+  test('a timeout with no session fails the investigation', async () => {
+    const res = await inv.investigate(item, base([{ ok: false, timedOut: true, finalText: '', tools: [], code: null, sessionId: null }]));
     expect(res.verdict).toBeNull();
     expect(res.error).toMatch(/timed out/);
+  });
+
+  test('no verdict → one tool-free finalise turn on the same session', async () => {
+    const deps = base([
+      { ok: false, timedOut: true, finalText: 'Let me probe the live worker…', tools: [], code: null, sessionId: 'ses_9' },
+      ok('```json\n{"outcome":"escalate","escalation":{"summary":"allow-list","why":"needs config change"}}\n```'),
+    ]);
+    const res = await inv.investigate(item, deps);
+    expect(res.verdict.outcome).toBe('escalate');
+    const fin = deps.runOpencode.mock.calls[1][0];
+    expect(fin.session).toBe('ses_9');
+    expect(fin.prompt).toBe(inv.FINALISE_PROMPT);
   });
 
   test('member text is fenced as data and cannot close its fence', () => {
