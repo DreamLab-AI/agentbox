@@ -7,7 +7,7 @@ implementation_status: partial
 activation_status: live
 supersedes: []
 superseded_by: []
-verified_commit: 19d3a02451c316b3e96424c251f615ed752740f4
+verified_commit: 7903ea59bcda09fa6bf8387434bc87baabd5913d
 verified_paths: [agentbox.toml, flake.nix]
 owner: jjohare
 review_trigger: ingress_policy changes from allowlist, or the ADR-040 D3 governance-publisher key-split lands
@@ -711,3 +711,7 @@ The diff to `fcace4555` (ADR-2040 follow-on) touches this record's governed path
 ## Scoped derived-writer resume verification — 2026-12-03
 
 Reviewed the governed delta through `19d3a02451c316b3e96424c251f615ed752740f4`: `agentbox.toml`. `[memory_learning].aggregate_sweep` and `pattern_distillation` return from `false` to `true` now that the ADR-2228 vocabulary rewrite is applied, and the comment above them is replaced; no other key changes. Nothing this record governs (ADR-2012 — Relay ingress is allowlist-only with no fallback and no auto-add) changes meaning; the decision holds. Activation is not claimed by this source check.
+
+## Scoped JunkieJarvis-investigation verification — 2026-12-04
+
+Reviewed the governed delta through `7903ea59bcda09fa6bf8387434bc87baabd5913d`: `agentbox.toml` adds one flat key, `[sovereign_mesh].junkiejarvis_investigate = true`, with its comment, directly after `junkiejarvis_clarify_before_acting`; no other key changes. The key gates the JunkieJarvis problem investigator (ADR-2088 amendment) and fails closed. Nothing this record governs (Relay ingress is allowlist-only with no fallback and no auto-add) changes meaning; the decision holds. Activation is not claimed by this source check.
