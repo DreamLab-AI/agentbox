@@ -37,3 +37,6 @@ guard: [ontology/test_decision_layer.py]
 
 ## Verification
 `python3 ontology/test_decision_layer.py` passes (parse, term, domain, range, version and parity checks). Both serialisations were parsed: the TTL by rdflib and the OFN by horned-owl 1.x (a throwaway crate outside the repo), plus the test's parity reader.
+
+## Amendment 2026-12-04: superseded in part by ADR-2229
+The closure terms this record introduced (`dl:Closure`, `dl:closesVersion`, `dl:closes`, `dl:validUntil`) and the nova.dev memory-ontology IRIs are retired in version 3 in favour of upstream `temporal:` terms (ADR-2229). The domain fixes, the deprecation of `dl:validFrom`/`dl:validTo` for versions, `dl:writer` and `dl:reason` stand. The Decision and Verification sections above describe version 2 as it was.
