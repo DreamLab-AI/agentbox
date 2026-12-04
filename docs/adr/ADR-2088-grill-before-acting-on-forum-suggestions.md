@@ -7,7 +7,7 @@ implementation_status: complete
 activation_status: live
 supersedes: []
 superseded_by: []
-verified_commit: 42b506d15a90aed75f900873a01ecc59246e2056
+verified_commit: 8cf7572b1537b1893ae0acac731f2c562710dc95
 verified_paths: [management-api/lib/junkiejarvis-clarify.js, management-api/lib/junkiejarvis-agent.js, management-api/lib/jj-items.js, management-api/lib/jj-investigator.js, management-api/lib/jj-escalate.js, management-api/lib/jj-governance.js, tests/sovereign/jj-investigator.test.js, tests/sovereign/jj-approval.node-test.js, management-api/server.js, scripts/dream-forum-suggestions.mjs, scripts/run-junkiejarvis.cjs, tests/sovereign/junkiejarvis-clarify.test.js, tests/sovereign/junkiejarvis-dm-send.test.js, tests/sovereign/dream-forum-suggestions-jj-gate.test.js]
 owner: jjohare
 review_trigger: any change to the clarity signals, MIN_SPECIFICITY, the 7-day expiry, or the forum-suggestions ingest path; any change to the investigator sandbox (snapshot, OpenCode permissions, child environment), the probe allow-list, or the escalation approval rule, including who may approve, the admin lookup, and what a governance card may carry
@@ -326,7 +326,7 @@ The nightly gate above still governs the forum-suggestions tenant unchanged. Thi
   - **The conclusion:** the preview service is healthy and both sites are allow-listed, so the stale-app-shell or preview-switch questions follow. This matches the operator-side diagnosis of 2026-12-03.
 - `node scripts/adr-index-gen.js docs/adr --check` passes.
 
-## Amendment — 2026-12-04 (b): approval via governance panel, any admin (`42b506d15`)
+## Amendment — 2026-12-04 (b): approval via governance panel, any admin (`42b506d15`, `8cf7572b1`)
 
 Approval authority for the deploy-capable escalation changes, so it is recorded here. Decided by the operator on 2026-12-04.
 
@@ -342,7 +342,7 @@ Approval authority for the deploy-capable escalation changes, so it is recorded 
   - its plain `e` is exactly the 31402 id recorded for the item, so a republished card does not inherit old approvals;
   - the action is approve, reject or amend (an amend needs a non-empty `diff` of at most 4,000 characters);
   - the admin lookup passes.
-- **Ordering.** Decisions are handled one at a time, and the first valid one wins (`approve` stays single-use). After a restart, the stored backlog is read and applied oldest first. Because 31403 is replaceable per signer per `d`, the backlog holds only each admin's latest decision. A conflicting decision that arrives after the Claude session has started is DMed to beema once and not acted on. The approver's pubkey, npub, channel (`panel` or `dm`) and 31403 id are recorded in the ledger.
+- **Ordering.** Decisions are handled one at a time, and the first valid one wins (`approve` stays single-use). After a restart, the stored backlog is read and applied oldest first, and the live subscription is held back until it has been. Because 31403 is replaceable per signer per `d`, the backlog holds only each admin's latest decision. A conflicting decision that arrives after the Claude session has started is DMed to beema once and not acted on. The approver's pubkey, npub, channel (`panel` or `dm`) and 31403 id are recorded in the ledger.
 - **Amend.** An amend is an approval with an amendment. The frozen brief becomes `brief + "\n\nOperator amendment (<npub>):\n" + diff`. It is re-hashed, the original hash is kept in `originalBriefHash`, and Claude receives exactly the amended text. The prompt names the approver and the channel.
 - **Reject.** On either path, a reject now closes the item as `declined`. The reporter is told, on their own surface, in fixed words that quote nothing. Before this amendment, reject marked the item `failed` and told only beema.
 - **DM fallback.** `approve jj-xxxxxx <hash ≥ 8 hex>` and `reject jj-xxxxxx` are accepted from any verified admin, under the same sealer check and fresh lookup, and the hash is still required. When someone other than beema decides, beema is copied.
@@ -358,7 +358,7 @@ Approval authority for the deploy-capable escalation changes, so it is recorded 
 - **Activation needs a rebuild.** Nothing here is live until the operator rebuilds the agentbox.
 
 **Verification.**
-- `tests/sovereign/jj-investigator.test.js` has 70 tests. The new ones cover:
+- `tests/sovereign/jj-investigator.test.js` has 71 tests. The new ones cover:
   - the builders, including a serialisation test showing that neither the brief, the title, any stored turn, nor the reporter, topic or channel ids appear in the card;
   - the binding, signature and outcome rules;
   - the fail-closed lookup and its uncached decisions;
@@ -367,10 +367,10 @@ Approval authority for the deploy-capable escalation changes, so it is recorded 
   - approve, amend and reject on the panel;
   - non-admin, reviewer, failed-lookup, self-signed, forged and stale-card decisions;
   - first-wins ordering and the conflict note;
-  - backlog ordering;
+  - backlog ordering, with the live watch held until the backlog is applied;
   - DM approval by any admin, and `brief` for admins and non-admins;
   - expiry and recovery withdrawal.
 - `tests/sovereign/jj-approval.node-test.js` has 11 tests over real crypto: real Schnorr-signed 31403s (admin, non-admin key, self-signed, wrong `e`, tampered after verification, stale republish, amend), and real NIP-17 `approve` and `brief` from a non-beema admin and from a stranger.
 - `governance-producer-contract.node-test.mjs` checks the panel and the card against `contracts/governance/v1`.
-- `tests/sovereign/` passes: 79 suites, 1,345 tests. `npm run test:node` passes: 336, with 8 todo known violations, none new.
+- `tests/sovereign/` passes: 79 suites, 1,346 tests. `npm run test:node` passes: 336, with 8 todo known violations, none new.
 
