@@ -7,7 +7,7 @@ implementation_status: complete
 activation_status: live
 supersedes: []
 superseded_by: []
-verified_commit: 63a09c29de3172b85a9eb6f3ccd6d1a5df717ae3
+verified_commit: b94578f752f5d8938b652bfa54176dc3b2d602e7
 verified_paths: [skills/lint-skills.mjs, skills/gen-routing-table.mjs, skills/SKILL-DIRECTORY.md, skills/system-one/scripts/route-eval.mjs]
 owner: jjohare
 review_trigger: the next time a skill is demoted, merged, or added to a cluster that already shows measured overlap
@@ -246,3 +246,11 @@ Re-verified 2026-11-11 at `2c4b365b4` (ADR-2196, second pass). Governed-path del
 ## Re-verification — 2026-11-20 at `9263a39761c0c69e651e77ec1c91be33f015a1b5`
 
 Governed delta: `skills/SKILL-DIRECTORY.md` changes two lines in the browser sidecar diagram (GPU line now "operator-selected NVIDIA", plus a "Files: /home/devuser/exchange" line; ADR-2207). No skill is added, removed or re-statused, and the status contract and discovery measurement are untouched. `node skills/lint-skills.mjs` → exit 0. Claim still true. The Decision is unchanged and no claim of this record is falsified by the ADR-2207 sidecar refresh. Commands run: `git diff c9f8ba267..9263a3976 -- skills/lint-skills.mjs skills/gen-routing-table.mjs skills/SKILL-DIRECTORY.md skills/system-one/scripts/route-eval.mjs`. Re-run the diff to reproduce.
+
+## Scoped source check — 2026-12-04 (ADR-2231)
+Reviewed at `b94578f752f5d8938b652bfa54176dc3b2d602e7`. Among governed paths only `skills/SKILL-DIRECTORY.md`
+changes: `eu-ai-act` joins the Legal and Document Verification section with a
+decision-tree branch and a composition row, the `uk-legal` row lists its new
+areas, and the count moves from 127 to 128. `eu-ai-act` carries no `status:`
+field, so it is live by this record's contract; lint, count and routing-table
+checks pass. No routing-accuracy measurement is claimed.

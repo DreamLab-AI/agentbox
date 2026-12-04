@@ -7,7 +7,7 @@ implementation_status: complete
 activation_status: live
 supersedes: []
 superseded_by: []
-verified_commit: 63a09c29de3172b85a9eb6f3ccd6d1a5df717ae3
+verified_commit: b94578f752f5d8938b652bfa54176dc3b2d602e7
 verified_paths: [skills/ontology-augment, skills/podcast-knowledge-ingest, agents/ontology-curator.md, mcp/mcp.json, agentbox.toml, AGENTS.md]
 owner: jjohare
 review_trigger: a request to register any MCP server that reads or writes visionGraph, the ADR-140 /mcp plane reaching the deployed Loom, or the first `vault` subcommand an agent cannot express
@@ -368,3 +368,12 @@ Reviewed the governed delta through `7903ea59bcda09fa6bf8387434bc87baabd5913d`: 
 ## Scoped qwen4 model-id verification — 2026-12-04
 
 Reviewed the governed delta through `9516b9cb30ead73da53f83f4848dd89c1e0d04e3`: `agentbox.toml` changes three model ids from Qwen3.8 names to `qwen4-35b-a3b` (`[skills.ontology.condense].model`, the Loom rung of the `diagram-polish` route, `[poker_coach].model`); no key is added or removed; `skills/podcast-knowledge-ingest/SKILL.md` changes the example `loom_model`; `skills/podcast-knowledge-ingest/podcasts.yaml` changes `loom_model`. The Loom now serves Qwen4-35B-A3B and its façade answers any model name, so these are naming changes behind the model-swap door. Nothing this record governs (No MCP inside the estate for the corpus; agents use the vault CLI) changes meaning; the decision holds. Activation is not claimed by this source check.
+
+## Scoped source check — 2026-12-04 (ADR-2231)
+Reviewed at `b94578f752f5d8938b652bfa54176dc3b2d602e7`. Among governed paths only AGENTS.md changes: the baked
+skill count becomes 128. The corpus CLI rule holds and was exercised: the
+legal-concept slice was gated with the pinned ontomark and proposed with
+`vault propose --dry-run`, not published. The image's baked `vault` 0.1.0
+rejects the current visionGraph vocabulary (`working_types`), so a dry run
+from inside the container needs the crate built from source until the next
+rebuild; this is recorded in ADR-2231.

@@ -7,7 +7,7 @@ implementation_status: complete
 activation_status: staged
 supersedes: []
 superseded_by: []
-verified_commit: 63a09c29de3172b85a9eb6f3ccd6d1a5df717ae3
+verified_commit: b94578f752f5d8938b652bfa54176dc3b2d602e7
 verified_paths: [skills/citation-audit, skills/uk-legal]
 owner: jjohare
 review_trigger: the next image build (both skills under /opt/agentbox/skills and the baked-tree parity case in tests/system-one passing); legislation.gov.uk or Find Case Law changing their URI scheme, XML shape or reuse terms; The National Archives changing what the Open Justice Licence treats as computational analysis; an upstream mike-workflows or awesome-legal-skills release changing an adapted workflow; a routed turn about writing a research brief landing on citation-audit, or about generic web research landing on uk-legal, in ~/.claude/skill-route.jsonl
@@ -45,3 +45,12 @@ acceptance_boundary: "Node tests for the three scripts pass offline (citation-au
 - `bash skills/lint-skills.sh`; `node scripts/skill-count-check.js`; `node skills/gen-routing-table.mjs --check`
 - Self-audit: the six uk-legal references concatenated and run through `citation-audit` (`extract --profile uk`, `uk-sources.mjs fetch`, `deliver`, `match`): 45 citations, 45 delivered, 0 RED.
 - Live: `uk-sources.mjs lookup` for `[2015] UKSC 67`, `[2019] UKSC 32`, `[2013] EWHC 111 (QB)`, UCTA 1977 ss 2 and 11, UK GDPR art 28, DPA 2018 s 170, WTR 1998 reg 4, MSA 2015 s 54; and an end-to-end audit of a sample note (one verbatim, one altered, one fabricated quotation, one out-of-range pinpoint), all classified as expected.
+
+## Scoped source check — 2026-12-04 (ADR-2231)
+Reviewed at `b94578f752f5d8938b652bfa54176dc3b2d602e7`. `citation-audit` gains EU legislation extraction
+(`eu-legislation`, keyed by CELEX); `uk-legal` gains references, templates,
+`tabular-findings.mjs`, and `uk-sources.mjs` `--full`, `--annex`, the
+trailing-full-stop retry and omitted-text detection, each with a test. The
+two skills' decisions here are unchanged: authorities are still delivered
+from primary sources and the matcher is unchanged for UK citations. Tests
+pass (70).
