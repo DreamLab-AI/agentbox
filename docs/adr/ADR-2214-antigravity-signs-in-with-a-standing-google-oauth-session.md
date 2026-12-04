@@ -7,7 +7,7 @@ implementation_status: partial
 activation_status: inactive
 supersedes: []
 superseded_by: []
-verified_commit: 19d3a02451c316b3e96424c251f615ed752740f4
+verified_commit: 7903ea59bcda09fa6bf8387434bc87baabd5913d
 verified_paths: [flake.nix, docker-compose.yml, agentbox.toml, scripts/provision-antigravity.cjs, mcp/consultants/antigravity/server.js, config/entrypoint-unified.sh, skills/mcp.json, tests/config/antigravity-provision.test.cjs, tests/config/antigravity-consultant-auth.test.cjs, tests/config/compose-persistence.test.cjs]
 owner: jjohare
 review_trigger: an agy upgrade that moves its token or changes refresh behaviour, a change to the ~/.gemini mount, or a return to API billing
@@ -196,3 +196,7 @@ The diff to `1e192d592` (ADR-2040 follow-on, including the finite-input mint fix
 ## Scoped derived-writer resume verification — 2026-12-03
 
 Reviewed the governed delta through `19d3a02451c316b3e96424c251f615ed752740f4`: `agentbox.toml`. `[memory_learning].aggregate_sweep` and `pattern_distillation` return from `false` to `true` now that the ADR-2228 vocabulary rewrite is applied, and the comment above them is replaced; no other key changes. Nothing this record governs (ADR-2214 — Antigravity signs in with a standing Google OAuth session) changes meaning; the decision holds. Activation is not claimed by this source check.
+
+## Scoped JunkieJarvis-investigation verification — 2026-12-04
+
+Reviewed the governed delta through `7903ea59bcda09fa6bf8387434bc87baabd5913d`: `agentbox.toml` adds one flat key, `[sovereign_mesh].junkiejarvis_investigate = true`, with its comment, directly after `junkiejarvis_clarify_before_acting`; no other key changes. The key gates the JunkieJarvis problem investigator (ADR-2088 amendment) and fails closed. Nothing this record governs (Antigravity signs in with a standing Google OAuth session) changes meaning; the decision holds. Activation is not claimed by this source check.

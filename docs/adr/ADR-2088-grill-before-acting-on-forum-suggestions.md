@@ -7,10 +7,10 @@ implementation_status: complete
 activation_status: live
 supersedes: []
 superseded_by: []
-verified_commit: 9ca80a8e71c399cec22587fbb5606ca1afdb8dd1
-verified_paths: [management-api/lib/junkiejarvis-clarify.js, management-api/lib/junkiejarvis-agent.js, management-api/server.js, scripts/dream-forum-suggestions.mjs, scripts/run-junkiejarvis.cjs, tests/sovereign/junkiejarvis-clarify.test.js, tests/sovereign/junkiejarvis-dm-send.test.js, tests/sovereign/dream-forum-suggestions-jj-gate.test.js]
+verified_commit: c318181983cd1b737f6b89a9a66ba34a6961eb15
+verified_paths: [management-api/lib/junkiejarvis-clarify.js, management-api/lib/junkiejarvis-agent.js, management-api/lib/jj-items.js, management-api/lib/jj-investigator.js, management-api/lib/jj-escalate.js, tests/sovereign/jj-investigator.test.js, tests/sovereign/jj-approval.node-test.js, management-api/server.js, scripts/dream-forum-suggestions.mjs, scripts/run-junkiejarvis.cjs, tests/sovereign/junkiejarvis-clarify.test.js, tests/sovereign/junkiejarvis-dm-send.test.js, tests/sovereign/dream-forum-suggestions-jj-gate.test.js]
 owner: jjohare
-review_trigger: any change to the clarity signals, MIN_SPECIFICITY, the 7-day expiry, or the forum-suggestions ingest path
+review_trigger: any change to the clarity signals, MIN_SPECIFICITY, the 7-day expiry, or the forum-suggestions ingest path; any change to the investigator sandbox (snapshot, OpenCode permissions, child environment), the probe allow-list, or the escalation approval rule
 repo: agentbox
 ---
 
@@ -264,3 +264,65 @@ Governed delta since `f571a7d63`: `management-api/lib/junkiejarvis-agent.js` and
 
   `junkiejarvis-agent`, `-clarify`, `-dm-send`, `per-user-agent` and `dream-forum-suggestions-jj-gate` pass: 5 suites, 194 tests.
 - **Status:** the Decision and status axes are unchanged.
+
+## Amendment — 2026-12-04: live problem reports are investigated, not only grilled (`7903ea59b`, `ae5a6a9d4`)
+
+The nightly gate above still governs the forum-suggestions tenant unchanged. This amendment adds a second, live path for problem reports made to JunkieJarvis directly (an @-mention or a DM), decided with the operator on 2026-12-04.
+
+**Decision.**
+- **Gate.** `[sovereign_mesh].junkiejarvis_investigate` (flat key, fails closed; `true` in this deployment, `false` in the default template).
+- **Opening an item.** When the brain judges a message to be a problem report, it emits `{"tool":"investigate",…}`. JunkieJarvis acks with the item id and opens an item in `$WORKSPACE/.agentbox/jj-items.json` (0600; `lib/jj-items.js`).
+- **Who investigates.** A read-only OpenCode agent on the Loom (`lib/jj-investigator.js`):
+  - its model id is read from `/v1/models` at run time, so it follows a model swap;
+  - it works one item at a time, since the GPUs are shared;
+  - it has a 15-minute hard timeout, enforced by killing the process group.
+- **Sandbox.** bubblewrap cannot run in this container, so the boundary is opencode's own permissions plus what the snapshot contains:
+  - **The snapshot:** `git archive HEAD` of the website, the forum kit and the agentbox, which holds tracked files only. Every symlink is removed and asserted absent before each run.
+  - **Permissions:** `"*": "deny"`; only read, grep, glob and list are allowed, and `external_directory` is denied.
+  - **Environment:** the child gets its own HOME and an explicit eight-variable environment, so no inherited secret, global config, skill or `AGENTS.md` reaches it.
+- **How the boundary was checked.** Probed on 2026-12-04 with a canary file:
+  - **Refused:** an absolute read, a `../` read, and grep, glob and list of absolute paths outside the snapshot, each with `external_directory`.
+  - **Followed:** a symlink inside the snapshot, hence the strip.
+- **Probes.** The agent has no shell and no network. It may ask JunkieJarvis for allow-listed probes, for up to two rounds:
+  - an HTTPS GET to `dreamlab-ai.com` or `*.solitary-paper-764d.workers.dev`;
+  - a clamped relay query, whose zone posts JunkieJarvis decrypts where it holds the key.
+- **Finishing.** Each round is capped at 20 tool steps. A round that ends without a verdict gets one tool-free turn on the same OpenCode session asking for the verdict alone.
+  - OpenCode's undo snapshot is off: on the ~400 MB tree it stalled past the client's socket timeout.
+  - Claude Code compatibility is off (`OPENCODE_DISABLE_CLAUDE_CODE=1`): OpenCode otherwise read skills from the real home directory despite the separate HOME.
+  - Each round's event stream is kept under `<root>/logs/` (0600).
+- **Grounding.** The model invents tool output, so an `answer` must cite `path:line` that resolves inside the snapshot, or it is downgraded to an escalation. A timeout or an unparsable verdict fails, and a failure escalates.
+- **Clarification.** The investigator may ask the reporter 1–3 questions in the thread or by DM, at its discretion. A report made by DM is always asked by DM.
+  - **This replaces the one-DM rule for this path.** After 3 rounds the item escalates instead.
+  - **Thread replies resume the item without an @-mention:** JunkieJarvis subscribes to `#e: [topic]` while the item waits.
+- **Escalation.**
+  - **The request.** The operator key (beema, `bfcf20d4…`; `JJ_ESCALATION_PUBKEY` overrides) receives a DM with the frozen brief, its SHA-256 and a statement that approving sends the quoted zone text to Anthropic.
+  - **The approval.** Only `approve <id> <hash prefix ≥ 8>` counts, and only when the rumor author and the seal author are both that key. A signer that does not report the seal author fails closed. Approval is single-use and expires after 24 hours; `reject <id>` closes the item.
+  - **What runs.** `lib/jj-escalate.js` runs `claude -p` over exactly the frozen brief, inside fixed operating rules: worktrees under `~/workspace/wt/`, tests before merge, never print secrets, and stop for anything beyond code, configuration, merge and deploy. The operator chose to let it merge and deploy.
+  - **Declines.** A report beginning `DECLINED:` goes to the operator unchanged and is never retried.
+- **Zone scoping.** Each item records the encrypted zone its report was posted in (`keyZone`, from the `zk` tag). Relay probes and the thread context decrypt only that zone; every other zone reads as redacted. A DM or plaintext item decrypts nothing. Without this, a Friends member could have had Family or Business posts quoted back into their thread.
+- **Restart recovery.** On start, items left `investigating` are re-queued. `escalated` items whose Claude session died with the process are closed as failed, with a DM to the operator.
+- **Threading fix.** Replies now tag the forum topic as their `reply` parent, as members' replies do. They used to tag the triggering message.
+- **Ontology fix.** On forum surfaces, an ontology snapshot in answer to a non-lookup message is treated as the brain being down. `callLlm` keeps the snapshot as the website chat's escape lane.
+
+**Consequences.**
+- **Data leaves only on approval.** Zone content reaches Anthropic only after the operator approves a brief that states that it will.
+- **The investigator cannot change anything.** A wrong answer can still mislead a member, but grounding limits answers to cited code.
+- **Activation needs a rebuild.** `management-api` runs from the Nix store, so nothing here is live until the operator rebuilds the agentbox.
+
+**Verification.**
+- `tests/sovereign/jj-investigator.test.js`: 41 tests covering the ledger, a real temporary git snapshot, config and environment shape, verdict grounding, the probe allow-list, orchestration, the escalation prompt, approval with and without a verified seal, DECLINED pass-through and topic threading.
+- `tests/sovereign/` passes: 79 suites. `jj-investigator.test.js` has 46 tests, including zone-scoped decryption and restart recovery.
+- **`tests/sovereign/jj-approval.node-test.js`** (in `npm run test:node`) proves approval over real NIP-17 crypto:
+  - `signerFromHex` has no `unwrapAny`, and `zoneKeys.unwrapAny` reports the sealer;
+  - a real wrap from the escalation key approves;
+  - one from any other key does not.
+- **The escalation command was smoke-tested live.** `claude -p … --output-format json --permission-mode bypassPermissions` from `~/workspace` returns one JSON array of messages ending in `{type:"result"}`. `resultText` reads that shape, and an older single object.
+- **The chat entry point was checked on qwen4.** `callLlm` with JunkieJarvis's own brain settings put the `investigate` directive on line 1 for a preview complaint and answered a plain question directly, in 1–2 s, with no reasoning leaked.
+- **The snapshot was scanned for key-shaped strings.** Hits are public NIP-19 test vectors, doc examples and redaction-test dummies only.
+- **End to end on the Loom (`qwen4-35b-a3b`), 2026-12-04.** The real investigator was run on Flapface's 2026-12-03 preview report.
+  - **The first rounds:** the first two runs timed out (the undo snapshot, then unbounded reading). After the fixes above it finished in 168 s.
+  - **What it did:** 34 tool calls, then the finalise turn, which returned four HTTPS probes. JunkieJarvis ran them, and a second round followed.
+  - **The verdict:** clarify by DM. Its six citations all resolve, and the cited settings line was spot-checked.
+  - **The conclusion:** the preview service is healthy and both sites are allow-listed, so the stale-app-shell or preview-switch questions follow. This matches the operator-side diagnosis of 2026-12-03.
+- `node scripts/adr-index-gen.js docs/adr --check` passes.
+

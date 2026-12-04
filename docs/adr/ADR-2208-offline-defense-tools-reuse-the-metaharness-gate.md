@@ -7,7 +7,7 @@ implementation_status: complete
 activation_status: live
 supersedes: []
 superseded_by: []
-verified_commit: 19d3a02451c316b3e96424c251f615ed752740f4
+verified_commit: 7903ea59bcda09fa6bf8387434bc87baabd5913d
 verified_paths: [flake.nix, agentbox.toml, schema/agentbox.toml.schema.json, management-api/lib/system-manifest.js, config/npm-locks/metaharness-artex-defense-0.1.0.package-lock.json, tests/config/offline-defense.test.cjs]
 owner: operator
 review_trigger: ARTEX or its harness dependency changes, a proposal to intercept live traffic or start the aidefence gateway, or a change to the single memory-store boundary
@@ -194,3 +194,7 @@ The diff to `fcace4555` (ADR-2040 follow-on) touches this record's governed path
 ## Scoped derived-writer resume verification — 2026-12-03
 
 Reviewed the governed delta through `19d3a02451c316b3e96424c251f615ed752740f4`: `agentbox.toml`. `[memory_learning].aggregate_sweep` and `pattern_distillation` return from `false` to `true` now that the ADR-2228 vocabulary rewrite is applied, and the comment above them is replaced; no other key changes. Nothing this record governs (Offline defense tools reuse the MetaHarness gate) changes meaning; the decision holds. Activation is not claimed by this source check.
+
+## Scoped JunkieJarvis-investigation verification — 2026-12-04
+
+Reviewed the governed delta through `7903ea59bcda09fa6bf8387434bc87baabd5913d`: `agentbox.toml` adds one flat key, `[sovereign_mesh].junkiejarvis_investigate = true`, with its comment, directly after `junkiejarvis_clarify_before_acting`; no other key changes; `schema/agentbox.toml.schema.json` adds the boolean property `sovereign_mesh.junkiejarvis_investigate`; no other property changes. The key gates the JunkieJarvis problem investigator (ADR-2088 amendment) and fails closed. Nothing this record governs (Offline defense evidence replay reuses the MetaHarness gate without a new gateway) changes meaning; the decision holds. Activation is not claimed by this source check.

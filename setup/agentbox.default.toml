@@ -72,6 +72,10 @@ junkiejarvis = false
 # parser with no inline tables (management-api/adapters/manifest-loader.js), and
 # a top-level table would repeat the ADR-028 gate-key misalignment.
 junkiejarvis_clarify_before_acting = true
+# Problem investigation (ADR-2088 amendment): a read-only local agent works
+# members' problem reports; escalation to a Claude session needs the operator's
+# explicit approval by DM. Fails closed.
+junkiejarvis_investigate = false
 # Per-user agent sessions (management-api/lib/per-user-agent.js +
 # scripts/run-per-user-agent.cjs): one Claude session per pod user, spawned on
 # inbound relay messages. Manifest declaration of the live feature gate.

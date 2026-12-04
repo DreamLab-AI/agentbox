@@ -61,6 +61,13 @@ junkiejarvis = true
 # parser with no inline tables (management-api/adapters/manifest-loader.js), and
 # a top-level table would repeat the ADR-028 gate-key misalignment.
 junkiejarvis_clarify_before_acting = true
+# Problem investigation (ADR-2088 amendment, 2026-12): a member's problem report
+# becomes an item worked by a READ-ONLY local agent (OpenCode on the Loom, over a
+# tracked-files snapshot, deny-by-default permissions). It answers, asks the
+# reporter to clarify (thread or DM, its choice) or escalates: it DMs the
+# operator (beema), whose explicit `approve <id> <hash>` hands the frozen brief
+# to a Claude session that may fix, merge and deploy. Fails closed: off unless true.
+junkiejarvis_investigate = true
 # Per-user agent sessions (management-api/lib/per-user-agent.js +
 # scripts/run-per-user-agent.cjs): one Claude session per pod user, spawned on
 # inbound relay messages. Manifest declaration of the live feature gate.
