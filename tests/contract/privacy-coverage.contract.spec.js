@@ -39,7 +39,7 @@ const EMAIL_RE = /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g;
  * Stub the OPF /redact contract.
  *
  * @param {object} opts
- * @param {'redact'|'passthrough'|'http500'|'nonjson'|'eat-delimiter'|'no-text'} opts.mode
+ * @param {'redact'|'passthrough'|'http500'|'nonjson'|'no-text'} opts.mode
  * @returns {Promise<{port:number, calls:Array, close:Function}>}
  */
 async function opfStub({ mode = 'redact' } = {}) {
@@ -57,11 +57,6 @@ async function opfStub({ mode = 'redact' } = {}) {
       let text = String(parsed.text || '');
       if (mode !== 'passthrough') {
         text = text.replace(EMAIL_RE, (m) => { replaced.push({ entity: 'email', original: m }); return MASK; });
-      }
-      if (mode === 'eat-delimiter') {
-        // A redactor that mangles the field delimiter must never have its
-        // result applied — the segments could not be mapped back.
-        text = text.replace(/--OPF-FIELD-[0-9a-f]{32}--/g, '');
       }
       if (mode === 'no-text') { res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ replaced })); return; }
       res.writeHead(200, { 'Content-Type': 'application/json' });
@@ -140,7 +135,7 @@ test('P2: metadata text is redacted, not just value', async () => {
   try {
     const { received, wrapped } = harness('memory', 'store', 'strict');
     await wrapped({ key: 'incident-42', value: 'summary', metadata: { note: `raised by ${PII}`, tier: 2 } });
-    assert.equal(stub.calls.length, 1);
+    assert.equal(stub.calls.length, 3, 'one /redact request per field (key, value, metadata.note)');
     assert.equal(received[0][0].metadata.note, `raised by ${MASK}`);
     assert.equal(received[0][0].metadata.tier, 2, 'non-string metadata is untouched');
   } finally { await stub.close(); clearEnv(); }
@@ -186,7 +181,7 @@ test('P2: the positional convention screens key and namespace and redacts the va
   try {
     const { received, wrapped } = harness('memory', 'store', 'strict');
     await wrapped('incident-42', `reported by ${PII}`, 'default');
-    assert.equal(stub.calls.length, 1);
+    assert.equal(stub.calls.length, 3, 'one /redact request per positional field');
     assert.deepEqual(received[0], ['incident-42', `reported by ${MASK}`, 'default']);
   } finally { await stub.close(); clearEnv(); }
 });
@@ -259,7 +254,6 @@ const FAILURES = [
   ['HTTP 500', 'http500'],
   ['response body is not JSON', 'nonjson'],
   ['response has no text field', 'no-text'],
-  ['field delimiter destroyed', 'eat-delimiter'],
 ];
 
 for (const [label, mode] of FAILURES) {
@@ -311,7 +305,7 @@ test('P4: OPF_MODE=off forces every policy to off', async () => {
 });
 
 test('P4: a shape mismatch is a typed RedactionShapeError, distinguishable from a transport fault', async () => {
-  const stub = await opfStub({ mode: 'eat-delimiter' }); useStub(stub);
+  const stub = await opfStub({ mode: 'no-text' }); useStub(stub);
   try {
     const { wrapped } = harness('memory', 'store', 'strict');
     await assert.rejects(

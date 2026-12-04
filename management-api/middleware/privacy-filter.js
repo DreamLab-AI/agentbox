@@ -49,7 +49,6 @@
  *   module is loaded — the original O3 defect.
  */
 
-const crypto = require('node:crypto');
 const promClient = require('prom-client');
 
 // ---------------------------------------------------------------------------
@@ -83,7 +82,7 @@ function _bootstrapCounters() {
   });
   opfLatencyMsHistogram = new promClient.Histogram({
     name: 'opf_latency_ms',
-    help: 'OPF /redact round-trip latency in milliseconds',
+    help: 'OPF redaction latency per dispatch in milliseconds (all fields, in parallel)',
     labelNames: ['slot', 'op'],
     buckets: [5, 10, 25, 50, 100, 250, 500, 1000],
   });
@@ -271,12 +270,37 @@ function _slotPolicy(slot, manifest) {
  *                 a new payload field cannot quietly become an exfiltration
  *                 path just because nobody added it to the table below.
  *
- * ONE ROUND TRIP. All leaves of all roles travel in a single /redact call,
- * joined by a per-call random delimiter, and the response must split back into
- * exactly the same number of segments. A response that does not is a
- * RedactionShapeError, which is handled by the SAME policy branch as an
- * unreachable sidecar (strict → reject, soft → fail-open) rather than being
- * applied blindly.
+ * ONE REQUEST PER FIELD, ONE DEADLINE. Each leaf goes to /redact as its own
+ * request; the requests run in parallel under a single 5 s deadline shared by
+ * the whole dispatch, and any one failing aborts the rest. The earlier revision
+ * joined every leaf with a random hex delimiter and sent one request; the model
+ * classified the delimiter's hex run as a `secret` and redacted it, so the
+ * response never split back and every multi-field write became a
+ * RedactionShapeError (soft: original text written unredacted; strict:
+ * rejected). There is deliberately no delimiter of any kind now: nothing the
+ * model can rewrite stands between the fields. A response that is not usable
+ * JSON with a `text` string is still a RedactionShapeError, handled by the SAME
+ * policy branch as an unreachable sidecar (strict → reject, soft → fail-open).
+ *
+ * ESTATE IDENTIFIER SHAPES (2026-12-04). The model tags any long hex or
+ * bech32 run as `secret`, `private_person` or `private_url`, and this estate
+ * writes such runs constantly as public identifiers: bead/event URNs
+ * (`urn:agentbox:<kind>:<64hex>:sha256-12-<12hex>`), 64-hex Nostr pubkeys and
+ * event ids, `did:nostr:<64hex>`, npub/note/nevent/nprofile/naddr, 40-hex git
+ * SHAs and 7–12-hex short SHAs. Measured against the live sidecar, those
+ * runs would reject every strict pods write (the pod path carries the
+ * operator npub) and every hex-keyed memory store, and would mangle every
+ * SHA quoted in content. Before a leaf is sent, each public-id match is
+ * swapped for an opaque `‹idN›` placeholder, which the model leaves alone.
+ * Once the response is back, the original identifiers are restored. A
+ * placeholder the model does swallow loses its identifier, which fails in
+ * the redacting direction. The rest of the leaf is still classified, so a
+ * path or key carrying a name, email or phone is still caught. `nsec1…`
+ * private keys are the opposite case: the model misses a bare one, so they
+ * are always redacted (content) or screened as dirty (identifiers), and never
+ * reach the sidecar. Residual risk, accepted and documented in ADR-2005: a
+ * bare 40/64-hex SECRET in content (e.g. a raw hex private key) has the
+ * same shape as a public id and passes unredacted.
  */
 
 // Exact method names that mutate durable state.
@@ -492,19 +516,112 @@ class IdentifierPiiDetected extends Error {
   }
 }
 
-// Per-call delimiter: 16 random bytes, regenerated for every dispatch, so a
-// payload cannot plausibly contain it and earlier content cannot predict it.
-function _fieldDelimiter() {
-  return `--OPF-FIELD-${crypto.randomBytes(16).toString('hex')}--`;
+// Whole-dispatch deadline for the redactor, shared by every per-field request.
+const OPF_DEADLINE_MS = 5000;
+
+// Public estate identifiers (see ESTATE IDENTIFIER SHAPES above). Longest
+// forms first so a URN is masked whole rather than as its inner hex run.
+// Bare hex runs must be delimited by non-alphanumerics and contain both a
+// digit and a letter, so pure-digit dates and plain words are not matched.
+const BECH32 = '[02-9ac-hj-np-z]';
+const PUBLIC_ID_RE = new RegExp([
+  'urn:agentbox:[a-z][a-z0-9-]*:[0-9a-f]{64}(?::sha256-\\d{1,3}-[0-9a-f]{6,64})?',
+  'did:nostr:[0-9a-f]{64}',
+  `(?<![0-9A-Za-z])(?:npub|note|nevent|nprofile|naddr)1${BECH32}{20,}(?![0-9A-Za-z])`,
+  '(?<![0-9A-Za-z])(?=[0-9a-f]*[0-9])(?=[0-9a-f]*[a-f])(?:[0-9a-f]{64}|[0-9a-f]{40}|[0-9a-f]{7,12})(?![0-9A-Za-z])',
+].join('|'), 'g');
+
+// Nostr private keys: always secret, whatever the model says (it misses a
+// bare one). Never sent to the sidecar.
+const NSEC_RE = new RegExp(`(?<![0-9A-Za-z])nsec1${BECH32}{58}(?![0-9A-Za-z])`, 'g');
+
+const PLACEHOLDER_RE = /‹id(\d+)›/g;
+
+/**
+ * Swap each public identifier in `text` for an opaque `‹idN›` placeholder.
+ * A text that already contains the placeholder brackets is left unmasked
+ * (the restore step could not tell ours from the caller's); it is then
+ * classified raw, which can only over-redact, never under-redact.
+ *
+ * @param {string} text
+ * @returns {{masked: string, tokens: string[]}}
+ */
+function maskPublicIds(text) {
+  if (text.includes('‹') || text.includes('›')) return { masked: text, tokens: [] };
+  const tokens = [];
+  const masked = text.replace(PUBLIC_ID_RE, (m) => { tokens.push(m); return `‹id${tokens.length}›`; });
+  return { masked, tokens };
 }
 
 /**
- * Call the OPF sidecar once for every field of a dispatch.
+ * Restore the identifiers behind any intact placeholders. A placeholder the
+ * redactor rewrote is gone, so its identifier stays redacted (safe direction).
  *
- * The fields are joined by a per-call random delimiter and the response must
- * split back into exactly the same number of segments; anything else is a
- * RedactionShapeError, which the policy branch handles like an unreachable
- * sidecar rather than applying a mangled result.
+ * @param {string} text
+ * @param {string[]} tokens
+ * @returns {string}
+ */
+function unmaskPublicIds(text, tokens) {
+  if (tokens.length === 0) return text;
+  return text.replace(PLACEHOLDER_RE, (m, n) => tokens[Number(n) - 1] ?? m);
+}
+
+/**
+ * Redact one field: apply the deterministic nsec rule, mask public ids, send
+ * what is left to /redact (skipped when nothing classifiable remains), then
+ * restore the ids. Returns the parsed result; network/HTTP/shape faults throw.
+ *
+ * @param {string} text
+ * @param {string} slot
+ * @param {AbortSignal} signal
+ * @param {Function} [attempt]  called just before a request is sent
+ * @returns {Promise<{text: string, replacedCount: number, requested: boolean}>}
+ */
+async function _redactField(text, slot, signal, attempt) {
+  let local = 0;
+  const denied = text.replace(NSEC_RE, () => { local += 1; return '[SECRET]'; });
+  const { masked, tokens } = maskPublicIds(denied);
+
+  // Nothing left but placeholders, punctuation and whitespace (a bare pubkey
+  // `actor`, a bead URN `parent_id`): there is no free text to classify. Any
+  // letter or digit in ANY script still goes to the model — a name written in
+  // Cyrillic or Han is personal data the model tags.
+  if (!/[\p{L}\p{N}]/u.test(masked.replace(PLACEHOLDER_RE, ''))) {
+    return { text: denied, replacedCount: local, requested: false };
+  }
+
+  if (attempt) attempt();
+  const response = await fetch(`${_opfEndpoint()}/redact`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ text: masked, slot }),
+    signal,
+  });
+  if (!response.ok) {
+    throw new Error(`OPF returned HTTP ${response.status}`);
+  }
+  let data;
+  try { data = await response.json(); }
+  catch (e) { throw new RedactionShapeError(`response body is not JSON: ${e && e.message}`); }
+  if (!data || typeof data.text !== 'string') {
+    throw new RedactionShapeError('response has no "text" string');
+  }
+  const spans = Array.isArray(data.replaced) ? data.replaced.length : 0;
+  return { text: unmaskPublicIds(data.text, tokens), replacedCount: local + spans, requested: true };
+}
+
+/**
+ * Redact every field of a dispatch: one /redact request per distinct field
+ * text, in parallel, under one shared deadline. The first failure aborts the
+ * requests still in flight and propagates to the policy branch, which treats
+ * it like an unreachable sidecar. `redacted[i]` always corresponds to
+ * `texts[i]` because each field is its own request — there is no delimiter to
+ * survive (or not survive) redaction.
+ *
+ * Metrics keep their per-dispatch meaning: opf_requests_total and
+ * opf_latency_ms are recorded once per dispatch that sent at least one
+ * request, whether it then succeeded or failed — so opf_fail_open_total /
+ * opf_requests_total stays a meaningful failure rate.
  *
  * @param {string[]} texts
  * @param {string} slot
@@ -512,47 +629,39 @@ function _fieldDelimiter() {
  * @returns {Promise<{redacted: string[], replacedCount: number}>}
  */
 async function _callOpfFields(texts, slot, op) {
-  const delimiter = _fieldDelimiter();
-  const joined = texts.join(delimiter);
-  const endpoint = `${_opfEndpoint()}/redact`;
-  const body = JSON.stringify({ text: joined, slot });
+  const abort = new AbortController();
+  const signal = AbortSignal.any([abort.signal, AbortSignal.timeout(OPF_DEADLINE_MS)]);
 
   const t0 = Date.now();
-  const response = await fetch(endpoint, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body,
-    signal: AbortSignal.timeout(5000),
-  });
-  const latency = Date.now() - t0;
-
-  opfLatencyMsHistogram.labels(slot, op).observe(latency);
-  opfRequestsTotal.labels(slot, op).inc();
-
-  if (!response.ok) {
-    throw new Error(`OPF returned HTTP ${response.status}`);
+  let attempted = false;
+  const attempt = () => { attempted = true; };
+  const unique = new Map();
+  for (const t of texts) {
+    if (!unique.has(t)) {
+      const p = _redactField(t, slot, signal, attempt);
+      p.catch(() => abort.abort());
+      unique.set(t, p);
+    }
   }
 
-  let data;
-  try { data = await response.json(); }
-  catch (e) { throw new RedactionShapeError(`response body is not JSON: ${e && e.message}`); }
-
-  if (typeof data.text !== 'string') {
-    throw new RedactionShapeError('response has no "text" string');
+  let results;
+  try {
+    results = await Promise.all(unique.values());
+  } finally {
+    abort.abort(); // release anything still pending after a failure
+    if (attempted) {
+      opfLatencyMsHistogram.labels(slot, op).observe(Date.now() - t0);
+      opfRequestsTotal.labels(slot, op).inc();
+    }
   }
-  const parts = data.text.split(delimiter);
-  if (parts.length !== texts.length) {
-    throw new RedactionShapeError(
-      `redactor returned ${parts.length} field(s) for ${texts.length} sent — the `
-      + 'field delimiter did not survive redaction, so no result can be safely applied',
-    );
-  }
+  const byText = new Map([...unique.keys()].map((t, i) => [t, results[i]]));
 
-  const replacedCount = Array.isArray(data.replaced) ? data.replaced.length : 0;
+  const redacted = texts.map((t) => byText.get(t).text);
+  const replacedCount = results.reduce((n, r) => n + r.replacedCount, 0);
   if (replacedCount > 0) {
     opfRedactionsTotal.labels(slot).inc(replacedCount);
   }
-  return { redacted: parts, replacedCount };
+  return { redacted, replacedCount };
 }
 
 // ---------------------------------------------------------------------------
@@ -761,6 +870,11 @@ module.exports = {
   isMutationMethod,
   collectLeaves,
   applyRedactions,
+  maskPublicIds,
+  unmaskPublicIds,
+  PUBLIC_ID_RE,
+  NSEC_RE,
+  OPF_DEADLINE_MS,
   MUTATION_METHODS,
   CONTENT_FIELDS,
   IDENTIFIER_FIELDS,
@@ -775,6 +889,12 @@ module.exports = {
   // on whatever register the counter was created against. Avoids the test
   // needing to resolve prom-client from a different node_modules root.
   // prom-client 15's Counter.get() is async, so this returns a Promise.
+  async _requestCount(slot, op) {
+    if (!_countersBootstrapped) return 0;
+    const snapshot = await opfRequestsTotal.get();
+    const hit = ((snapshot && snapshot.values) || []).find((v) => v.labels && v.labels.slot === slot && v.labels.op === op);
+    return hit ? hit.value : 0;
+  },
   async _violationCount(slot) {
     if (!_countersBootstrapped) return 0;
     const snapshot = await opfMiddlewareOrderViolations.get();
