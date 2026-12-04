@@ -488,7 +488,7 @@ mod tests {
     fn the_four_diagram_routes_parse_as_start_and_as_rung() {
         let re = route_re();
         for raw in [
-            "loom:qwen3.8-27B -> claude:claude-sonnet-5-5",
+            "loom:qwen4-35b-a3b -> claude:claude-sonnet-5-5",
             "claude:claude-sonnet-5-5 -> claude:claude-opus-5-5",
             "claude:claude-opus-5-5 -> claude:claude-fable-5-1",
             "zai:glm-5.3 -> claude:claude-fable-5-1",
@@ -526,7 +526,7 @@ mod tests {
         let cfg = build_config(&mr(
             "[model_routing]\naqe_fallback_chain = \"claude-code,codex,openai\"\n\
              [model_routing.routes]\nreview = \"zai:glm-5.3 -> claude:claude-fable-5-1\"\n\
-             testing = \"loom:qwen3.8-27B -> claude:claude-sonnet-5-5\"\n",
+             testing = \"loom:qwen4-35b-a3b -> claude:claude-sonnet-5-5\"\n",
         ));
         let o = cfg["agentOverrides"].as_object().unwrap();
         assert!(o.get("qe-code-reviewer").is_none(), "zai-started review is skipped");
@@ -541,7 +541,7 @@ mod tests {
         for e in cfg["fallbackChain"]["entries"].as_array().unwrap() {
             let models = e["models"].as_array().unwrap();
             assert!(
-                !models.iter().any(|m| m == "qwen3.8-27B"),
+                !models.iter().any(|m| m == "qwen4-35b-a3b"),
                 "the Loom model leaked into {}",
                 e["provider"]
             );

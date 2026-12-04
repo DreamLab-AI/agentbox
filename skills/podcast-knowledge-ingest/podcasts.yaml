@@ -32,7 +32,7 @@ settings:
   # LOOM_FALLBACK_URL is unset the entry is dropped and there is no fallback.
   # (An address belongs in the environment, not in a published file.)
   loom_fallback_urls: ["${LOOM_FALLBACK_URL}"]
-  loom_model: "qwen3.8-27b"
+  loom_model: "qwen4-35b-a3b"
   max_assertions_per_episode: 15
   min_confidence: 0.4
   quality_threshold: 0.85

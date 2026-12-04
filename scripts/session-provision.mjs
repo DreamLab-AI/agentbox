@@ -103,7 +103,7 @@ export function openCodeConfig(env = process.env, home = os.homedir(), existing 
   if (!selected?.id) throw new Error("A discovered Loom model is required");
   const loomBase = normalizedV1Url(env.LOOM_BASE_URL || env.GEMMA_BASE_URL, 'http://loom:8080/v1');
   const deepseekBase = normalizedV1Url(env.DEEPSEEK_BASE_URL, 'https://api.deepseek.com/v1');
-  const loomModel = env.LOOM_MODEL || env.GEMMA_MODEL || 'qwen3.8-27B';
+  const loomModel = env.LOOM_MODEL || env.GEMMA_MODEL || 'qwen4-35b-a3b';
   // New agents use a stable logical ID; legacy sessions retain their alias.
   // Both use the facade with the same discovered wire model.
   const context = agentContext(selected.context);

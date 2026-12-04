@@ -7,7 +7,7 @@ use std::path::Path;
 use std::sync::OnceLock;
 
 pub const DEFAULT_LOOM_URL: &str = "http://loom:8080/v1";
-pub const DEFAULT_LOOM_MODEL: &str = "qwen3.8-27b";
+pub const DEFAULT_LOOM_MODEL: &str = "qwen4-35b-a3b";
 pub const DEFAULT_MAX_ASSERTIONS: usize = 15;
 pub const DEFAULT_MIN_CONFIDENCE: f64 = 0.4;
 pub const DEFAULT_MAX_EPISODES: usize = 15;
@@ -311,7 +311,7 @@ podcasts:
 settings:
   loom_url: "http://loom:8080/v1"
   loom_fallback_urls: []
-  loom_model: "qwen3.8-27b"
+  loom_model: "qwen4-35b-a3b"
   max_assertions_per_episode: 15
   min_confidence: 0.4
   quality_threshold: 0.85

@@ -7,7 +7,7 @@ implementation_status: complete
 activation_status: staged
 supersedes: []
 superseded_by: []
-verified_commit: 9588fda5997abaf3224c73428852fa9c5860b363
+verified_commit: 9516b9cb30ead73da53f83f4848dd89c1e0d04e3
 verified_paths: [services/dream-engine/src/*.rs, scripts/dream-inbox.mjs]
 owner: jjohare
 review_trigger: any estate repo going live or gaining external users (contributors, customers, a public deployment others depend on); a forge identity that separates agent merges from human merges (ADR-2190's trigger); any engine change that makes a merge, an inbox answer or a governance decision happen without an agent session acting
@@ -88,3 +88,7 @@ At `21318b600597671d34c6028758d1a950e722a483` (the base of this change):
 - `implementation_status: complete` covers the procedure as written (the `/dream sweep` section, the governing-document invariant amendment and the fail-closed exclusion rule). It does not cover any run. Activation needs a rebuilt image that bakes the skill, and one sweep whose merges carry the comment.
 
 Re-verified 2026-11-23 at `e31fe2f85` (`deps/dream-core-0.5.0`, the dream-core 0.5.0 adoption). Governed-path delta since `21318b600`: `services/dream-engine/src/engine.rs` only: the draft-PR step (`engine.rs:1868-1907`) sets `DraftPr::head_sha` to the branch tip read by `branch_tip` (`:2232`, `git rev-parse --verify refs/heads/<branch>^{commit}`), and a tip that cannot be read publishes nothing and takes the existing lost-PR alert. The engine's only forge write is still `Forge::publish_draft` on a gated ACCEPT, now at `engine.rs:1873-1907`. It still never calls `Forge::enable_automerge` or `persist::publish`, so it has no merge path; `head_sha` is set so that a forge which does enable automerge pins it to the pushed commit. The Verification `git grep` now also matches three comment lines describing that pin (`engine.rs:1868`, `:1870`, `:2229`); none is a merge path. The decision and status axes are unchanged. Re-run: `git diff 21318b600..e31fe2f85 -- services/dream-engine/src/engine.rs`; `cargo test --locked` in `services/dream-engine` passes 256 + 11 + 3 at `e31fe2f85`.
+
+## Scoped qwen4 model-id verification — 2026-12-04
+
+Reviewed the governed delta through `9516b9cb30ead73da53f83f4848dd89c1e0d04e3`: `services/dream-engine/src/config.rs` changes `default_loom_model()` to return `qwen4-35b-a3b`. The Loom now serves Qwen4-35B-A3B and its façade answers any model name, so these are naming changes behind the model-swap door. Nothing this record governs (An operator-delegated agent sweep (yolo mode) may merge dream PRs and clear the dream backlog on non-live repos) changes meaning; the decision holds. Activation is not claimed by this source check.

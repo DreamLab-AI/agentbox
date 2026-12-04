@@ -7,7 +7,7 @@ implementation_status: complete
 activation_status: staged
 supersedes: []
 superseded_by: []
-verified_commit: 7903ea59bcda09fa6bf8387434bc87baabd5913d
+verified_commit: 9516b9cb30ead73da53f83f4848dd89c1e0d04e3
 verified_paths: [services/dream-engine/src/review.rs, services/dream-engine/src/archive.rs, services/dream-engine/src/ledger_io.rs, services/dream-engine/src/gitcmd.rs, services/dream-engine/src/records.rs, services/dream-engine/src/lib.rs, services/dream-engine/src/engine.rs, services/dream-engine/src/main.rs, services/dream-engine/src/config.rs, services/dream-engine/src/estate.rs, services/dream-engine/src/digest.rs, services/dream-engine/src/governance.rs, config/tmux-autostart.sh, schema/agentbox.toml.schema.json, setup/agentbox.default.toml]
 owner: jjohare
 review_trigger: a forge identity that separates agent merges from human merges (a dedicated agent account or signed human approvals), which would reopen merge events as review evidence; a review tool that authenticates its reviewer; any change that prunes, relocates or stops archiving the artefact directory; a dream-core release that changes the ledger row or the witness
@@ -190,3 +190,7 @@ Judged from `git diff 06c2f7011..538c22397 -- schema/agentbox.toml.schema.json s
 ## Scoped JunkieJarvis-investigation verification — 2026-12-04
 
 Reviewed the governed delta through `7903ea59bcda09fa6bf8387434bc87baabd5913d`: `schema/agentbox.toml.schema.json` adds the boolean property `sovereign_mesh.junkiejarvis_investigate`; no other property changes; `setup/agentbox.default.toml` adds `junkiejarvis_investigate = false` with its comment; no other key changes. The key gates the JunkieJarvis problem investigator (ADR-2088 amendment) and fails closed. Nothing this record governs (Dream ledger human cells come only from recorded reviews, and night artefacts are a durable, archived record) changes meaning; the decision holds. Activation is not claimed by this source check.
+
+## Scoped qwen4 model-id verification — 2026-12-04
+
+Reviewed the governed delta through `9516b9cb30ead73da53f83f4848dd89c1e0d04e3`: `services/dream-engine/src/config.rs` changes `default_loom_model()` to return `qwen4-35b-a3b`; `setup/agentbox.default.toml` changes the commented `loom_model` example. The Loom now serves Qwen4-35B-A3B and its façade answers any model name, so these are naming changes behind the model-swap door. Nothing this record governs (Dream ledger human cells come only from recorded reviews, and night artefacts are a durable, archived record) changes meaning; the decision holds. Activation is not claimed by this source check.

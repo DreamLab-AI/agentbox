@@ -89,7 +89,7 @@ the Loom as its LLM backend (no external API needed):
 export LLM_PROVIDER=openai_compatible
 export LLM_BASE_URL=${LOOM_BASE_URL}
 export LLM_API_KEY=not-needed
-export LLM_MODEL_NAME=qwen3.8-27b
+export LLM_MODEL_NAME=qwen4-35b-a3b
 ```
 
 The `ontocast_import.py` adapter lives in the knowledgeGraph repo at

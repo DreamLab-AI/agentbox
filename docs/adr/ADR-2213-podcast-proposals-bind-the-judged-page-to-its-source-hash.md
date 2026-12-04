@@ -7,7 +7,7 @@ implementation_status: complete
 activation_status: staged
 supersedes: []
 superseded_by: []
-verified_commit: c556773556095e0b7a6e5736f28f1c95acf39ce9
+verified_commit: 9516b9cb30ead73da53f83f4848dd89c1e0d04e3
 verified_paths: [services/podcast-ingest/src/promote, skills/podcast-knowledge-ingest/submit-proposals.mjs, skills/podcast-knowledge-ingest/run-promote.sh, skills/podcast-knowledge-ingest/tests/submit-proposals.test.mjs]
 owner: operator
 review_trigger: dossier freshness, page splicing, working-note ownership or proposal transport changes
@@ -55,3 +55,7 @@ Working-note format is now chosen by the target vault's vocabulary version, and 
 Governed delta since `e98d2c69a`: `services/podcast-ingest/src/promote/run.rs` (`aea14766c`). `refresh_working_pages` and `land_working_page` each gain a `_using` variant that takes the tools (normaliser, pin function, adopt flag); the public functions build the real tools and delegate, so behaviour is unchanged. The refresh test now supplies an identity normaliser, because the real one shells out to `ontomark`, which the Nix build sandbox lacks. No claim of this record is affected.
 
 Checked with `git diff e98d2c69a..c55677355 -- services/podcast-ingest` read in full; `cargo test` for the service passed with `ontomark` made unreachable (224 pass) at `aea14766c`, and the host image build ran the same tests in its sandbox. Decision and status axes unchanged.
+
+## Scoped qwen4 model-id verification — 2026-12-04
+
+Reviewed the governed delta through `9516b9cb30ead73da53f83f4848dd89c1e0d04e3`: `services/podcast-ingest/src/promote/mod.rs` changes `DEFAULT_LOOM_MODEL`. The Loom now serves Qwen4-35B-A3B and its façade answers any model name, so these are naming changes behind the model-swap door. Nothing this record governs (Podcast promotion proposes the exact judged page only against its source hash) changes meaning; the decision holds. Activation is not claimed by this source check.

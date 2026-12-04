@@ -176,7 +176,7 @@ podcasts:
 settings:
   loom_url: "${LOOM_BASE_URL}"          # canonical façade
   loom_fallback_urls: ["${LOOM_FALLBACK_URL}"]  # optional second façade; dropped when the variable is unset
-  loom_model: "qwen3.8-27b"
+  loom_model: "qwen4-35b-a3b"
   max_assertions_per_episode: 15
   min_confidence: 0.4
   quality_threshold: 0.85

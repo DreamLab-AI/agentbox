@@ -7,7 +7,7 @@ implementation_status: complete
 activation_status: live
 supersedes: []
 superseded_by: []
-verified_commit: 8482214befe8ee2f40cd35e422ac43c78e392a7c
+verified_commit: 9516b9cb30ead73da53f83f4848dd89c1e0d04e3
 verified_paths: [services/dream-engine/src/llm.rs, services/podcast-ingest/src/ingest/loom.rs, services/podcast-ingest/src/promote/loom.rs, services/explainer-tools/src/bin/loom_draft.rs, services/agentbox-mcp/src/web_summary/llm.rs, lib/explainer-tools.nix]
 owner: jjohare
 review_trigger: the Loom façade changes its request or telemetry contract, or a fifth caller appears
@@ -101,3 +101,7 @@ One commit since `b680a7aee` touches the governed paths. `e4e4f5fb6` adds `zai_t
 **Re-verified 2026-10-15 (ADR-2141, `58fce653822b`).** Read against the code as it stands after the engine's mechanism moved into `dream-core`/`dream-gate`: `llm.rs` still calls the façade through `loom-client` only (`call_loom` is unchanged); it additionally exposes `LlmAdapter`, the `dream_core::seams::Llm` implementation. `cargo test` in `services/dream-engine` passes.
 
 Re-verified 2026-10-19 at `52183d76fde866ab1f05aea524aeea33d8573c3f`: Both podcast Loom call-site deltas are formatting-only; the published Loom client and endpoint/health contracts are unchanged. Existing status axes are retained.
+
+## Scoped qwen4 model-id verification — 2026-12-04
+
+Reviewed the governed delta through `9516b9cb30ead73da53f83f4848dd89c1e0d04e3`: `services/podcast-ingest/src/ingest/loom.rs` rewords one doc comment (the token budget was measured on Qwen3.8); no code changes. The Loom now serves Qwen4-35B-A3B and its façade answers any model name, so these are naming changes behind the model-swap door. Nothing this record governs (One published loom-client for every façade caller) changes meaning; the decision holds. Activation is not claimed by this source check.
