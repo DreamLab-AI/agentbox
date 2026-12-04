@@ -7,7 +7,7 @@ implementation_status: complete
 activation_status: live
 supersedes: []
 superseded_by: []
-verified_commit: 7b610b630f256ae673c3d950d04690781fdcdd2a
+verified_commit: 63a09c29de3172b85a9eb6f3ccd6d1a5df717ae3
 verified_paths: [skills/lint-skills.mjs, skills/gen-routing-table.mjs, skills/SKILL-DIRECTORY.md, skills/system-one/scripts/route-eval.mjs]
 owner: jjohare
 review_trigger: the next time a skill is demoted, merged, or added to a cluster that already shows measured overlap
@@ -15,6 +15,15 @@ repo: agentbox
 ---
 
 # ADR-2089 — Make skill availability a contract field and gate progressive discovery on measurement
+
+## Scoped source check — 2026-12-04
+
+Reviewed at `63a09c29de3172b85a9eb6f3ccd6d1a5df717ae3`. Among governed paths only `skills/SKILL-DIRECTORY.md`
+changes: `citation-audit` and `uk-legal` join the inventory in a new *Legal and
+Document Verification* section, a decision-tree branch [O] and two composition
+rows, and the count moves from 125 to 127 (ADR-2230). Neither skill carries a
+`status:` field, so both are live by the contract this record set; lint, count
+and routing-table checks pass. No routing-accuracy measurement is claimed.
 
 ## Scoped source and deployment checks — 2026-11-29
 

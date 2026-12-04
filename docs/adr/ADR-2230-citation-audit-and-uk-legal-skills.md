@@ -7,7 +7,7 @@ implementation_status: complete
 activation_status: staged
 supersedes: []
 superseded_by: []
-verified_commit: 90dfe63b00446ce5f0b94a62c7ded4ce48a8e5c7
+verified_commit: 63a09c29de3172b85a9eb6f3ccd6d1a5df717ae3
 verified_paths: [skills/citation-audit, skills/uk-legal]
 owner: jjohare
 review_trigger: the next image build (both skills under /opt/agentbox/skills and the baked-tree parity case in tests/system-one passing); legislation.gov.uk or Find Case Law changing their URI scheme, XML shape or reuse terms; The National Archives changing what the Open Justice Licence treats as computational analysis; an upstream mike-workflows or awesome-legal-skills release changing an adapted workflow; a routed turn about writing a research brief landing on citation-audit, or about generic web research landing on uk-legal, in ~/.claude/skill-route.jsonl

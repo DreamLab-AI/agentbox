@@ -7,7 +7,7 @@ implementation_status: complete
 activation_status: live
 supersedes: []
 superseded_by: []
-verified_commit: 9516b9cb30ead73da53f83f4848dd89c1e0d04e3
+verified_commit: 63a09c29de3172b85a9eb6f3ccd6d1a5df717ae3
 verified_paths: [skills/ontology-augment, skills/podcast-knowledge-ingest, agents/ontology-curator.md, mcp/mcp.json, agentbox.toml, AGENTS.md]
 owner: jjohare
 review_trigger: a request to register any MCP server that reads or writes visionGraph, the ADR-140 /mcp plane reaching the deployed Loom, or the first `vault` subcommand an agent cannot express
@@ -19,6 +19,13 @@ acceptance_boundary: ontomark and vault --help verb checks at 3e3e09b1d, a grep 
 ---
 
 # ADR-2107 — No MCP inside the estate for the corpus; agents use the vault CLI
+
+## Scoped source check — 2026-12-04
+
+Reviewed at `63a09c29de3172b85a9eb6f3ccd6d1a5df717ae3`. Among governed paths only AGENTS.md changes: the baked
+skill count becomes 127 (ADR-2230). The corpus CLI rule, vault path authority,
+MCP registry and ontology/podcast skills are unchanged; skill lint and the
+skill-count check pass. This count-only review claims no new corpus behaviour.
 
 ## Scoped manifest re-verification — 2026-12-03
 
