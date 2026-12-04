@@ -7,7 +7,7 @@ implementation_status: partial
 activation_status: inactive
 supersedes: []
 superseded_by: []
-verified_commit: 7b610b630f256ae673c3d950d04690781fdcdd2a
+verified_commit: e780149bc12f390c7acd1eb04fa4c3bd8b17b08b
 verified_paths: [lib/ontomark.nix]
 owner: jjohare
 review_trigger: Before shared workspace extraction or any consumer dependency or generation migration
@@ -194,7 +194,7 @@ Checked with `git diff b1640d820..c55677355 -- lib/ontomark.nix lib/lockfiles`, 
 
 Checked: the source hash was computed with a NAR serialiser over `git archive` of that revision, and the same serialiser reproduces the 0.10.0 hash above exactly. Not checked: no Nix is available where this was written, so neither fixed-output hash has been exercised by a build, and `ontomark --version` has not been run in an image. The next `./agentbox.sh prepare` on the host is the test; a wrong hash fails that build loudly, and the "got:" value it prints is the correction.
 
-## Pin moved to Ontomark 0.15.0 — 2026-12-04 (`verified_commit` left unchanged)
+## Pin moved to Ontomark 0.15.0 — 2026-12-04 (re-pinned at the pin commit)
 
 `lib/ontomark.nix` moves from 0.12.0 to **0.15.0**. 0.13.0 withdraws `data/ontology-dl.ttl`. 0.14.0 reads the optional `working_private_store` vocabulary key: with `git` declared, working pages accept `visibility: private` and new pages default to it. 0.15.0 moves the temporal terms to memory-ontology's `https://w3id.org/agent-memory/temporal#` namespace (contract `estate-temporal-v3`, ADR-2229), builds `context/v5.jsonld` in place of v4, and puts `vc:validFrom` / `vc:validUntil` on published classes. Validate, conflicts and repair output on the visionGraph vaults is the same under 0.14.0 and 0.15.0.
 
