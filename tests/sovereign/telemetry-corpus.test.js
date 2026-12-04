@@ -218,9 +218,45 @@ describe('classifyShellError names the failure in a closed vocabulary (ADR-2228 
     ['<tool_use_error>Sibling tool call errored</tool_use_error>', 'not-executed-tool-input'],
     ['Permission for this command was denied by a hook', 'not-executed-permission'],
     ["The user doesn't want to proceed with this tool use.", 'not-executed-user-rejected'],
+    // Harness refusals in the wordings found in real transcripts (EXP-stuck-sessions-2026-12-04).
+    ["grep from '/home/x/.env' was blocked by a deny rule.", 'not-executed-permission'],
+    ['This Bash command contains multiple operations. The following part requires approval: cd /x && grep y z', 'not-executed-permission'],
+    ['This command changes directory before running a version-control command, which can pick up untrusted hooks', 'not-executed-permission'],
+    ['This command requires approval', 'not-executed-permission'],
+    ['sed command requires approval (contains potentially dangerous operations)', 'not-executed-permission'],
+    ["mkdir in '/tmp/x' needs approval. The path is outside the working directory.", 'not-executed-permission'],
+    ["A nested command in this command can't be checked before it runs", 'not-executed-permission'],
+    ['Exit code 2\n/bin/bash: eval: line 1: unexpected EOF while looking for matching `"\'', 'syntax-or-usage'],
+    ["Exit code 127\nfish: Unsupported use of '='. In fish, please use 'set D x'.", 'syntax-or-usage'],
+    ['Exit code 127\n/nix/store/abc-rsync-3.5.0/bin/rsync', 'command-not-found'],
+    ['Exit code 124\npartial output before the deadline', 'timeout'],
   ];
   test.each(cases)('%j → %s', (text, expected) => {
     expect(util.classifyShellError(text)).toBe(expected);
+  });
+
+  test('a command that ran and printed refusal-like words is not a harness refusal', () => {
+    // The refusal wordings count only as the first line of a call that has no exit code.
+    expect(util.classifyShellError('Exit code 1\nThis command requires approval')).toBe('unclassified');
+    expect(util.classifyShellError("Exit code 1\nnote: grep from '/x' was blocked by a deny rule.")).toBe('unclassified');
+    expect(util.classifyShellError('report: this command requires approval from ops')).toBe('unclassified');
+  });
+
+  test('a refusal is still recognised after leading whitespace', () => {
+    expect(util.classifyShellError('\n  This command requires approval')).toBe('not-executed-permission');
+  });
+
+  test('an unexpected EOF outside a shell quote is not a syntax error', () => {
+    expect(util.classifyShellError('Exit code 128\ncurl: (56) Recv failure: Connection reset by peer\nfatal: unexpected EOF')).toBe('network');
+    expect(util.classifyShellError('Exit code 2\ntar: Unexpected EOF in archive')).toBe('unclassified');
+    expect(util.classifyShellError('Exit code 1\nGet "https://x/y": unexpected EOF')).toBe('unclassified');
+  });
+
+  test('an exit code names the class only when the text matched no rule', () => {
+    expect(util.classifyShellError('Exit code 127\npython3: can\'t open file \'/x.py\'')).toBe('no-such-file');
+    expect(util.classifyShellError('Exit code 124\nTraceback (most recent call last):\nValueError: x')).toBe('python-exception');
+    expect(util.classifyShellError('Exit code 127')).toBe('nonzero-silent');
+    expect(util.classifyShellError('Exit code 1\nplain output')).toBe('unclassified');
   });
 
   test('a permission failure that mentions "cannot access" is a permission failure, not a missing file', () => {

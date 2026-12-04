@@ -601,7 +601,10 @@ const SHELL_ERROR_RULES = [
   ['db-error', /^ERROR:\s+(?:relation|column|syntax error at|duplicate key|null value|permission denied for|function|operator|type|database|role|schema|invalid input|value too long|deadlock|could not serialize|current transaction)\b|\bpsql:|relation ".*" does not exist|operator does not exist/m],
   ['no-such-file', /no such file or directory|can't open file|\bENOENT\b|cannot stat|FileNotFoundError/i],
   ['permission', /permission denied|operation not permitted|\bEACCES\b|\bEPERM\b/i],
-  ['syntax-or-usage', /syntax error|unexpected token|unrecognized (?:option|arguments?)|unknown (?:option|flag|command)|invalid option|^usage:|unterminated|unmatched/im],
+  // `unexpected EOF while looking for matching` is bash's unbalanced quote, spelled out in full
+  // because a bare `unexpected EOF` is also a dropped connection or a truncated archive.
+  // `fish:` is the login shell rejecting bash syntax.
+  ['syntax-or-usage', /syntax error|unexpected token|unexpected EOF while looking for matching|unrecognized (?:option|arguments?)|unknown (?:option|flag|command)|invalid option|^usage:|^fish: |unterminated|unmatched/im],
   // Before `timeout`: a failing test run often names a timeout setting; the test verdict is the stronger signal.
   ['test-or-build-fail', /\bFAIL\b|tests? failed|\b\d+ failed\b|AssertionError|error\[E\d+\]|could not compile|build failed|npm ERR!|panicked at/],
   ['timeout', /timed? ?out|deadline exceeded|\bETIMEDOUT\b|curl: \(28\)/i],
@@ -609,6 +612,16 @@ const SHELL_ERROR_RULES = [
   ['network', /could not resolve|connection (?:refused|reset|closed)|\bECONNREFUSED\b|name or service not known|network is unreachable|failed to connect|curl: \((?:5|6|7|35|52|55|56)\)/i],
   ['python-exception', /Traceback \(most recent call last\)|^\w+(?:Error|Exception):/m],
 ];
+
+// A command that ran reports `Exit code N` first. A failed call without that prefix never ran:
+// these are the harness's own refusals, in the wordings measured across 907 transcripts
+// (docs/experiments/EXP-stuck-sessions-2026-12-04.md). Anchored to the first line, so a
+// command's own output can never be read as a refusal.
+const HARNESS_REFUSAL = /^(?:Permission (?:for this|to use)|This (?:Bash )?command (?:contains multiple operations|changes directory before|requires approval)|A nested command in this command can't be checked|\S+ (?:from|in) '[^'\n]*' (?:was blocked by a deny rule|needs approval)|\S+ command requires approval)/;
+
+// When the text matched no rule, two exit codes still name the failure by convention:
+// 127 is the shell's "command not found", 124 is coreutils `timeout` expiring.
+const EXIT_CODE_CLASS = Object.freeze({ 127: 'command-not-found', 124: 'timeout' });
 
 const CLASSIFY_WINDOW = 4000; // classify the head only: bounded work, no pathological regex input
 
@@ -624,12 +637,13 @@ function classifyShellError(content) {
   if (!text.trim()) return 'unclassified';
   const head = text.trimStart();
   if (head.startsWith('<tool_use_error>')) return 'not-executed-tool-input';
-  if (/^Permission (?:for this|to use)/.test(head)) return 'not-executed-permission';
+  if (HARNESS_REFUSAL.test(head)) return 'not-executed-permission';
   if (/^The user doesn't want to proceed/i.test(head)) return 'not-executed-user-rejected';
+  const exit = /^Exit code (\d+)/.exec(head);
   const body = head.replace(/^Exit code \d+\s*/, '');
-  if (!body.trim()) return /^Exit code \d+/.test(head) ? 'nonzero-silent' : 'unclassified';
+  if (!body.trim()) return exit ? 'nonzero-silent' : 'unclassified';
   for (const [cls, re] of SHELL_ERROR_RULES) if (re.test(body)) return cls;
-  return 'unclassified';
+  return (exit && EXIT_CODE_CLASS[exit[1]]) || 'unclassified';
 }
 
 /**

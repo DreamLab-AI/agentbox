@@ -12,6 +12,14 @@ Sonnet leads on high effort, an Opus advisor is on call, and search fans out to 
 
 Skip it for routine reads, searches and single-file edits. When your own evidence contradicts the advice, say so instead of following it. The advisor is the same model family, not the independent audit: visioncraft's evidence auditor stays cross-vendor. Pick each subagent's model per call (`model` on the Agent tool): Haiku for lookup, Sonnet for implementation, Opus only for design or review.
 
+## Shell calls the harness refuses
+
+A refused call never ran: the result has no `Exit code` line and names the refusal. It is refused for its form, so rewording the same command is refused again (2026-12-04, 907 transcripts: 18% of failed shell calls never ran; EXP-stuck-sessions-2026-12-04).
+
+- With nobody to approve (scheduler, sweep, headless run), a call that changes directory and then runs git (`cd <repo> && git …`) is refused by a built-in check. Change directory in a call of its own first, or start the session in that repository.
+- One part of a compound call that needs approval refuses the whole call. Split it.
+- A write outside the working directory (`/tmp`, `~/.claude`) needs approval. Write scratch files under the workspace.
+
 ## Browser
 
 Use the `browser` skill (browsercontainer sidecar, MCP `browser-gpu`). Never install local Playwright / `agent-browser` / `@claude-flow/browser`.

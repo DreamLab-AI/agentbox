@@ -58,7 +58,18 @@ SELECT DISTINCT ON (split_part(s.id, ':step-', 2))
        (s.action LIKE 'cd %')                        AS cd_headed,   -- pre-backfill vocabulary
        j.r->>'error_class'                           AS error_class, -- NULL on rows recorded before ADR-2228
        j.r->>'failure_mode'                          AS failure_mode,
-       (j.r->>'token_count')::bigint                 AS token_count  -- whole assistant turn; shared by sibling calls
+       (j.r->>'token_count')::bigint                 AS token_count, -- whole assistant turn; shared by sibling calls
+       -- What kind of failure a failed step is. `never-ran`: the call was not executed (refused
+       -- by the harness, rejected by the operator, or cancelled with a sibling call), which says
+       -- nothing about the command itself. `silent-exit`: a
+       -- non-zero exit with no output, usually a probe answering "no" (grep, test, pkill).
+       -- `unknown`: recorded before ADR-2228, so no class exists. NULL on a step that did not fail.
+       -- Appended last: CREATE OR REPLACE VIEW can add a column only at the end.
+       CASE WHEN s.quality IS DISTINCT FROM 0                THEN NULL
+            WHEN j.r->>'error_class' IS NULL                 THEN 'unknown'
+            WHEN j.r->>'error_class' LIKE 'not-executed-%'   THEN 'never-ran'
+            WHEN j.r->>'error_class' = 'nonzero-silent'      THEN 'silent-exit'
+            ELSE 'ran-and-failed' END                AS failure_kind
   FROM trajectory_steps s
   LEFT JOIN LATERAL (SELECT telemetry_try_jsonb(s.result) AS r) j ON true
  ORDER BY split_part(s.id, ':step-', 2), s.created_at, s.id;
@@ -72,7 +83,12 @@ SELECT label,
        (count(*) FILTER (WHERE failed))::double precision / count(*) AS fail_rate,
        telemetry_wilson_lower(count(*) FILTER (WHERE failed), count(*)) AS fail_rate_wilson_lower,
        percentile_cont(0.5) WITHIN GROUP (ORDER BY duration_ms)    AS median_duration_ms,
-       count(*) FILTER (WHERE cd_headed)                           AS cd_headed_rows
+       count(*) FILTER (WHERE cd_headed)                           AS cd_headed_rows,
+       -- `fails` split by kind. Only `fails_ran` is evidence against the command itself.
+       count(*) FILTER (WHERE failure_kind = 'ran-and-failed')     AS fails_ran,
+       count(*) FILTER (WHERE failure_kind = 'never-ran')          AS fails_never_ran,
+       count(*) FILTER (WHERE failure_kind = 'silent-exit')        AS fails_silent,
+       count(*) FILTER (WHERE failure_kind = 'unknown')            AS fails_unknown
   FROM telemetry_steps_clean
  GROUP BY label;
 
