@@ -41,6 +41,7 @@ const taskProperties = require('../../management-api/lib/task-properties');
 const { buildElevationPublisher } = require('../../management-api/lib/elevation-publisher');
 const { buildAuthorityGate } = require('../../management-api/lib/authority');
 const uris = require('../../management-api/lib/uris');
+const jjGov = require('../../management-api/lib/jj-governance');
 const { handleTool } = await import('../../mcp/servers/governance-bridge.js');
 
 const { ENUMS, MIN_HUMAN_RATIONALE_CHARS } = contract;
@@ -232,6 +233,14 @@ knownViolation('31403 ActionResponse (defer): "defer" is not a contract decision
   () => buildActionResponse({
     requestId: 'e'.repeat(64), panelId: 'urn:agentbox:authority:grant-revoke:1', outcome: 'defer', reasoning: longReasoning,
   }), contract.ACTION_RESPONSE, ['content.action']);
+
+// JunkieJarvis escalation panel and case card (ADR-2088 amendment 2026-12-04 (b)).
+conforms('31400 JunkieJarvis escalation panel from jj-governance buildPanel', () => jjGov.buildPanel({ createdAt: 1 }),
+  contract.PANEL_DEFINITION);
+
+conforms('31402 JunkieJarvis escalation card from jj-governance buildCard', () => jjGov.buildCard(
+  { id: 'jj-abcdef', briefHash: 'b'.repeat(64) }, { jjPubkey: PUBKEY, zoneLabel: 'Family', createdAt: 1 },
+), contract.ACTION_REQUEST);
 
 test('31403 rationale rule: a short rationale at a consequential tier is flagged', () => {
   const event = buildActionResponse({ requestId: 'e'.repeat(64), panelId: 'p', outcome: 'approve', reasoning: 'ok' });

@@ -50,6 +50,8 @@ const { junkiejarvisEnabled } = require('./junkiejarvis-clarify');
 const jjItems = require('./jj-items');
 const investigator = require('./jj-investigator');
 const escalate = require('./jj-escalate');
+const jjGov = require('./jj-governance');
+const governanceContract = require('./governance-contract');
 
 let nostrTools = null;
 function getNostrTools() {
@@ -860,6 +862,26 @@ class JunkieJarvisAgent {
     this._topicSubId = null;
     this._topicKey = '';
     this._expiryTimer = null;
+    // Governance-panel approvals (amendment 2026-12-04 (b)). Any forum admin
+    // decides; admin status is a FRESH relay lookup per decision (fail closed).
+    let relayBase = null;
+    if (deps.relayHttpBase !== undefined) relayBase = deps.relayHttpBase;
+    else { try { relayBase = zoneKeys.relayHttpBase(); } catch { relayBase = null; } }
+    this.adminCheck = deps.adminCheck
+      || jjGov.makeFreshAdminCheck({ fetchImpl: deps.fetchImpl || globalThis.fetch, baseUrl: relayBase });
+    this.briefAdminCheck = deps.briefAdminCheck || jjGov.withShortCache(this.adminCheck);
+    this.governanceRelay = deps.governanceRelay !== undefined
+      ? deps.governanceRelay
+      : governanceRelayFor(this.bridge, relayBase);
+    this.verifyEvent = deps.verifyEvent || jjGov.verifyFresh;
+    this.npubOf = deps.npubOf || jjGov.npubOf;
+    this.zoneLabelOf = deps.zoneLabelOf || defaultZoneLabel;
+    this.queryOnce = deps.queryOnce || zoneKeys.queryOnce;
+    this._decisions = new investigator.SerialQueue();
+    this._decisionSubId = null;
+    this._decisionKey = '';
+    this._panelPublished = false;
+    this._governanceWarned = false;
   }
 
   /** Is problem investigation on for this agent? */
@@ -914,12 +936,22 @@ class JunkieJarvisAgent {
     // (c) topics where an open item waits on its reporter's answer: members do
     // not always @-mention JunkieJarvis when they reply in the thread.
     if (this.investigating) {
+      // Items that went stale while JunkieJarvis was down lose their cards now.
+      try { this.items.expire(); } catch (err) { this._logErr('item-expiry', err); }
       this._recoverItems();
       this._refreshTopicWatch();
+      // Decisions made while JunkieJarvis was down still count: read the
+      // backlog oldest-first (first valid decision wins), then watch live.
+      this._catchUpDecisions()
+        .catch((err) => this._logErr('decision-backlog', err))
+        .finally(() => this._refreshDecisionWatch());
       this._expiryTimer = setInterval(() => {
         try {
           const gone = this.items.expire();
-          if (gone.length) this._refreshTopicWatch();
+          if (gone.length) {
+            this._refreshTopicWatch();
+            this._sweepCards().catch((err) => this._logErr('card-withdraw', err));
+          }
         } catch (err) { this._logErr('item-expiry', err); }
       }, 60 * 60 * 1000);
       if (typeof this._expiryTimer.unref === 'function') this._expiryTimer.unref();
@@ -939,6 +971,7 @@ class JunkieJarvisAgent {
     const delayMs = Number(process.env.JUNKIEJARVIS_PROFILE_DELAY_MS) || 2000;
     setTimeout(() => {
       this._publishProfile().catch((err) => this._logErr('profile', err));
+      if (this.investigating) this._ensurePanel().catch((err) => this._logErr('panel', err));
     }, delayMs);
   }
 
@@ -969,13 +1002,21 @@ class JunkieJarvisAgent {
       this._topicSubId = null;
       this._topicKey = '';
     }
+    if (this._decisionSubId) {
+      try { this.bridge.unsubscribe(this._decisionSubId); } catch { /* ignore */ }
+      this._decisionSubId = null;
+      this._decisionKey = '';
+    }
     if (this._expiryTimer) { clearInterval(this._expiryTimer); this._expiryTimer = null; }
   }
 
   /**
-   * After a restart: re-queue items that were mid-investigation, and close
+   * After a restart: re-queue items that were mid-investigation, close
    * escalations whose Claude session died with the process (telling the
-   * operator), so nothing is stranded in a working state forever.
+   * operator), so nothing is stranded in a working state forever, publish a
+   * card for any item awaiting approval that has none, and withdraw the cards
+   * of every closed item. Live cards are NOT republished: a new card has a new
+   * id and would orphan decisions already bound to the old one.
    */
   _recoverItems() {
     for (const it of this.items.open()) {
@@ -986,9 +1027,12 @@ class JunkieJarvisAgent {
           this.items.finishEscalation(it.id, { state: 'failed', outcome: 'interrupted by a restart' });
           this._sendDm(this.escalationPubkey, `${it.id} ("${it.title}") was interrupted by a JunkieJarvis restart before the Claude session reported. Nothing was confirmed done; please check and re-raise it if needed.`)
             .catch((err) => this._logErr('recover-dm', err));
+        } else if (it.state === 'awaiting-approval' && !it.card) {
+          this._publishCard(it).catch((err) => this._logErr('card-publish', err));
         }
       } catch (err) { this._logErr('recover', err); }
     }
+    this._sweepCards().catch((err) => this._logErr('card-withdraw', err));
   }
 
   /** (Re)subscribe to the topics whose items wait on a thread reply. */
@@ -1020,6 +1064,10 @@ class JunkieJarvisAgent {
       if (this._dedup(event.id)) return;
       if (event.kind === KIND_GIFT_WRAP) return this._handleDm(event);
       if (event.kind === KIND_CHANNEL_MESSAGE) return this._handleChannel(event);
+      if (event.kind === governanceContract.ACTION_RESPONSE && this.investigating) {
+        // Serialised, so of two decisions arriving together the first wins.
+        this._decisions.push(() => this._onDecision(event)).catch((err) => this._logErr('decision', err));
+      }
     } catch (err) {
       this._logErr('route', err);
     }
@@ -1064,17 +1112,26 @@ class JunkieJarvisAgent {
     if (!userText.trim()) return;
 
     if (this.investigating) {
-      // The operator's escalation commands. The seal author must be present and
-      // equal the rumor author (zoneKeys.unwrapAny guarantees equality; a
-      // signer that does not report the sealer fails closed here).
+      // Escalation commands (`approve`, `reject`, `brief`) from any forum
+      // admin. The seal author must be present and equal the rumor author
+      // (zoneKeys.unwrapAny guarantees equality; a signer that does not report
+      // the sealer fails closed here), then the relay must say the sender is
+      // an admin: a FRESH lookup for approve/reject, ≤60 s cached for brief.
+      // A failed lookup is a refusal. Nothing about the item is said first.
       const cmd = parseOperatorCommand(userText);
-      if (cmd && asker === this.escalationPubkey) {
+      if (cmd) {
         if (sealer !== asker) {
           this.logger.warn({ item: cmd.id }, 'junkiejarvis refused an escalation command: seal author not verified');
           await this._sendDm(asker, `I can't verify that ${cmd.verb} came from you (seal author not confirmed), so I haven't acted on ${cmd.id}.`);
           return;
         }
-        await this._operatorCommand(cmd);
+        const verdict = await this._checkAdmin(asker, cmd.verb === 'brief' ? this.briefAdminCheck : this.adminCheck);
+        if (!verdict.admin) {
+          this.logger.warn({ item: cmd.id, verb: cmd.verb, error: verdict.error || null }, 'junkiejarvis refused an escalation command: sender is not a verified forum admin');
+          await this._sendDm(asker, NOT_ADMIN_REPLY);
+          return;
+        }
+        await this._operatorCommand(cmd, asker);
         return;
       }
       // A reporter answering a clarifying question by DM resumes their item.
@@ -1566,7 +1623,11 @@ class JunkieJarvisAgent {
     }
   }
 
-  /** Freeze a brief, DM the operator for approval, and tell the reporter. */
+  /**
+   * Freeze a brief, publish its governance card, DM the operator (beema) for
+   * approval, and tell the reporter. The card carries nothing derived from
+   * member text; the DM carries the whole brief.
+   */
   async _requestEscalation(item, { verdict = null, error = null }) {
     const brief = buildEscalationBrief(item, { verdict, error });
     let it;
@@ -1576,31 +1637,236 @@ class JunkieJarvisAgent {
       this._logErr('escalate', err);
       return;
     }
-    await this._sendDm(this.escalationPubkey, escalationRequestText(it, { verdict, error }));
+    const card = await this._publishCard(it);
+    await this._sendDm(this.escalationPubkey, escalationRequestText(it, { verdict, error, panel: !!card }));
     await this._deliver(it, 'I\'ve passed this to the team — I\'ll post here when there\'s news.', it.surface === 'dm' || !it.channelId ? 'dm' : 'thread');
   }
 
-  /** `approve <id> <hash>` / `reject <id>` from the verified escalation key. */
-  async _operatorCommand(cmd) {
-    const to = this.escalationPubkey;
-    if (cmd.verb === 'reject') {
+  /** Admin lookup that never throws: any failure is `{ admin: false, error }`. */
+  async _checkAdmin(pubkey, check = this.adminCheck) {
+    try {
+      const r = await check(pubkey);
+      return r && r.admin === true ? { admin: true } : { admin: false, error: r && r.error };
+    } catch (err) {
+      return { admin: false, error: err && err.message };
+    }
+  }
+
+  /**
+   * `approve <id> <hash>` / `reject <id>` / `brief <id>` from a verified forum
+   * admin (`from`). beema stays the proactive recipient of escalation news;
+   * a decision by anyone else is copied to beema.
+   */
+  async _operatorCommand(cmd, from = this.escalationPubkey) {
+    const label = this.npubOf(from);
+    if (cmd.verb === 'brief') {
       const it = this.items.get(cmd.id);
-      if (!it || it.state !== 'awaiting-approval') {
-        await this._sendDm(to, `${cmd.id} isn't waiting for approval.`);
+      if (!it || !it.brief) {
+        await this._sendDm(from, `${cmd.id} has no escalation brief.`);
         return;
       }
-      this.items.markFailed(cmd.id, 'operator rejected the escalation');
-      await this._sendDm(to, `OK — ${cmd.id} closed without escalation.`);
+      await this._sendDm(from, briefReplyText(it));
       return;
     }
-    const res = this.items.approve(cmd.id, { hashPrefix: cmd.hash });
+    if (cmd.verb === 'reject') {
+      const res = this.items.reject(cmd.id, { approver: from, approverLabel: label, via: 'dm' });
+      if (!res.ok) {
+        await this._sendDm(from, `Not rejected: ${res.reason}.`);
+        return;
+      }
+      await this._afterReject(res.item, from);
+      return;
+    }
+    const res = this.items.approve(cmd.id, { hashPrefix: cmd.hash, approver: from, approverLabel: label, via: 'dm' });
     if (!res.ok) {
-      await this._sendDm(to, `Not approved: ${res.reason}.`);
+      await this._sendDm(from, `Not approved: ${res.reason}.`);
+      await this._sweepCards();
       return;
     }
-    this.logger.info({ item: cmd.id }, 'junkiejarvis escalation approved — handing to Claude');
-    await this._sendDm(to, `Approved ${cmd.id}. Handing it to a Claude session now; I'll report back.`);
-    this._escalations.push(() => this._runEscalationFor(cmd.id)).catch((err) => this._logErr('escalation', err));
+    await this._afterApprove(res.item, from);
+  }
+
+  /** Tell the decider, and beema when someone else decided. */
+  async _notifyDeciders(from, text) {
+    await this._sendDm(from, text);
+    if (from !== this.escalationPubkey) await this._sendDm(this.escalationPubkey, text);
+  }
+
+  async _afterApprove(item, from) {
+    const how = item.approvedVia === 'panel' ? 'on the governance panel' : 'by DM';
+    this.logger.info({ item: item.id, approver: from, via: item.approvedVia, amended: !!item.amendment }, 'junkiejarvis escalation approved — handing to Claude');
+    const amended = item.amendment ? ` with an amendment (brief sha256 now ${item.briefHash.slice(0, 12)}…, was ${item.originalBriefHash.slice(0, 12)}…)` : '';
+    await this._notifyDeciders(from, `Approved ${item.id} by ${item.approverLabel} ${how}${amended}. Handing it to a Claude session now; I'll report back.`);
+    this._escalations.push(() => this._runEscalationFor(item.id)).catch((err) => this._logErr('escalation', err));
+  }
+
+  async _afterReject(item, from) {
+    const how = item.approvedVia === 'panel' ? 'on the governance panel' : 'by DM';
+    this.logger.info({ item: item.id, approver: from, via: item.approvedVia }, 'junkiejarvis escalation rejected');
+    await this._notifyDeciders(from, `OK — ${item.id} rejected by ${item.approverLabel} ${how}; closed without escalation.`);
+    await this._deliver(item, REJECTED_REPLY, item.surface === 'dm' || !item.channelId ? 'dm' : 'thread');
+    await this._sweepCards();
+  }
+
+  /**
+   * One 31403 from the relay. Valid only when the signature verifies, it is
+   * not JunkieJarvis's own, its `d` is a live card's and its plain `e` is that
+   * card's exact event id, the action is approve/reject/amend, and a FRESH
+   * relay lookup says the signer is an admin now. Delegated reviewers fail the
+   * admin check and are ignored. Serialised by `_decisions`.
+   */
+  async _onDecision(ev) {
+    const d = (ev.tags || []).find((t) => Array.isArray(t) && t[0] === 'd');
+    const item = d ? this.items.byCardD(d[1]) : null;
+    if (!item) return;
+    if (item.decisionEventId === ev.id) return; // replay of the decision already applied
+    const v = jjGov.validateDecision(ev, { card: item.card, jjPubkey: this.pubkey, verify: this.verifyEvent });
+    if (!v.ok) {
+      this.logger.info({ item: item.id, decision: ev.id, reason: v.reason }, 'junkiejarvis ignored a governance decision');
+      return;
+    }
+    const admin = await this._checkAdmin(v.decider);
+    if (!admin.admin) {
+      this.logger.warn({ item: item.id, decision: ev.id, decider: v.decider, error: admin.error || null }, 'junkiejarvis ignored a governance decision: signer is not a verified forum admin');
+      return;
+    }
+    const label = this.npubOf(v.decider);
+    const it = this.items.get(item.id);
+    if (it.state === 'escalated') {
+      const conflicting = v.action === 'reject'
+        || (v.action === 'amend' && (!it.amendment || it.amendment.diff !== v.diff));
+      if (conflicting && this.items.noteConflict(it.id, ev.id)) {
+        await this._sendDm(this.escalationPubkey, `${label} chose "${v.action}" for ${it.id} on the governance panel after ${it.approverLabel} approved it. The Claude session is already running, so I haven't acted on the later decision; stop it by hand if needed.`);
+      }
+      return;
+    }
+    if (it.state !== 'awaiting-approval') return;
+    if (!it.card || it.card.briefHash !== it.briefHash) {
+      this.logger.warn({ item: it.id }, 'junkiejarvis ignored a governance decision: the card does not carry the current brief hash');
+      return;
+    }
+    const base = { approver: v.decider, approverLabel: label, via: 'panel', decisionEventId: ev.id };
+    if (v.action === 'reject') {
+      const res = this.items.reject(it.id, base);
+      if (res.ok) await this._afterReject(res.item, v.decider);
+      return;
+    }
+    const amendment = v.action === 'amend'
+      ? { text: jjGov.amendBrief(it.brief, label, v.diff), diff: v.diff }
+      : null;
+    const res = this.items.approve(it.id, { ...base, amendment });
+    if (!res.ok) {
+      this.logger.warn({ item: it.id, reason: res.reason }, 'junkiejarvis could not apply a governance approval');
+      await this._sendDm(v.decider, `Not approved: ${res.reason}.`);
+      await this._sweepCards();
+      return;
+    }
+    await this._afterApprove(res.item, v.decider);
+  }
+
+  /** Decisions stored on the relay for live cards, applied oldest first. */
+  async _catchUpDecisions() {
+    const ds = this.items.liveCards().map((it) => it.card.d);
+    if (!ds.length || !this.bridge) return;
+    const events = await this.queryOnce(this.bridge, { kinds: [governanceContract.ACTION_RESPONSE], '#d': ds });
+    const ordered = (events || []).slice().sort((a, b) => (a.created_at - b.created_at) || String(a.id).localeCompare(String(b.id)));
+    for (const ev of ordered) await this._onEvent(ev);
+    await this._decisions._tail;
+  }
+
+  /** (Re)subscribe to 31403s for the live cards. */
+  _refreshDecisionWatch() {
+    if (!this.items || !this.bridge) return;
+    const ds = this.items.liveCards().map((it) => it.card.d).sort();
+    const key = ds.join(',');
+    if (key === this._decisionKey) return;
+    if (this._decisionSubId) {
+      try { this.bridge.unsubscribe(this._decisionSubId); } catch { /* ignore */ }
+      this._decisionSubId = null;
+    }
+    this._decisionKey = key;
+    if (!ds.length) return;
+    this._decisionSubId = this.bridge.subscribe(
+      { kinds: [governanceContract.ACTION_RESPONSE], '#d': ds, since: Math.floor(Date.now() / 1000) - 60 },
+      (event) => { this._onEvent(event).catch((err) => this._logErr('decision', err)); }
+    );
+  }
+
+  /**
+   * The panel path is unavailable (relay refused, signing refused, no forum
+   * relay): warn once, then stay quiet. The DM path is unaffected.
+   */
+  _governanceDown(reason) {
+    if (!this._governanceWarned) {
+      this._governanceWarned = true;
+      this.logger.warn({ reason }, 'junkiejarvis governance panel unavailable — escalation approvals continue by DM. '
+        + 'Panel and card writes need JunkieJarvis active in the forum relay\'s agent_registry and FORUM_RELAY_URL among NOSTR_RELAYS.');
+    } else {
+      this.logger.debug({ reason }, 'junkiejarvis governance write failed');
+    }
+  }
+
+  /** Sign and publish a governance event to the forum relay only; true when it answered OK. */
+  async _publishGovernance(unsigned, what) {
+    if (!this.governanceRelay) { this._governanceDown('the forum relay (FORUM_RELAY_URL) is not one of the bridge relays'); return null; }
+    if (!this.bridge || typeof this.bridge.publishSigned !== 'function') { this._governanceDown('bridge cannot report relay acceptance'); return null; }
+    let signed;
+    try {
+      signed = await this.signer.sign(unsigned);
+    } catch (err) {
+      this._governanceDown(`signing the ${what} was refused: ${err && err.message}`);
+      return null;
+    }
+    const results = await this.bridge.publishSigned(signed, { relays: [this.governanceRelay] });
+    const r = results && results[this.governanceRelay];
+    if (r && r.ok === true) return signed;
+    this._governanceDown(`the forum relay refused the ${what}: ${r ? r.message : 'no answer'}`);
+    return null;
+  }
+
+  /** Publish the 31400 panel once per process. */
+  async _ensurePanel() {
+    if (this._panelPublished) return true;
+    const signed = await this._publishGovernance(jjGov.buildPanel(), 'panel');
+    if (signed) {
+      this._panelPublished = true;
+      this.logger.info({ panel: jjGov.PANEL_D }, 'junkiejarvis published its governance panel');
+    }
+    return !!signed;
+  }
+
+  /** Publish an item's 31402 card; record it only when the relay accepted it. */
+  async _publishCard(it) {
+    try {
+      await this._ensurePanel();
+      const unsigned = jjGov.buildCard(it, { jjPubkey: this.pubkey, zoneLabel: this.zoneLabelOf(it.zone) });
+      const signed = await this._publishGovernance(unsigned, 'card');
+      if (!signed) return null;
+      this.items.setCard(it.id, { eventId: signed.id, d: it.id, publishedAt: signed.created_at, briefHash: it.briefHash });
+      this.logger.info({ item: it.id, card: signed.id }, 'junkiejarvis published a governance card');
+      this._refreshDecisionWatch();
+      return signed;
+    } catch (err) {
+      this._logErr('card-publish', err);
+      return null;
+    }
+  }
+
+  /** Withdraw one closed item's card (kind 5: e, a, k). */
+  async _withdrawCard(it) {
+    const unsigned = jjGov.buildWithdrawal({ itemId: it.id, card: it.card, jjPubkey: this.pubkey, reason: it.state });
+    const signed = await this._publishGovernance(unsigned, 'card withdrawal');
+    if (signed) this.items.markCardWithdrawn(it.id);
+    return !!signed;
+  }
+
+  /** Withdraw the cards of every closed item (resolved, declined, failed, stale). */
+  async _sweepCards() {
+    if (!this.items) return;
+    for (const it of this.items.cardsToWithdraw()) {
+      try { await this._withdrawCard(it); } catch (err) { this._logErr('card-withdraw', err); }
+    }
+    this._refreshDecisionWatch();
   }
 
   async _runEscalationFor(id) {
@@ -1616,14 +1882,56 @@ class JunkieJarvisAgent {
     this.items.finishEscalation(id, { state, outcome: out.report });
     this.logger.info({ item: id, state }, 'junkiejarvis escalation finished');
     // A DECLINED: report goes to the operator unchanged (managed floor policy).
-    await this._sendDm(this.escalationPubkey, out.declined ? out.report : `${id} ${state}:\n${out.report}`);
+    const report = out.declined ? out.report : `${id} ${state}:\n${out.report}`;
+    await this._sendDm(this.escalationPubkey, report);
+    if (item.approver && item.approver !== this.escalationPubkey) await this._sendDm(item.approver, report);
     const via = item.surface === 'dm' || !item.channelId ? 'dm' : 'thread';
     if (state === 'resolved') {
       await this._deliver(item, truncateReply(out.report, investigator.MAX_REPLY_CHARS), via);
     } else {
       await this._deliver(item, 'The team has this one — someone will follow up with you.', via);
     }
+    await this._sweepCards();
   }
+}
+
+/** Reply to a non-admin (or an unverifiable one) using an escalation command. Says nothing about the item. */
+const NOT_ADMIN_REPLY = 'Only forum admins can use that command, and I could not confirm that you are one.';
+
+/** What the reporter hears when an admin rejects the escalation. Fixed wording. */
+const REJECTED_REPLY = 'The team looked at this and won\'t be taking it further for now. If it is still a problem, tell me more and I\'ll look again.';
+
+/** The forum relay's URL as the bridge knows it, matched against FORUM_RELAY_URL's HTTP base. */
+function governanceRelayFor(bridge, relayBase) {
+  if (!relayBase || !bridge || !(bridge._connections instanceof Map)) return null;
+  for (const url of bridge._connections.keys()) {
+    const base = String(url).replace(/^ws(s?):\/\//, 'http$1://').replace(/\/+$/, '');
+    if (base === relayBase) return url;
+  }
+  return null;
+}
+
+/** A zone's public display name from ZONE_CONFIG, else its id; null for no zone. */
+function defaultZoneLabel(zone) {
+  if (!zone) return null;
+  try {
+    const z = zoneKeys.loadZones().find((x) => x.id === zone);
+    return (z && (z.display_name || z.name)) || zone;
+  } catch {
+    return zone;
+  }
+}
+
+/** The `brief <id>` reply to a verified admin (pure). */
+function briefReplyText(it) {
+  const lines = [`Brief for ${it.id} (${it.state}), sha256 ${it.briefHash}:`];
+  if (it.originalBriefHash) lines.push(`Amended by ${it.approverLabel}; the original brief's sha256 was ${it.originalBriefHash}.`);
+  lines.push('', it.brief, '');
+  if (it.state === 'awaiting-approval') {
+    lines.push(`Decide on the forum governance panel ("Member problem escalations"), or reply "approve ${it.id} ${it.briefHash.slice(0, 12)}" or "reject ${it.id}".`
+      + ' Decision text on the panel is public: do not quote member posts in it.');
+  }
+  return lines.join('\n');
 }
 
 /** Clarifying rounds before an unclear item is escalated instead. */
@@ -1633,10 +1941,10 @@ const MAX_CLARIFY_ROUNDS = 3;
 const MAX_BRIEF_CHARS = 20_000;
 
 /**
- * Parse an operator command: `approve <item-id> <sha256 prefix ≥ 8 hex>` or
- * `reject <item-id>`. The hash is mandatory for approve, so an approval is
- * always tied to the brief the operator was shown.
- * @returns {{ verb: 'approve'|'reject', id: string, hash: string|null }|null}
+ * Parse an admin command: `approve <item-id> <sha256 prefix ≥ 8 hex>`,
+ * `reject <item-id>` or `brief <item-id>`. The hash is mandatory for approve,
+ * so an approval is always tied to the brief the admin was shown.
+ * @returns {{ verb: 'approve'|'reject'|'brief', id: string, hash: string|null }|null}
  */
 function parseOperatorCommand(text) {
   const s = typeof text === 'string' ? text.trim() : '';
@@ -1644,6 +1952,8 @@ function parseOperatorCommand(text) {
   if (m) return { verb: 'approve', id: m[1].toLowerCase(), hash: m[2].toLowerCase() };
   m = /^reject\s+(jj-[a-z2-9]{6})$/i.exec(s);
   if (m) return { verb: 'reject', id: m[1].toLowerCase(), hash: null };
+  m = /^brief\s+(jj-[a-z2-9]{6})$/i.exec(s);
+  if (m) return { verb: 'brief', id: m[1].toLowerCase(), hash: null };
   return null;
 }
 
@@ -1677,7 +1987,7 @@ function buildEscalationBrief(item, { verdict = null, error = null } = {}) {
 }
 
 /** The approval-request DM to the operator (pure). Shows the whole frozen brief. */
-function escalationRequestText(item, { verdict = null, error = null } = {}) {
+function escalationRequestText(item, { verdict = null, error = null, panel = false } = {}) {
   const short = item.briefHash.slice(0, 12);
   const leaves = item.zone && item.zone !== 'public'
     ? `The brief quotes posts from the ${item.zone} zone; approving sends it to Anthropic.`
@@ -1691,6 +2001,9 @@ function escalationRequestText(item, { verdict = null, error = null } = {}) {
     '',
     `If you approve, the brief below (sha256 ${short}…) goes to a Claude session in the agentbox, which may fix, merge and deploy. ${leaves}`,
     `Reply "approve ${item.id} ${short}" within 24 hours, or "reject ${item.id}".`,
+    panel
+      ? `Any forum admin can also decide on the forum governance panel ("Member problem escalations", card ${item.id}) or by DM; admins read the brief by DMing "brief ${item.id}".`
+      : 'The governance panel card could not be published, so decide here by DM (any forum admin can).',
     '',
     '--- brief ---',
     item.brief,
@@ -1832,6 +2145,10 @@ module.exports = {
   normaliseInvestigateDirective,
   investigateEnabled,
   parseOperatorCommand,
+  briefReplyText,
+  governanceRelayFor,
+  NOT_ADMIN_REPLY,
+  REJECTED_REPLY,
   buildEscalationBrief,
   escalationRequestText,
   INVESTIGATE_PROMPT,

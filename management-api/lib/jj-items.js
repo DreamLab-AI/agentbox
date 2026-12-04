@@ -13,9 +13,13 @@
  * State machine:
  *   investigating ──► answered
  *        │  ▲  ├────► awaiting-clarification ──(reporter replies)──► investigating
- *        │  │  └────► awaiting-approval ──(approve)──► escalated ──► resolved | declined | failed
+ *        │  │  └────► awaiting-approval ──(approve | amend)──► escalated ──► resolved | declined | failed
+ *        │  │                    └────(reject)──► declined
  *        └──┴───────► failed
  *   awaiting-clarification / awaiting-approval expire to `stale`.
+ *
+ * Approval (amendment 2026-12-04 (b)): any forum admin, by a signed 31403 on
+ * the item's governance card or by DM; see jj-governance.js.
  *
  * Persistence is a small JSON file (default `$WORKSPACE/.agentbox/jj-items.json`,
  * mode 0600). Every method that changes state saves. No key material is stored.
@@ -35,6 +39,9 @@ const APPROVAL_EXPIRY_MS = 24 * 60 * 60 * 1000;
 /** Cap on stored member text per item, so one chatty thread cannot bloat the file. */
 const MAX_TURNS = 30;
 const MAX_TURN_CHARS = 4000;
+
+/** Longest amended brief: the brief DM must fit one NIP-44 message (64 KiB plaintext). */
+const MAX_AMENDED_BRIEF_CHARS = 30_000;
 
 const STATES = Object.freeze([
   'investigating',
@@ -168,6 +175,19 @@ class ItemLedger {
       briefHash: null,
       approvalExpiresAt: null,
       approvedAt: null,
+      // Who decided, how ('panel' | 'dm'), and the 31403 that did it (panel only).
+      approver: null,
+      approverLabel: null,
+      approvedVia: null,
+      decisionEventId: null,
+      // Amend = approve with an amendment: the amended text is the frozen brief,
+      // and the hash of the brief admins were first shown is kept here.
+      originalBriefHash: null,
+      amendment: null,
+      // The governance card (31402) for this item: { eventId, d, publishedAt,
+      // briefHash, withdrawnAt }. Null when none was accepted by the relay.
+      card: null,
+      notedConflicts: [],
       outcome: null,
       createdAt: t,
       updatedAt: t,
@@ -234,11 +254,21 @@ class ItemLedger {
 
   /**
    * Single-use approval. Returns `{ ok: true, item }` or `{ ok: false, reason }`.
-   * The approver identity is checked by the caller (seal author === rumor author
-   * === the configured escalation key); this checks state, expiry and the hash
-   * prefix when one is given.
+   * The approver's identity and admin status are checked by the caller (seal
+   * author === rumor author for a DM; a verified 31403 bound to this item's
+   * card for the panel; a fresh relay admin lookup for both). This checks
+   * state, expiry, the frozen brief's integrity and, for a DM, the hash prefix.
+   *
+   * `amendment` ({ text }) is an approval WITH an amendment: `text` is the
+   * already-composed amended brief. It becomes the frozen brief and is
+   * re-hashed; the hash admins were first shown stays in `originalBriefHash`.
+   *
+   * @param {string} id
+   * @param {{ hashPrefix?: string|null, approver?: string|null, approverLabel?: string|null,
+   *           via?: 'panel'|'dm'|null, decisionEventId?: string|null,
+   *           amendment?: { text: string, diff: string }|null }} opts
    */
-  approve(id, { hashPrefix = null } = {}) {
+  approve(id, { hashPrefix = null, approver = null, approverLabel = null, via = null, decisionEventId = null, amendment = null } = {}) {
     const it = this.get(id);
     if (!it) return { ok: false, reason: `no item ${id}` };
     if (it.state !== 'awaiting-approval') return { ok: false, reason: `item ${id} is ${it.state}, not awaiting approval` };
@@ -250,8 +280,82 @@ class ItemLedger {
     if (hashPrefix && !it.briefHash.startsWith(String(hashPrefix).toLowerCase())) {
       return { ok: false, reason: 'hash does not match the brief that was sent for approval' };
     }
-    const item = this._transition(id, ['awaiting-approval'], 'escalated', { approvedAt: this.now() });
+    const patch = {
+      approvedAt: this.now(),
+      approver,
+      approverLabel,
+      approvedVia: via,
+      decisionEventId,
+    };
+    if (amendment) {
+      const text = String(amendment.text || '');
+      if (!text.startsWith(it.brief)) return { ok: false, reason: 'amended brief does not extend the frozen brief' };
+      if (text.length > MAX_AMENDED_BRIEF_CHARS) return { ok: false, reason: 'amended brief is too long' };
+      Object.assign(patch, {
+        originalBriefHash: it.briefHash,
+        amendment: { by: approver, diff: String(amendment.diff || '') },
+        brief: text,
+        briefHash: sha256Hex(text),
+      });
+    }
+    const item = this._transition(id, ['awaiting-approval'], 'escalated', patch);
     return { ok: true, item };
+  }
+
+  /** An admin rejected the escalation: close it as `declined`. Single-use like approve. */
+  reject(id, { approver = null, approverLabel = null, via = null, decisionEventId = null } = {}) {
+    const it = this.get(id);
+    if (!it) return { ok: false, reason: `no item ${id}` };
+    if (it.state !== 'awaiting-approval') return { ok: false, reason: `item ${id} is ${it.state}, not awaiting approval` };
+    const item = this._transition(id, ['awaiting-approval'], 'declined', {
+      approver, approverLabel, approvedVia: via, decisionEventId, outcome: 'rejected by a forum admin',
+    });
+    return { ok: true, item };
+  }
+
+  /** Record the governance card the relay accepted for this item. */
+  setCard(id, card) {
+    const it = this.get(id);
+    if (!it) throw new Error(`unknown item ${id}`);
+    it.card = { eventId: card.eventId, d: card.d, publishedAt: card.publishedAt, briefHash: card.briefHash, withdrawnAt: null };
+    it.updatedAt = this.now();
+    this._save();
+    return it;
+  }
+
+  markCardWithdrawn(id) {
+    const it = this.get(id);
+    if (!it || !it.card) return null;
+    it.card.withdrawnAt = this.now();
+    this._save();
+    return it;
+  }
+
+  /** Remember a conflicting decision already reported, so a replay does not report it again. */
+  noteConflict(id, eventId) {
+    const it = this.get(id);
+    if (!it) return false;
+    if (!Array.isArray(it.notedConflicts)) it.notedConflicts = [];
+    if (it.notedConflicts.includes(eventId)) return false;
+    it.notedConflicts.push(eventId);
+    this._save();
+    return true;
+  }
+
+  /** The item whose live card has `d`. */
+  byCardD(d) {
+    return this.all().find((it) => it.card && it.card.d === d && !it.card.withdrawnAt) || null;
+  }
+
+  /** Items whose card is live and may still receive decisions (awaiting approval or running). */
+  liveCards() {
+    return this.all().filter((it) => it.card && !it.card.withdrawnAt
+      && (it.state === 'awaiting-approval' || it.state === 'escalated'));
+  }
+
+  /** Closed items whose card has not been withdrawn yet. */
+  cardsToWithdraw() {
+    return this.all().filter((it) => it.card && !it.card.withdrawnAt && !OPEN_STATES.has(it.state));
   }
 
   finishEscalation(id, { state, outcome }) {
@@ -286,4 +390,5 @@ module.exports = {
   OPEN_STATES,
   CLARIFY_EXPIRY_MS,
   APPROVAL_EXPIRY_MS,
+  MAX_AMENDED_BRIEF_CHARS,
 };
