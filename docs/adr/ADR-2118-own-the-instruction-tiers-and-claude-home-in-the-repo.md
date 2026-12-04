@@ -7,7 +7,7 @@ implementation_status: partial
 activation_status: live
 supersedes: []
 superseded_by: []
-verified_commit: 44bb8c3c64239751a2516585d00c957cc466193b
+verified_commit: 50d7d81de8c6545bb51563e35c1bf79970960364
 verified_paths: [config/instructions, services/agentbox-manifest/src/instructions.rs, services/agentbox-manifest/src/cred_sync.rs, config/entrypoint-unified.sh, agentbox.sh, flake.nix, docker-compose.yml, docker-compose.override.yml, tests/config/claude-home-migration.test.sh, tests/config/compose-persistence.test.cjs]
 owner: jjohare
 review_trigger: Claude Code starts reading AGENTS.md natively (drop the @AGENTS.md wrappers and the embed); or a Claude Code release changes where credentials live
@@ -539,3 +539,7 @@ The diff to `1e192d592` (ADR-2040 follow-on, including the finite-input mint fix
 ## Scoped instruction-layer re-verification — 2026-12-04
 
 The diff to `44bb8c3c6` touches one governed path of this record, `config/instructions/workspace.claude.md`: a new section, "Shell calls the harness refuses", of three bullets. It is a Claude Code affordance (the refusals are that harness's own), so it belongs in the Claude-only layer; it names no address, private repository or personal preference, so it is fit for a tracked public layer. The projection, the tier table, the `@AGENTS.md` import and the Claude home volume are untouched. Evidence: `tests/config/instructions-layers.test.sh` (12 passed) and `docs/experiments/EXP-stuck-sessions-2026-12-04.md` for the measurement behind the text.
+
+## Scoped instruction-layer re-verification — 2026-12-04 (2)
+
+The diff to `50d7d81de` adds two bullets to the "Shell calls the harness refuses" section of `config/instructions/workspace.claude.md`: a trailing check sets the call's exit code, and `pkill -f` matches the shell that runs it (reproduced: exit 144; the bracket form survives). Both describe how this harness grades a shell call, so they stay in the Claude-only layer; neither names an address, a private repository or a personal preference. The projection and the tier table are untouched. Evidence: `tests/config/instructions-layers.test.sh` (12 passed).

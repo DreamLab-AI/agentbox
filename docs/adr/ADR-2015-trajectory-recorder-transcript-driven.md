@@ -7,7 +7,7 @@ implementation_status: partial
 activation_status: live
 supersedes: []
 superseded_by: []
-verified_commit: 44bb8c3c64239751a2516585d00c957cc466193b
+verified_commit: 50d7d81de8c6545bb51563e35c1bf79970960364
 verified_paths: [config/hooks/trajectory-recorder.cjs, config/hooks/lib/trajectory-util.cjs]
 owner: jjohare
 review_trigger: A Claude Code build lands where a successful Bash tool_response carries an exit code, or the redaction pattern set changes
@@ -176,3 +176,7 @@ Three statements above are superseded:
 ## Scoped error-class re-verification — 2026-12-04
 
 The diff to `44bb8c3c6` touches one governed path of this record, `config/hooks/lib/trajectory-util.cjs`, and only `classifyShellError`: harness refusals are recognised in seven wordings as the first line of a result with no exit code, bash's unbalanced quote and fish errors are `syntax-or-usage`, and exit codes 127 and 124 name the class when no text rule matched. The recorder, `gradeResult`, `commandPattern`, the redactor and the watermark are untouched, so every decision here stands: a step is still graded by the transcript's `is_error` and only the closed-vocabulary tag is persisted, never the text. Evidence: `tests/sovereign/telemetry-corpus.test.js` (the `classifyShellError` block) and `docs/experiments/EXP-stuck-sessions-2026-12-04.md`.
+
+## Scoped git-state re-verification — 2026-12-04
+
+The diff to `50d7d81de` touches one governed path of this record, `config/hooks/lib/trajectory-util.cjs`, and only the classifier's vocabulary: `ERROR_CLASSES` gains `git-state` as the last rule, and two wordings join `syntax-or-usage` and `no-such-file` (the Node rule sits after the test verdict). Grading, labelling, redaction and the watermark are untouched; the tag is still the only thing persisted from the failure text. Evidence: the `classifyShellError` block of `tests/sovereign/telemetry-corpus.test.js`; section 4 of `docs/experiments/EXP-stuck-sessions-2026-12-04.md`.

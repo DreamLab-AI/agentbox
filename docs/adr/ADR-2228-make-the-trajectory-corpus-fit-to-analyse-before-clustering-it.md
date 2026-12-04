@@ -7,7 +7,7 @@ implementation_status: partial
 activation_status: live
 supersedes: []
 superseded_by: []
-verified_commit: 44bb8c3c64239751a2516585d00c957cc466193b
+verified_commit: 50d7d81de8c6545bb51563e35c1bf79970960364
 verified_paths: [config/hooks/lib/trajectory-util.cjs, config/hooks/trajectory-recorder.cjs, management-api/lib/trajectory-store.js, scripts/telemetry-backfill.mjs, scripts/sql/telemetry-corpus-views.sql]
 owner: operator
 review_trigger: the image is rebuilt with these recorder changes, or the first clustering run over telemetry_trajectory_features is proposed, or an upstream ruvector build ships record_trajectory
