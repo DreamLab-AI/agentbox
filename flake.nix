@@ -29,7 +29,7 @@
     # Pin the parent VisionClaw commit so the corpus door is reproducible and
     # cannot drift with a mutable branch.
     vaultSrc = {
-      url = "github:DreamLab-AI/VisionClaw/f3bbb430ea00a9a7828b2d86b43a34a0a21e200d";
+      url = "github:DreamLab-AI/VisionClaw/fc6ead2e0bec748b2d6fbd16274708713baa35bd";
       flake = false;
     };
 
