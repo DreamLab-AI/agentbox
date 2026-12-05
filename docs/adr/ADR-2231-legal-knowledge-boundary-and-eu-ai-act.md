@@ -7,7 +7,7 @@ implementation_status: complete
 activation_status: staged
 supersedes: []
 superseded_by: []
-verified_commit: b94578f752f5d8938b652bfa54176dc3b2d602e7
+verified_commit: 6ff2f3ea8ee6b183ddc02f0fced5702e6370f02c
 verified_paths: [skills/citation-audit, skills/uk-legal, skills/eu-ai-act]
 owner: jjohare
 review_trigger: the next image build (eu-ai-act under /opt/agentbox/skills and the baked-tree parity case passing); the visionGraph legal-concept proposal being accepted, amended or rejected through its governance loop; a further amendment of Regulation (EU) 2024/1689 or a new consolidation of it; the Publications Office changing CELLAR content negotiation, its SPARQL model or the EU reuse notice; legislation.gov.uk publishing a commencement of the remaining Data (Use and Access) Act 2025 provisions; a routed turn about EU AI Act work landing on uk-legal, or UK law landing on eu-ai-act, in ~/.claude/skill-route.jsonl
