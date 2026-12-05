@@ -1,0 +1,117 @@
+# Adapted from limited-partnership-agreement-tabular-review/table-columns.yaml (mike-workflows, MIT, Open Legal Products; https://github.com/open-legal-products/mike-workflows).
+# MIT licence, Open Legal Products. Modified for England and Wales on 2026-12-04.
+# Limited partnership agreements for funds and investment vehicles formed under the Limited Partnerships Act 1907, including private fund limited partnerships. Read the agreement; side letters are separate documents.
+# Schema: workflow-schema/table-columns.schema.yaml in the upstream repository (index, name, format, prompt; tags for format tag only).
+columns:
+  - index: 0
+    name: "General Partner"
+    format: "text"
+    prompt: "Who is the general partner (and any manager or investment adviser)? State name, number and any limit on its powers."
+  - index: 1
+    name: "Limited Partners"
+    format: "text"
+    prompt: "How are limited partners identified (by schedule, by deed of adherence)? State any class distinctions or special limited partner rights."
+  - index: 2
+    name: "Partnership Name, Registration and Jurisdiction"
+    format: "text"
+    prompt: "State the name, the place of registration (England and Wales or elsewhere in the UK), any registered number, and whether it is stated to be a private fund limited partnership."
+  - index: 3
+    name: "Date of Document"
+    format: "date"
+    prompt: "What is the date of this document? Where the date of signature, the date of the document and any effective date differ, state each and say which the document treats as operative."
+  - index: 4
+    name: "Total Committed Capital"
+    format: "monetary_amount"
+    prompt: "What are the total commitments and each partner's commitment? State any fund size target, hard cap and the date of final closing."
+  - index: 5
+    name: "Capital Calls and Drawdowns"
+    format: "text"
+    prompt: "How and when may capital be called? State the notice period, the permitted purposes (investments, fees, expenses), any limit on recycling of proceeds, and the investment period."
+  - index: 6
+    name: "Default by a Limited Partner"
+    format: "text"
+    prompt: "What are the consequences of failure to fund (default interest, forfeiture or reduction of interest, forced sale, loss of distributions)? State each and its cap."
+  - index: 7
+    name: "Investment Scope and Restrictions"
+    format: "text"
+    prompt: "What is the investment strategy and what restrictions apply (sector, geography, concentration limits, leverage, co-investment, related-party transactions)?"
+  - index: 8
+    name: "Term"
+    format: "text"
+    prompt: "What is the term of the partnership? State the initial period, extension options (and who may extend) and the dissolution trigger."
+  - index: 9
+    name: "Management Fee"
+    format: "text"
+    prompt: "What management fee is payable? State the rate, the basis (commitments or invested capital), when it steps down, who receives it and any offset of other fees."
+  - index: 10
+    name: "Carried Interest"
+    format: "text"
+    prompt: "What carried interest or performance allocation applies? State the percentage, the waterfall (whole fund or deal-by-deal), who receives it and the vesting."
+  - index: 11
+    name: "Preferred Return"
+    format: "percentage"
+    prompt: "What preferred return or hurdle applies? State the rate, whether compounded and from when."
+  - index: 12
+    name: "GP Catch-Up"
+    format: "text"
+    prompt: "Is there a catch-up? State the percentage, the cap and the point in the waterfall."
+  - index: 13
+    name: "Clawback"
+    format: "text"
+    prompt: "Is there a GP clawback? State the trigger, the cap (for example after-tax amount), the timing and any guarantee, escrow or security supporting it."
+  - index: 14
+    name: "Fees and Expenses"
+    format: "bulleted_list"
+    prompt: "List the fees and expenses charged to the partnership beyond the management fee (organisation costs, transaction fees, broken-deal costs, audit, insurance, indemnity)."
+  - index: 15
+    name: "Distributions"
+    format: "text"
+    prompt: "How and when are distributions made? State the waterfall order, the distribution in kind rules, the withholding and tax distributions and any restriction on distributions."
+  - index: 16
+    name: "Limited Partner Involvement in Management"
+    format: "text"
+    prompt: "What does the agreement say about limited partners' involvement in management and its effect on liability? Quote any clause on safe-harbour activities, advisory committee participation and rights to inspect the books. Section 6 of the Limited Partnerships Act 1907 is the background; whether any given activity is within section 6A is a legal question outside the extraction."
+  - index: 17
+    name: "Key Person"
+    format: "text"
+    prompt: "Is there a key person clause? State who is named, the trigger, and the consequence (suspension of investment period, vote to continue)."
+  - index: 18
+    name: "Removal of the General Partner"
+    format: "text"
+    prompt: "May the general partner be removed? State the grounds (cause, no-fault), the voting threshold, the consequence for carry, and the economic terms on removal."
+  - index: 19
+    name: "Advisory Committee"
+    format: "text"
+    prompt: "Is there a limited partner advisory committee? State its composition, its functions and its powers (conflicts, valuations, waivers)."
+  - index: 20
+    name: "Transfers and Withdrawals"
+    format: "text"
+    prompt: "What restrictions apply to a limited partner's transfer or withdrawal? State consent requirements, permitted transfers and the rights of the general partner to refuse."
+  - index: 21
+    name: "Conflicts of Interest"
+    format: "text"
+    prompt: "How does the agreement treat conflicts of interest (affiliate transactions, other funds, allocation of opportunities)? State the standard and any approval right."
+  - index: 22
+    name: "Reporting and Audit"
+    format: "text"
+    prompt: "What reporting obligations does the general partner have (annual audited accounts, quarterly reports, valuation policy, tax information)?"
+  - index: 23
+    name: "Liability and Indemnification"
+    format: "text"
+    prompt: "What indemnities and exculpations apply to the general partner and its affiliates? State the standard (negligence, wilful default, fraud) and any limits."
+  - index: 24
+    name: "Data and Regulatory"
+    format: "text"
+    prompt: "Does the agreement deal with anti-money laundering, FATCA and CRS reporting, sanctions or data protection? State what is required of limited partners."
+  - index: 25
+    name: "Amendment"
+    format: "text"
+    prompt: "How may the agreement be amended? State the voting threshold and any matter requiring unanimous consent."
+  - index: 26
+    name: "Governing Law and Jurisdiction"
+    format: "text"
+    prompt: "What law governs this document and the courts or forum with jurisdiction? State whether the law is that of England and Wales (or another law), whether the courts of England and Wales have exclusive, non-exclusive or asymmetric jurisdiction, any process agent, and whether the chosen law also covers non-contractual obligations. If the document is silent, return Not found."
+  - index: 27
+    name: "Dispute Resolution"
+    format: "text"
+    prompt: "How are disputes to be resolved? State any escalation or negotiation steps and their time limits, mediation, expert determination, or arbitration (seat, rules, number of arbitrators, language), and the courts if litigation is chosen. Note any carve-out for urgent or interim relief and any contractual condition that must be met before proceedings."

@@ -1,0 +1,106 @@
+# Adapted from e-discovery-tabular-review/table-columns.yaml (mike-workflows, MIT, Open Legal Products; https://github.com/open-legal-products/mike-workflows).
+# MIT licence, Open Legal Products. Modified for England and Wales on 2026-12-04.
+# First-pass review of documents for disclosure in civil proceedings in England and Wales. Output supports a lawyer's decisions and is never a disclosure decision. Record the Issues for Disclosure at intake. See tabular-review.md.
+# Schema: workflow-schema/table-columns.schema.yaml in the upstream repository (index, name, format, prompt; tags for format tag only).
+columns:
+  - index: 0
+    name: "Document Date"
+    format: "date"
+    prompt: "What is the date of this document? For emails and letters use the date sent; otherwise the date of creation or signature, or the most prominent date. If a document has no date, return Not found."
+  - index: 1
+    name: "Document Type"
+    format: "text"
+    prompt: "What type of document is this (email, letter, memorandum, contract, report, minutes, text or chat message, invoice, presentation, spreadsheet, note, other)? Be specific."
+  - index: 2
+    name: "Author or Sender"
+    format: "text"
+    prompt: "Who is the author or sender? State name, title and organisation where shown in the document."
+  - index: 3
+    name: "Recipients"
+    format: "bulleted_list"
+    prompt: "List every recipient shown: To, Cc and Bcc where visible, with name, title and organisation. Note whether each is in the To or Cc line and whether any recipient is external to the author's organisation."
+  - index: 4
+    name: "Lawyers Involved"
+    format: "bulleted_list"
+    prompt: "Does the document show any lawyer as author, recipient or person copied, or refer to legal advice from a named lawyer or firm? List each with their role (in-house, external solicitor, barrister, patent or trade mark attorney). If none, return Not found."
+  - index: 5
+    name: "Summary"
+    format: "text"
+    prompt: "In two to four sentences, what does the document say? Describe subject matter, decisions, requests or information conveyed, neutrally. Do not characterise it or draw legal conclusions."
+  - index: 6
+    name: "Persons and Organisations Mentioned"
+    format: "bulleted_list"
+    prompt: "List the individuals and organisations mentioned other than the author and recipients, with their role if the document states it."
+  - index: 7
+    name: "Relevance to Issues for Disclosure"
+    format: "text"
+    prompt: "Which of the Issues for Disclosure identified in the intake does this document appear to bear on, and how? State the issue numbers and one sentence of reason, quoting the passage relied on. If it does not appear to bear on any issue, return Not found; that does not mean it is not disclosable, and a lawyer decides."
+  - index: 8
+    name: "Supports or Adverse"
+    format: "tag"
+    tags:
+      - "Supports"
+      - "Adverse"
+      - "Mixed"
+      - "Neutral"
+      - "Cannot tell"
+    prompt: "Does the document appear to support or to adversely affect the position of our client on any issue? Answer with one tag, and quote the passage. Treat 'Adverse' conservatively: when in doubt, flag it for a lawyer."
+  - index: 9
+    name: "Adverse Document Flag"
+    format: "yes_no"
+    prompt: "Does the document appear to be adverse to our client's case or to support the case of another party on any issue? Begin the answer with Yes or No, and say why with a quotation. This is a prompt for a lawyer's consideration of known adverse documents, not a determination."
+  - index: 10
+    name: "Legal Advice Privilege"
+    format: "tag"
+    tags:
+      - "Appears privileged"
+      - "Possibly privileged"
+      - "Not privileged on its face"
+      - "Cannot tell"
+    prompt: "Does the document appear to be a confidential communication between a lawyer and client made for the dominant purpose of giving or obtaining legal advice, or evidence of such a communication? Answer with one tag and state the basis, quoting any indication in the text. Legal advice privilege is a decision for the supervising solicitor, not this review."
+  - index: 11
+    name: "Litigation Privilege"
+    format: "tag"
+    tags:
+      - "Appears privileged"
+      - "Possibly privileged"
+      - "Not privileged on its face"
+      - "Cannot tell"
+    prompt: "Does the document appear to have been created when litigation was in reasonable contemplation and for the dominant purpose of conducting that litigation (including obtaining advice, evidence or information for it)? Answer with one tag and state the basis, quoting any indication in the text."
+  - index: 12
+    name: "Without Prejudice or Settlement Communication"
+    format: "tag"
+    tags:
+      - "Marked without prejudice"
+      - "Appears to be a settlement communication"
+      - "Not on its face"
+      - "Cannot tell"
+    prompt: "Does the document appear to be, or to record, a communication made in a genuine attempt to settle a dispute (marked without prejudice, 'subject to contract' or otherwise)? Answer with one tag and quote any heading or wording. Do not treat a marking as conclusive: a lawyer decides."
+  - index: 13
+    name: "Confidentiality and Sensitivity"
+    format: "text"
+    prompt: "Does the document carry a confidentiality marking, contain commercially sensitive information, trade secrets, or the confidential information of a third party? Quote any marking and describe the category of information. Do not decide whether production should be withheld."
+  - index: 14
+    name: "Personal Data and Special Category Data"
+    format: "text"
+    prompt: "Does the document contain personal data of individuals other than parties, or special category data (health, trade union membership, biometric data, sexual orientation)? Identify the type of data without reproducing sensitive detail. A lawyer decides on redaction and handling under UK GDPR."
+  - index: 15
+    name: "Attachments and Family"
+    format: "text"
+    prompt: "Does the document have attachments, an email chain or a parent document? List each referred item by name and state whether the attachment is in the review set. If none is referred to, return Not found."
+  - index: 16
+    name: "Duplicates and Versions"
+    format: "text"
+    prompt: "Does the document look like a draft, a later version or a duplicate of another document in the set? State the signs (version number, track changes, 'draft', repeated text), without comparing outside the document."
+  - index: 17
+    name: "Key Quotation"
+    format: "text"
+    prompt: "Quote the single passage that is most likely to matter to the issues. Return Not found if no passage stands out."
+  - index: 18
+    name: "Follow-up"
+    format: "text"
+    prompt: "Does the document refer to other documents, meetings, calls or people whose records should be located and preserved (for example attachments, notes of a meeting, a chat thread)? List them."
+  - index: 19
+    name: "Review Note"
+    format: "text"
+    prompt: "State anything a reviewing lawyer should know that is not covered above (a legibility problem, a language other than English, a possible hot document, signs of alteration). If nothing, return Not found."
