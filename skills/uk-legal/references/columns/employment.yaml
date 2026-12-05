@@ -1,0 +1,110 @@
+# Adapted from employment-agreement-tabular-review/table-columns.yaml (mike-workflows, MIT, Open Legal Products; https://github.com/open-legal-products/mike-workflows).
+# MIT licence, Open Legal Products. Modified for England and Wales on 2026-12-04.
+# Employment contracts and statements of terms under the law of England and Wales. Read the contract only: whether the individual is in law an employee, worker or self-employed is a question for the lawyer.
+# Schema: workflow-schema/table-columns.schema.yaml in the upstream repository (index, name, format, prompt; tags for format tag only).
+columns:
+  - index: 0
+    name: "Employer"
+    format: "text"
+    prompt: "Who is the employer? State the full legal name, company number and address, and any group company the employee also works for."
+  - index: 1
+    name: "Employee"
+    format: "text"
+    prompt: "Who is the employee? State the full name and any address given. Note whether the document calls the individual an employee, worker, consultant or contractor."
+  - index: 2
+    name: "Date and Start Date"
+    format: "date"
+    prompt: "What is the date of the contract and the start date of employment? State the date from which continuous employment is counted if the document gives one, including any previous employment that counts."
+  - index: 3
+    name: "Job Title and Duties"
+    format: "text"
+    prompt: "What is the job title, the duties, the reporting line and the place of work? Note any right to require the employee to do other work or to relocate, and any mobility clause."
+  - index: 4
+    name: "Status"
+    format: "tag"
+    tags:
+      - "Employee"
+      - "Worker"
+      - "Self-employed contractor"
+      - "Not stated"
+    prompt: "Does the document describe the individual as an employee, worker or self-employed contractor? Answer with the label the document uses, or Not stated."
+  - index: 5
+    name: "Hours and Working Pattern"
+    format: "text"
+    prompt: "What are the normal hours and working pattern? State whether full-time or part-time, any flexible or zero-hours terms, whether overtime is paid, and whether the 48-hour weekly limit in regulation 4 of the Working Time Regulations 1998 is opted out of."
+  - index: 6
+    name: "Pay"
+    format: "text"
+    prompt: "What is the salary or pay rate and how often is it paid? State any bonus, commission or incentive (and whether discretionary), deductions authorised, and any pay review mechanism."
+  - index: 7
+    name: "Benefits"
+    format: "bulleted_list"
+    prompt: "List each benefit (pension and contribution rates, private medical, life cover, car, share schemes, holiday purchase). State whether any is contractual or discretionary."
+  - index: 8
+    name: "Annual Leave"
+    format: "text"
+    prompt: "What annual leave and bank holiday entitlement is given? State the leave year, carry-over, pay in lieu on termination, and whether the contractual entitlement meets the statutory minimum under the Working Time Regulations 1998 (regulations 13 and 13A) from the text alone."
+  - index: 9
+    name: "Sickness and Other Absence"
+    format: "text"
+    prompt: "What contractual sick pay, family leave and other absence terms are given? State whether pay is above statutory pay and whether it is discretionary or conditional."
+  - index: 10
+    name: "Probationary Period"
+    format: "text"
+    prompt: "Is there a probationary period? State its length and the notice and review terms that apply during it."
+  - index: 11
+    name: "Notice by Employer"
+    format: "text"
+    prompt: "How much notice must the employer give to terminate? State the period and whether it is stepped by service, and compare with the statutory minimum in section 86 of the Employment Rights Act 1996 from the text alone."
+  - index: 12
+    name: "Notice by Employee"
+    format: "text"
+    prompt: "How much notice must the employee give? State the period and any difference from the employer's period."
+  - index: 13
+    name: "Payment in Lieu of Notice"
+    format: "text"
+    prompt: "May the employer pay in lieu of notice? Quote the clause, say whether it is contractual, how the payment is calculated (basic salary only or including benefits), and whether it is paid in instalments or subject to mitigation."
+  - index: 14
+    name: "Garden Leave"
+    format: "text"
+    prompt: "May the employer place the employee on garden leave during notice? State the conditions, the duration, the continuing obligations of the employee and whether pay and benefits continue. If there is no clause, return Not found."
+  - index: 15
+    name: "Grounds for Summary Termination"
+    format: "bulleted_list"
+    prompt: "List each ground on which the employer may dismiss without notice (gross misconduct, insolvency, disqualification, conviction, loss of a licence). Quote the list."
+  - index: 16
+    name: "Restrictive Covenants"
+    format: "text"
+    prompt: "What post-termination restrictions apply (non-compete, non-solicitation of clients, non-dealing, non-poaching of staff, confidentiality)? State each, its duration, geographic or client scope, and any provision that offsets the period against garden leave. Quote each covenant exactly, because enforceability depends on its precise width."
+  - index: 17
+    name: "Confidentiality"
+    format: "text"
+    prompt: "What confidentiality obligations apply and for how long? Does the document preserve protected disclosures (whistleblowing) and the right to report to regulators? Note any carve-out."
+  - index: 18
+    name: "Intellectual Property"
+    format: "text"
+    prompt: "Who owns inventions, works and other intellectual property created by the employee? State any assignment or licence, whether it is limited to the course of employment, and any waiver of moral rights and further assurance clause."
+  - index: 19
+    name: "Disciplinary and Grievance"
+    format: "text"
+    prompt: "Does the contract refer to disciplinary, grievance or capability procedures? State whether they are contractual or non-contractual, and any suspension right."
+  - index: 20
+    name: "Variation"
+    format: "text"
+    prompt: "How may the contract be varied? Quote any right for the employer to make changes unilaterally, and any requirement for notice or consent."
+  - index: 21
+    name: "TUPE and Collective Terms"
+    format: "text"
+    prompt: "Does the contract refer to a transfer of employment under the Transfer of Undertakings (Protection of Employment) Regulations 2006, or to collective agreements or a recognised union? State what the contract says; whether a transfer has happened is not an extraction question."
+  - index: 22
+    name: "Data Protection"
+    format: "text"
+    prompt: "Does the contract contain a privacy notice, consent, monitoring or data-handling clause? State what processing it describes and whether it relies on consent."
+  - index: 23
+    name: "Deductions and Clawback"
+    format: "text"
+    prompt: "May the employer deduct sums or claw back pay, bonus, training or relocation costs? State the trigger, the amount and any written authority."
+  - index: 24
+    name: "Governing Law and Jurisdiction"
+    format: "text"
+    prompt: "What law governs this document and the courts or forum with jurisdiction? State whether the law is that of England and Wales (or another law), whether the courts of England and Wales have exclusive, non-exclusive or asymmetric jurisdiction, any process agent, and whether the chosen law also covers non-contractual obligations. If the document is silent, return Not found."

@@ -1,0 +1,117 @@
+# Adapted from commercial-agreement-tabular-review/table-columns.yaml (mike-workflows, MIT, Open Legal Products; https://github.com/open-legal-products/mike-workflows).
+# MIT licence, Open Legal Products. Modified for England and Wales on 2026-12-04.
+# General commercial contracts (distribution, agency, licensing, collaboration, framework) where no more specific set applies. Use msa.yaml for services and supply-agreement.yaml for goods.
+# Schema: workflow-schema/table-columns.schema.yaml in the upstream repository (index, name, format, prompt; tags for format tag only).
+columns:
+  - index: 0
+    name: "Parties"
+    format: "bulleted_list"
+    prompt: "Identify every party to this document. For each, state the full legal name, company number or other registration detail if given, registered office or address if given, and the role the document gives them. Note any party that signs only as guarantor, surety or for a limited purpose, and any party whose name differs between the parties clause and the signature block."
+  - index: 1
+    name: "Date of Document"
+    format: "date"
+    prompt: "What is the date of this document? Where the date of signature, the date of the document and any effective date differ, state each and say which the document treats as operative."
+  - index: 2
+    name: "Nature of Agreement"
+    format: "text"
+    prompt: "What type of agreement is this (for example distribution, agency, licence, collaboration, joint venture, framework)? State the subject matter and the commercial relationship it creates, and whether the document says it is not a partnership or agency."
+  - index: 3
+    name: "Scope of Work"
+    format: "text"
+    prompt: "What goods, services, rights or activities does the document cover? Summarise the scope, and any territory, exclusivity or field-of-use limits."
+  - index: 4
+    name: "Amends Earlier Agreement"
+    format: "text"
+    prompt: "Does the document amend, restate, supersede or replace an earlier agreement? Identify it by title and date and state how the two relate."
+  - index: 5
+    name: "Effective Date"
+    format: "date"
+    prompt: "What is the effective date? If it differs from the date of signature, state both and any condition that must be met first."
+  - index: 6
+    name: "Term and Commencement"
+    format: "text"
+    prompt: "What is the commencement date and the term? State the start date, the end date or length of the initial term, and any condition on which the term begins."
+  - index: 7
+    name: "Renewal and Extension"
+    format: "text"
+    prompt: "Does the document renew or may it be extended? State whether renewal is automatic or by agreement, the length of each renewal, any notice needed to stop it, and any limit on the number of renewals."
+  - index: 8
+    name: "Pricing"
+    format: "text"
+    prompt: "What is the price or fee structure (fixed price, rates, commission, royalty, revenue share)? State amounts, payment terms and VAT treatment."
+  - index: 9
+    name: "Price Adjustments"
+    format: "text"
+    prompt: "May prices change during the term? State indexation, review rights, most-favoured-customer terms and caps or floors."
+  - index: 10
+    name: "Late Payment Interest"
+    format: "text"
+    prompt: "What interest or charges apply to late payment? State the rate, the period it runs from, and whether the clause excludes or replaces statutory interest under the Late Payment of Commercial Debts (Interest) Act 1998, or says nothing about it. If the document says nothing, return Not found."
+  - index: 11
+    name: "Estimated Contract Value"
+    format: "text"
+    prompt: "Does the document state or allow calculation of the total or annual value (minimum commitments, volume forecasts, committed spend)? State it and the clause it comes from, without calculating beyond what the text supports."
+  - index: 12
+    name: "Exclusivity and Restrictive Covenants"
+    format: "text"
+    prompt: "Does the document contain exclusivity, non-compete, non-solicitation or minimum purchase terms? State the scope (product, territory, customer), the duration and any carve-outs. Quote the restriction exactly."
+  - index: 13
+    name: "Warranties"
+    format: "bulleted_list"
+    prompt: "List each warranty or representation given by each party, and any disclaimer of implied terms or statements about quality, fitness or conformity."
+  - index: 14
+    name: "Limitation and Exclusion of Liability"
+    format: "text"
+    prompt: "What limits or exclusions of liability apply? State each cap (amount or formula, per claim or aggregate, per period), each excluded head of loss (for example indirect or consequential loss, loss of profit), each liability stated to be unlimited, and whether any limit applies to one party only. Note any liability that the clause says it does not limit, such as death or personal injury caused by negligence or fraud."
+  - index: 15
+    name: "Indemnities"
+    format: "bulleted_list"
+    prompt: "List each indemnity, who gives it, its scope and whether it is inside or outside the liability cap."
+  - index: 16
+    name: "IP Ownership and Licensing"
+    format: "text"
+    prompt: "Who owns intellectual property created or used under the document? State any assignment or licence (scope, exclusivity, territory, sub-licensing, duration) and any restriction on use of the other party's name or marks."
+  - index: 17
+    name: "Data Protection"
+    format: "text"
+    prompt: "Does the document address personal data? State whether it identifies the parties as controllers, joint controllers or processor and controller, and whether it includes processor terms of the kind required by Article 28 of the UK GDPR (subject matter, duration, instructions, confidentiality, security, sub-processors, assistance, deletion or return, audit). Note any restricted transfer mechanism. If there is no data clause, return Not found."
+  - index: 18
+    name: "Change of Control"
+    format: "text"
+    prompt: "Is there a clause triggered by a change of control of a party? Quote the definition of control and what the trigger gives the other party (consent right, termination right, notice, payment, option). If there is none, return Not found."
+  - index: 19
+    name: "Force Majeure"
+    format: "text"
+    prompt: "Is there a force majeure or similar relief clause? State the definition of the events, whether the list is exhaustive, any notice and mitigation requirements, whether payment obligations are relieved, and the period after which a party may terminate."
+  - index: 20
+    name: "Termination Rights"
+    format: "text"
+    prompt: "What termination rights does each party have (convenience, breach, insolvency, change of control, long-stop)? State the notice and remedy periods and the effect of termination."
+  - index: 21
+    name: "Liquidated Damages and Penalties"
+    format: "text"
+    prompt: "Does the document provide for liquidated damages, service credits, termination payments or similar fixed sums on breach? State the amount, the trigger and whether it is the sole remedy."
+  - index: 22
+    name: "Assignment and Subcontracting"
+    format: "text"
+    prompt: "May either party assign, novate, charge or subcontract its rights or obligations? State who needs whose consent, whether consent may be unreasonably withheld, and any carve-outs (for example to group companies, or on a sale of the business)."
+  - index: 23
+    name: "Third Party Rights"
+    format: "text"
+    prompt: "Does the document exclude or confer rights on third parties, for example by disapplying the Contracts (Rights of Third Parties) Act 1999 or naming a third party who may enforce a term? State who may enforce and whether the parties' consent is needed to vary or rescind."
+  - index: 24
+    name: "Entire Agreement and Variation"
+    format: "text"
+    prompt: "Does the document contain an entire agreement or non-reliance clause, and how may it be varied? State what the entire agreement clause excludes (for example prior representations), whether it excludes liability for fraud, and any requirement that a variation be in writing and signed."
+  - index: 25
+    name: "Governing Law and Jurisdiction"
+    format: "text"
+    prompt: "What law governs this document and the courts or forum with jurisdiction? State whether the law is that of England and Wales (or another law), whether the courts of England and Wales have exclusive, non-exclusive or asymmetric jurisdiction, any process agent, and whether the chosen law also covers non-contractual obligations. If the document is silent, return Not found."
+  - index: 26
+    name: "Dispute Resolution"
+    format: "text"
+    prompt: "How are disputes to be resolved? State any escalation or negotiation steps and their time limits, mediation, expert determination, or arbitration (seat, rules, number of arbitrators, language), and the courts if litigation is chosen. Note any carve-out for urgent or interim relief and any contractual condition that must be met before proceedings."
+  - index: 27
+    name: "Execution"
+    format: "text"
+    prompt: "How is the document executed? State whether it is signed as a deed or a simple contract, the signatories and capacity (director, authorised signatory, attorney), whether witnessed, and any missing signature, date or blank."

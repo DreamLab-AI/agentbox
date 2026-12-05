@@ -1,6 +1,6 @@
 ---
 name: deep-research
-description: "Writes a fact-checked, cited research brief by fanning out parallel researcher agents over ceramic-search, Perplexity and web-researcher, then verifying it mechanically. Use when a topic needs several independent sources, cross-checking and provenance: a survey, decision brief or claim that must survive a hostile reviewer. Gates catch fabricated quotations, dangling citations and claims resting on one origin. Not for a single quick lookup (ceramic-search, perplexity-research) or the estate's own knowledge graph (ontology-augment)."
+description: "Writes a fact-checked, cited research brief by fanning out parallel researcher agents over ceramic-search, Perplexity and web-researcher, then verifying it mechanically. Use when a topic needs several independent sources, cross-checking and provenance: a survey, decision brief or claim that must survive a hostile reviewer. Gates catch fabricated quotations, dangling citations and claims resting on one origin. Not for a single quick lookup (ceramic-search, perplexity-research), the estate's own knowledge graph (ontology-augment) or auditing others' citations (citation-audit)."
 args: <topic>
 section: Research Workflows
 triggers:

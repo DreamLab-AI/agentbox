@@ -1,0 +1,69 @@
+# Adapted from change-of-control-tabular-review/table-columns.yaml (mike-workflows, MIT, Open Legal Products; https://github.com/open-legal-products/mike-workflows).
+# MIT licence, Open Legal Products. Modified for England and Wales on 2026-12-04.
+# A due-diligence sweep of customer, supplier, lease, finance and licence documents for the effect of a change of control of a party. Use after the documents have been classified by type.
+# Schema: workflow-schema/table-columns.schema.yaml in the upstream repository (index, name, format, prompt; tags for format tag only).
+columns:
+  - index: 0
+    name: "Parties"
+    format: "bulleted_list"
+    prompt: "Identify every party to this document. For each, state the full legal name, company number or other registration detail if given, registered office or address if given, and the role the document gives them. Note any party that signs only as guarantor, surety or for a limited purpose, and any party whose name differs between the parties clause and the signature block."
+  - index: 1
+    name: "Date of Document"
+    format: "date"
+    prompt: "What is the date of this document? Where the date of signature, the date of the document and any effective date differ, state each and say which the document treats as operative."
+  - index: 2
+    name: "Term and Commencement"
+    format: "text"
+    prompt: "What is the commencement date and the term? State the start date, the end date or length of the initial term, and any condition on which the term begins."
+  - index: 3
+    name: "Contract Type"
+    format: "text"
+    prompt: "What type of document is this (supply, distribution, licence, lease, facility, employment, joint venture, other)? One short answer."
+  - index: 4
+    name: "Change of Control Clause"
+    format: "text"
+    prompt: "Identify the change of control provision. Quote the exact triggering language and state what the document treats as a change of control (acquisition of shares, voting rights, board control, sale of all or substantially all assets, a sale of a parent). If there is no such clause, return Not found."
+  - index: 5
+    name: "Definition of Control"
+    format: "text"
+    prompt: "How is control defined, and by reference to what (percentage of shares, voting rights, board appointment, power to direct management, ultimate parent)? Note whether the test applies at the contracting party only or up the chain, and whether intra-group reorganisations are excluded."
+  - index: 6
+    name: "Who Is Affected"
+    format: "text"
+    prompt: "Which party's change of control triggers the clause? State whether it applies to one party only or both."
+  - index: 7
+    name: "Consent Required"
+    format: "text"
+    prompt: "Does a change of control require prior consent of any party? State who must consent, the notice period, whether consent may be unreasonably withheld, any deemed consent and any conditions."
+  - index: 8
+    name: "Notification Requirements"
+    format: "text"
+    prompt: "Must a party notify the other of a change of control? State the notice period before or after the event, the content required and any consequence of late notice."
+  - index: 9
+    name: "Termination Rights"
+    format: "text"
+    prompt: "What termination rights arise on a change of control? State who may terminate, the window in which the right must be exercised, the notice period and any consequences of termination."
+  - index: 10
+    name: "Other Consequences"
+    format: "text"
+    prompt: "What other consequences follow (pricing changes, exclusivity falling away, acceleration of payments, early termination fees, step-in rights, loss of licence, change in service levels)?"
+  - index: 11
+    name: "Put and Call Options"
+    format: "text"
+    prompt: "Are there put or call options triggered by a change of control? State the pricing, exercise period, and who holds each option."
+  - index: 12
+    name: "Financial Implications"
+    format: "text"
+    prompt: "State the financial consequences of a change of control: fees, payments, accelerated obligations or pricing adjustments. Give amounts or formulas as stated, without calculating beyond the text."
+  - index: 13
+    name: "Assignment Restrictions"
+    format: "text"
+    prompt: "Does the document restrict assignment or novation in a way that a share sale or asset sale could trigger? State the clause and say whether a share sale is addressed."
+  - index: 14
+    name: "Insolvency and Event of Default Links"
+    format: "text"
+    prompt: "Does a change of control also operate as an event of default, material adverse change or insolvency-type trigger? Quote the wording."
+  - index: 15
+    name: "Governing Law and Jurisdiction"
+    format: "text"
+    prompt: "What law governs this document and the courts or forum with jurisdiction? State whether the law is that of England and Wales (or another law), whether the courts of England and Wales have exclusive, non-exclusive or asymmetric jurisdiction, any process agent, and whether the chosen law also covers non-contractual obligations. If the document is silent, return Not found."

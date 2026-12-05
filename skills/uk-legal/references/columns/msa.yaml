@@ -1,0 +1,129 @@
+# Adapted from commercial-agreement-tabular-review/table-columns.yaml (services agreement columns also draw on the upstream msa-review checklist) (mike-workflows, MIT, Open Legal Products; https://github.com/open-legal-products/mike-workflows).
+# MIT licence, Open Legal Products. Modified for England and Wales on 2026-12-04.
+# Master services and framework agreements for services between businesses; statements of work are reviewed as separate documents.
+# Schema: workflow-schema/table-columns.schema.yaml in the upstream repository (index, name, format, prompt; tags for format tag only).
+columns:
+  - index: 0
+    name: "Parties"
+    format: "bulleted_list"
+    prompt: "Identify every party to this document. For each, state the full legal name, company number or other registration detail if given, registered office or address if given, and the role the document gives them. Note any party that signs only as guarantor, surety or for a limited purpose, and any party whose name differs between the parties clause and the signature block."
+  - index: 1
+    name: "Date of Document"
+    format: "date"
+    prompt: "What is the date of this document? Where the date of signature, the date of the document and any effective date differ, state each and say which the document treats as operative."
+  - index: 2
+    name: "Term and Commencement"
+    format: "text"
+    prompt: "What is the commencement date and the term? State the start date, the end date or length of the initial term, and any condition on which the term begins."
+  - index: 3
+    name: "Renewal and Extension"
+    format: "text"
+    prompt: "Does the document renew or may it be extended? State whether renewal is automatic or by agreement, the length of each renewal, any notice needed to stop it, and any limit on the number of renewals."
+  - index: 4
+    name: "Services and Scope"
+    format: "text"
+    prompt: "What services are provided? Summarise the scope, the deliverables, any statements of work or order form mechanism, how changes to scope are agreed, and any exclusion of services from scope."
+  - index: 5
+    name: "Order of Precedence"
+    format: "text"
+    prompt: "If this document, its schedules and any statement of work conflict, which prevails? Quote the order-of-precedence wording. Note whether the supplier's or customer's standard terms are excluded."
+  - index: 6
+    name: "Service Levels and Service Credits"
+    format: "text"
+    prompt: "Are there service levels, key performance indicators or service credits? State the metrics, the measurement period, the credit amounts or formula, whether credits are the sole remedy, and any right to terminate for repeated failure."
+  - index: 7
+    name: "Charges"
+    format: "text"
+    prompt: "What are the charges and how are they structured (fixed fee, time and materials, milestones, subscription, usage)? State the amounts, the payment timetable and invoicing terms, whether VAT is stated as exclusive, and any expenses regime."
+  - index: 8
+    name: "Price Changes"
+    format: "text"
+    prompt: "May charges change during the term? State any indexation (and the index, floor or cap), rate-card reviews, and the notice period for an increase."
+  - index: 9
+    name: "Late Payment Interest"
+    format: "text"
+    prompt: "What interest or charges apply to late payment? State the rate, the period it runs from, and whether the clause excludes or replaces statutory interest under the Late Payment of Commercial Debts (Interest) Act 1998, or says nothing about it. If the document says nothing, return Not found."
+  - index: 10
+    name: "Customer Dependencies"
+    format: "text"
+    prompt: "What must the customer provide for the supplier to perform (access, information, personnel, decisions)? State any clause that relieves the supplier from failure or delay caused by the customer's default."
+  - index: 11
+    name: "Warranties"
+    format: "bulleted_list"
+    prompt: "What warranties does the supplier give (reasonable skill and care, conformity with specification, compliance with law, non-infringement, personnel, malware)? List each and note any disclaimer of implied terms."
+  - index: 12
+    name: "Intellectual Property"
+    format: "text"
+    prompt: "Who owns the deliverables, the supplier's pre-existing materials and any developed materials? State any assignment or licence, its scope, whether it is perpetual and irrevocable, any licence-back, and the position on third-party and open-source components."
+  - index: 13
+    name: "IP Indemnity"
+    format: "text"
+    prompt: "Does the supplier indemnify the customer against third-party intellectual property claims? State the scope, exclusions, conduct-of-claims provisions and whether the indemnity is inside or outside the liability cap."
+  - index: 14
+    name: "Limitation and Exclusion of Liability"
+    format: "text"
+    prompt: "What limits or exclusions of liability apply? State each cap (amount or formula, per claim or aggregate, per period), each excluded head of loss (for example indirect or consequential loss, loss of profit), each liability stated to be unlimited, and whether any limit applies to one party only. Note any liability that the clause says it does not limit, such as death or personal injury caused by negligence or fraud."
+  - index: 15
+    name: "Insurance"
+    format: "text"
+    prompt: "Is the supplier required to hold insurance? State the types (professional indemnity, public liability, cyber), the minimum limits and any requirement to evidence cover."
+  - index: 16
+    name: "Data Protection"
+    format: "text"
+    prompt: "Does the document address personal data? State whether it identifies the parties as controllers, joint controllers or processor and controller, and whether it includes processor terms of the kind required by Article 28 of the UK GDPR (subject matter, duration, instructions, confidentiality, security, sub-processors, assistance, deletion or return, audit). Note any restricted transfer mechanism. If there is no data clause, return Not found."
+  - index: 17
+    name: "Security and Audit"
+    format: "text"
+    prompt: "What information security obligations apply, and does the customer have audit or inspection rights? State standards (for example ISO 27001), breach notification periods, and any limit on audit frequency or notice."
+  - index: 18
+    name: "Confidentiality"
+    format: "text"
+    prompt: "What confidentiality obligations does the document contain? State the definition, exclusions, duration, permitted disclosures and survival."
+  - index: 19
+    name: "Personnel, Subcontracting and TUPE"
+    format: "text"
+    prompt: "May the supplier subcontract? Does the document deal with transfer of staff on entry or exit, including indemnities relating to the Transfer of Undertakings (Protection of Employment) Regulations 2006? Quote any indemnity and who gives it."
+  - index: 20
+    name: "Termination for Convenience"
+    format: "text"
+    prompt: "May either party terminate without cause? State who, the notice period, any minimum term or early termination charge, and any refund or wind-down payment."
+  - index: 21
+    name: "Termination for Cause"
+    format: "text"
+    prompt: "What are the grounds for termination for breach, insolvency or other cause? State the remedy period, whether a breach must be material or irremediable, and the insolvency trigger wording."
+  - index: 22
+    name: "Exit and Consequences of Termination"
+    format: "text"
+    prompt: "What happens on expiry or termination? State exit assistance, return of data and materials, accrued payments, survival of clauses, and any transition services and their charges."
+  - index: 23
+    name: "Change of Control"
+    format: "text"
+    prompt: "Is there a clause triggered by a change of control of a party? Quote the definition of control and what the trigger gives the other party (consent right, termination right, notice, payment, option). If there is none, return Not found."
+  - index: 24
+    name: "Force Majeure"
+    format: "text"
+    prompt: "Is there a force majeure or similar relief clause? State the definition of the events, whether the list is exhaustive, any notice and mitigation requirements, whether payment obligations are relieved, and the period after which a party may terminate."
+  - index: 25
+    name: "Assignment and Subcontracting"
+    format: "text"
+    prompt: "May either party assign, novate, charge or subcontract its rights or obligations? State who needs whose consent, whether consent may be unreasonably withheld, and any carve-outs (for example to group companies, or on a sale of the business)."
+  - index: 26
+    name: "Third Party Rights"
+    format: "text"
+    prompt: "Does the document exclude or confer rights on third parties, for example by disapplying the Contracts (Rights of Third Parties) Act 1999 or naming a third party who may enforce a term? State who may enforce and whether the parties' consent is needed to vary or rescind."
+  - index: 27
+    name: "Entire Agreement and Variation"
+    format: "text"
+    prompt: "Does the document contain an entire agreement or non-reliance clause, and how may it be varied? State what the entire agreement clause excludes (for example prior representations), whether it excludes liability for fraud, and any requirement that a variation be in writing and signed."
+  - index: 28
+    name: "Governing Law and Jurisdiction"
+    format: "text"
+    prompt: "What law governs this document and the courts or forum with jurisdiction? State whether the law is that of England and Wales (or another law), whether the courts of England and Wales have exclusive, non-exclusive or asymmetric jurisdiction, any process agent, and whether the chosen law also covers non-contractual obligations. If the document is silent, return Not found."
+  - index: 29
+    name: "Dispute Resolution"
+    format: "text"
+    prompt: "How are disputes to be resolved? State any escalation or negotiation steps and their time limits, mediation, expert determination, or arbitration (seat, rules, number of arbitrators, language), and the courts if litigation is chosen. Note any carve-out for urgent or interim relief and any contractual condition that must be met before proceedings."
+  - index: 30
+    name: "Notices"
+    format: "text"
+    prompt: "How must notices be given? State addresses or email for each party, the permitted methods, the deemed delivery rules and any requirement for a copy to a named adviser."

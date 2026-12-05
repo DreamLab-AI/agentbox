@@ -1,0 +1,125 @@
+# Adapted from credit-agreement-tabular-review/table-columns.yaml (mike-workflows, MIT, Open Legal Products; https://github.com/open-legal-products/mike-workflows).
+# MIT licence, Open Legal Products. Modified for England and Wales on 2026-12-04.
+# Facility agreements for loans to companies in England and Wales, including those drafted on LMA-style terms. The agreement is read; security documents, fee letters and intercreditor agreements are separate documents.
+# Schema: workflow-schema/table-columns.schema.yaml in the upstream repository (index, name, format, prompt; tags for format tag only).
+columns:
+  - index: 0
+    name: "Lenders"
+    format: "bulleted_list"
+    prompt: "List each original lender and its commitment. Note the arranger, any hedging counterparty."
+  - index: 1
+    name: "Borrowers"
+    format: "bulleted_list"
+    prompt: "List each borrower, and any additional borrowers that may accede, and the conditions of accession."
+  - index: 2
+    name: "Guarantors"
+    format: "bulleted_list"
+    prompt: "List each original guarantor and the terms on which further guarantors accede."
+  - index: 3
+    name: "Agents and Other Parties"
+    format: "bulleted_list"
+    prompt: "List the facility agent, security agent, arranger, account bank and any other named party and their roles."
+  - index: 4
+    name: "Date of Document"
+    format: "date"
+    prompt: "What is the date of this document? Where the date of signature, the date of the document and any effective date differ, state each and say which the document treats as operative."
+  - index: 5
+    name: "Facilities"
+    format: "bulleted_list"
+    prompt: "List each facility (term, revolving, capex, acquisition, working capital, ancillary) with its type and currency."
+  - index: 6
+    name: "Amount"
+    format: "monetary_amount"
+    prompt: "State the amount of each facility and the total commitments. Note any accordion or uncommitted incremental facility and any currency options."
+  - index: 7
+    name: "Purpose"
+    format: "text"
+    prompt: "For what purpose may each facility be used? State any restriction (refinancing, acquisition, capital expenditure) and whether the lender must monitor use."
+  - index: 8
+    name: "Conditions of Utilisation"
+    format: "bulleted_list"
+    prompt: "List the conditions precedent to the first utilisation and to every utilisation (documents, legal opinions, no default, repeating representations)."
+  - index: 9
+    name: "Interest"
+    format: "text"
+    prompt: "What interest accrues? State the reference rate (for example compounded or term reference rates), margin (and any margin ratchet), interest periods, payment dates and the default interest rate."
+  - index: 10
+    name: "Fees"
+    format: "text"
+    prompt: "What fees are payable (commitment fee, arrangement fee, agency fee, utilisation fee)? State rates, bases and payment dates."
+  - index: 11
+    name: "Repayment"
+    format: "text"
+    prompt: "How is each facility repaid? State the repayment schedule, any bullet repayment, cash sweep or mandatory prepayment, and the final repayment date."
+  - index: 12
+    name: "Maturity"
+    format: "date"
+    prompt: "What is the termination date or maturity of each facility? State any extension option and conditions."
+  - index: 13
+    name: "Voluntary and Mandatory Prepayment"
+    format: "text"
+    prompt: "When may or must the borrower prepay (illegality, change of control, disposal and insurance proceeds, excess cash flow)? State any break costs, prepayment fee or minimum amounts."
+  - index: 14
+    name: "Security"
+    format: "bulleted_list"
+    prompt: "What security supports the facilities (fixed and floating charges, share charge, debenture, assignment of receivables)? List each security document and the secured assets, and note any statement on registration of charges under section 859A of the Companies Act 2006."
+  - index: 15
+    name: "Guarantees"
+    format: "bulleted_list"
+    prompt: "What guarantees support the facilities? State each guarantor, the guarantee limitations (for example corporate benefit or guarantee cap), and any parent support."
+  - index: 16
+    name: "Representations"
+    format: "bulleted_list"
+    prompt: "List each representation the obligors give and when it repeats (status, powers, no default, financial statements, litigation, sanctions)."
+  - index: 17
+    name: "Information Undertakings"
+    format: "text"
+    prompt: "What financial information and notices must the borrower give (audited and management accounts, compliance certificates, budgets) and when?"
+  - index: 18
+    name: "Financial Covenants"
+    format: "bulleted_list"
+    prompt: "List each financial covenant (leverage, interest cover, cash cover, debt service cover), its level and its test dates. State the definitions of key terms (EBITDA) and any equity cure right."
+  - index: 19
+    name: "General Undertakings"
+    format: "bulleted_list"
+    prompt: "List the main general undertakings and restrictions (negative pledge, restrictions on disposals, borrowing, guarantees and loans, mergers, dividends)."
+  - index: 20
+    name: "Events of Default"
+    format: "bulleted_list"
+    prompt: "List each event of default, grace periods, materiality thresholds (cross default), and the consequences (acceleration, cancellation, demand)."
+  - index: 21
+    name: "Change of Control"
+    format: "text"
+    prompt: "Is there a change of control provision? State the definition, whether it is a mandatory prepayment event or an event of default, and the lender's rights."
+  - index: 22
+    name: "Assignments and Transfers"
+    format: "text"
+    prompt: "Who may transfer or assign, and on what terms? State any borrower consent right, deemed consent, whitelist or blacklist of lenders, and any sub-participation or confidentiality restriction."
+  - index: 23
+    name: "Sanctions, Anti-corruption and Anti-money Laundering"
+    format: "text"
+    prompt: "What sanctions, anti-bribery, anti-money-laundering and know-your-customer obligations appear? State each and any consequence on breach."
+  - index: 24
+    name: "Tax Gross-up and Increased Costs"
+    format: "text"
+    prompt: "What tax gross-up, tax indemnity, increased costs and FATCA provisions apply? State who bears them and any lender mitigation duty."
+  - index: 25
+    name: "Set-off"
+    format: "text"
+    prompt: "Does the document allow set-off or payment netting by the lenders, and does it restrict the obligors' right to set off?"
+  - index: 26
+    name: "Amendments and Waivers"
+    format: "text"
+    prompt: "What consent thresholds apply for amendments and waivers (majority lenders, all lenders, the borrower)? State any matter requiring all-lender consent."
+  - index: 27
+    name: "Language and Interpretation"
+    format: "text"
+    prompt: "Does the document refer to the Loan Market Association form or contain a deviation from it? Quote any statement of the form used."
+  - index: 28
+    name: "Governing Law and Jurisdiction"
+    format: "text"
+    prompt: "What law governs this document and the courts or forum with jurisdiction? State whether the law is that of England and Wales (or another law), whether the courts of England and Wales have exclusive, non-exclusive or asymmetric jurisdiction, any process agent, and whether the chosen law also covers non-contractual obligations. If the document is silent, return Not found."
+  - index: 29
+    name: "Dispute Resolution"
+    format: "text"
+    prompt: "How are disputes to be resolved? State any escalation or negotiation steps and their time limits, mediation, expert determination, or arbitration (seat, rules, number of arbitrators, language), and the courts if litigation is chosen. Note any carve-out for urgent or interim relief and any contractual condition that must be met before proceedings."

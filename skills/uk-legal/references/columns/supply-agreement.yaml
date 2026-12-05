@@ -1,0 +1,113 @@
+# Adapted from supply-agreement-tabular-review/table-columns.yaml (mike-workflows, MIT, Open Legal Products; https://github.com/open-legal-products/mike-workflows).
+# MIT licence, Open Legal Products. Modified for England and Wales on 2026-12-04.
+# Contracts for the supply or sale of goods between businesses. Retention-of-title and delivery terms are common sources of dispute.
+# Schema: workflow-schema/table-columns.schema.yaml in the upstream repository (index, name, format, prompt; tags for format tag only).
+columns:
+  - index: 0
+    name: "Parties"
+    format: "bulleted_list"
+    prompt: "Identify every party to this document. For each, state the full legal name, company number or other registration detail if given, registered office or address if given, and the role the document gives them. Note any party that signs only as guarantor, surety or for a limited purpose, and any party whose name differs between the parties clause and the signature block."
+  - index: 1
+    name: "Date of Document"
+    format: "date"
+    prompt: "What is the date of this document? Where the date of signature, the date of the document and any effective date differ, state each and say which the document treats as operative."
+  - index: 2
+    name: "Products"
+    format: "bulleted_list"
+    prompt: "What goods are supplied? List each product, specification or part number, any specification annex, and whether volumes are forecast, minimum or on order."
+  - index: 3
+    name: "Term and Commencement"
+    format: "text"
+    prompt: "What is the commencement date and the term? State the start date, the end date or length of the initial term, and any condition on which the term begins."
+  - index: 4
+    name: "Renewal and Extension"
+    format: "text"
+    prompt: "Does the document renew or may it be extended? State whether renewal is automatic or by agreement, the length of each renewal, any notice needed to stop it, and any limit on the number of renewals."
+  - index: 5
+    name: "Volume Commitments"
+    format: "text"
+    prompt: "Does either party commit to minimum purchase, forecasts, exclusivity or take-or-pay volumes? State the amounts, the consequences of shortfall, and any flexing mechanism."
+  - index: 6
+    name: "Price and Payment"
+    format: "text"
+    prompt: "What are the price and payment terms? State the price or price list, currency, payment period, invoicing, set-off rules, and whether VAT is stated as exclusive."
+  - index: 7
+    name: "Price Adjustments"
+    format: "text"
+    prompt: "May the price change during the term (indexation, raw-material or currency pass-through, review rights)? State the mechanism, the notice period, and any caps."
+  - index: 8
+    name: "Late Payment Interest"
+    format: "text"
+    prompt: "What interest or charges apply to late payment? State the rate, the period it runs from, and whether the clause excludes or replaces statutory interest under the Late Payment of Commercial Debts (Interest) Act 1998, or says nothing about it. If the document says nothing, return Not found."
+  - index: 9
+    name: "Delivery"
+    format: "text"
+    prompt: "How and when are goods delivered? State the Incoterms or delivery terms, delivery location, lead times, whether time is of the essence, partial delivery rules and remedies for late delivery."
+  - index: 10
+    name: "Risk and Title"
+    format: "text"
+    prompt: "When does risk pass and when does title pass? State any retention of title clause, whether it extends to proceeds or mixed goods, and any right to enter premises and repossess."
+  - index: 11
+    name: "Quality, Inspection and Rejection"
+    format: "text"
+    prompt: "What quality standards, specification, samples and inspection rights apply? State the time to inspect and reject, the notice needed, and the remedy (repair, replacement, refund)."
+  - index: 12
+    name: "Warranties"
+    format: "text"
+    prompt: "What warranties does the supplier give (satisfactory quality, fitness for purpose, correspondence with description, conformity to specification, compliance with law)? State the warranty period and whether implied terms are excluded."
+  - index: 13
+    name: "Recall and Product Liability"
+    format: "text"
+    prompt: "Does the document deal with product recall, product liability, product safety or compliance with standards? State who bears the cost and any insurance requirement."
+  - index: 14
+    name: "Liquidated Damages"
+    format: "text"
+    prompt: "Are there liquidated damages, delay credits or fixed sums for late delivery or defective goods? State the amount, the cap, and whether it is the sole remedy."
+  - index: 15
+    name: "Limitation and Exclusion of Liability"
+    format: "text"
+    prompt: "What limits or exclusions of liability apply? State each cap (amount or formula, per claim or aggregate, per period), each excluded head of loss (for example indirect or consequential loss, loss of profit), each liability stated to be unlimited, and whether any limit applies to one party only. Note any liability that the clause says it does not limit, such as death or personal injury caused by negligence or fraud."
+  - index: 16
+    name: "Insurance"
+    format: "text"
+    prompt: "What insurance must each party hold? State types, minimum limits and evidence requirements."
+  - index: 17
+    name: "IP and Specifications"
+    format: "text"
+    prompt: "Who owns the specification, tooling, designs and any developed intellectual property? State any licence to use the other party's materials and any infringement indemnity."
+  - index: 18
+    name: "Compliance, Sanctions and Anti-bribery"
+    format: "text"
+    prompt: "Does the document contain compliance clauses on bribery, sanctions and export controls, modern slavery, or environmental standards? State each and any audit right or termination trigger."
+  - index: 19
+    name: "Force Majeure"
+    format: "text"
+    prompt: "Is there a force majeure or similar relief clause? State the definition of the events, whether the list is exhaustive, any notice and mitigation requirements, whether payment obligations are relieved, and the period after which a party may terminate."
+  - index: 20
+    name: "Termination Rights"
+    format: "text"
+    prompt: "What termination rights does each party have (convenience, breach, insolvency, change of control, prolonged force majeure)? State notice and remedy periods and the effect on outstanding orders and stock."
+  - index: 21
+    name: "Change of Control"
+    format: "text"
+    prompt: "Is there a clause triggered by a change of control of a party? Quote the definition of control and what the trigger gives the other party (consent right, termination right, notice, payment, option). If there is none, return Not found."
+  - index: 22
+    name: "Assignment and Subcontracting"
+    format: "text"
+    prompt: "May either party assign, novate, charge or subcontract its rights or obligations? State who needs whose consent, whether consent may be unreasonably withheld, and any carve-outs (for example to group companies, or on a sale of the business)."
+  - index: 23
+    name: "Third Party Rights"
+    format: "text"
+    prompt: "Does the document exclude or confer rights on third parties, for example by disapplying the Contracts (Rights of Third Parties) Act 1999 or naming a third party who may enforce a term? State who may enforce and whether the parties' consent is needed to vary or rescind."
+  - index: 24
+    name: "Entire Agreement and Variation"
+    format: "text"
+    prompt: "Does the document contain an entire agreement or non-reliance clause, and how may it be varied? State what the entire agreement clause excludes (for example prior representations), whether it excludes liability for fraud, and any requirement that a variation be in writing and signed."
+  - index: 25
+    name: "Governing Law and Jurisdiction"
+    format: "text"
+    prompt: "What law governs this document and the courts or forum with jurisdiction? State whether the law is that of England and Wales (or another law), whether the courts of England and Wales have exclusive, non-exclusive or asymmetric jurisdiction, any process agent, and whether the chosen law also covers non-contractual obligations. If the document is silent, return Not found."
+  - index: 26
+    name: "Dispute Resolution"
+    format: "text"
+    prompt: "How are disputes to be resolved? State any escalation or negotiation steps and their time limits, mediation, expert determination, or arbitration (seat, rules, number of arbitrators, language), and the courts if litigation is chosen. Note any carve-out for urgent or interim relief and any contractual condition that must be met before proceedings."

@@ -1,0 +1,98 @@
+# Adapted from nda-tabular-review/table-columns.yaml (mike-workflows, MIT, Open Legal Products; https://github.com/open-legal-products/mike-workflows).
+# MIT licence, Open Legal Products. Modified for England and Wales on 2026-12-04.
+# Non-disclosure agreements between businesses, or a business and an individual. Employee confidentiality terms are in employment.yaml.
+# Schema: workflow-schema/table-columns.schema.yaml in the upstream repository (index, name, format, prompt; tags for format tag only).
+columns:
+  - index: 0
+    name: "Parties"
+    format: "bulleted_list"
+    prompt: "Identify every party to this document. For each, state the full legal name, company number or other registration detail if given, registered office or address if given, and the role the document gives them. Note any party that signs only as guarantor, surety or for a limited purpose, and any party whose name differs between the parties clause and the signature block."
+  - index: 1
+    name: "Date of Document"
+    format: "date"
+    prompt: "What is the date of this document? Where the date of signature, the date of the document and any effective date differ, state each and say which the document treats as operative."
+  - index: 2
+    name: "Direction"
+    format: "tag"
+    tags:
+      - "Mutual"
+      - "One-way (first party discloses)"
+      - "One-way (second party discloses)"
+      - "Unclear"
+    prompt: "Is this NDA mutual (each party owes confidentiality obligations to the other) or one-way? Answer with one tag. Name the disclosing and receiving party or parties, and note if the document is mutual in form but one-way in effect."
+  - index: 3
+    name: "Purpose"
+    format: "text"
+    prompt: "What is the permitted purpose for which confidential information may be used? Is it narrow (for example evaluating a named transaction) or wide? Does it cover follow-on negotiations or a resulting deal?"
+  - index: 4
+    name: "Definition of Confidential Information"
+    format: "text"
+    prompt: "How is Confidential Information defined? Is it broad or narrow, does it need to be marked or identified as confidential, does it cover oral, visual and derived material, copies and notes, and the existence and terms of the discussions? Note express inclusions."
+  - index: 5
+    name: "Standard Exclusions"
+    format: "text"
+    prompt: "Does the agreement exclude from confidentiality information that is or becomes public other than through breach, was already known to the recipient, is independently developed, or is received from a third party without restriction? List each exclusion present, and say who bears the burden of proving it and whether any is missing or drafted unusually."
+  - index: 6
+    name: "Obligations of Receiving Party"
+    format: "bulleted_list"
+    prompt: "List each obligation of the receiving party: keep confidential, not disclose, use only for the purpose, standard of care (own information, reasonable, or a stated standard), need-to-know limits, security measures and a duty to notify unauthorised disclosure."
+  - index: 7
+    name: "Permitted Disclosures"
+    format: "bulleted_list"
+    prompt: "To whom may the receiving party disclose? List each category (employees, officers, affiliates, professional advisers, financiers, insurers, regulators, courts). Say whether recipients must be bound by equivalent written duties and whether the receiving party is liable for their breaches."
+  - index: 8
+    name: "Compelled Disclosure"
+    format: "text"
+    prompt: "What happens where disclosure is required by law, court order, a regulator or a stock exchange? State any duty to give prior notice, to limit the disclosure, to cooperate, and whether the discloser may seek a protective order."
+  - index: 9
+    name: "Term and Duration"
+    format: "text"
+    prompt: "What is the term of the agreement and how long do the confidentiality obligations last? Distinguish the period during which information may be disclosed from the period during which it must be kept confidential, and say whether obligations survive termination and for how long (including any perpetual obligation for trade secrets)."
+  - index: 10
+    name: "Return and Destruction"
+    format: "text"
+    prompt: "What must the recipient do with confidential information on request or termination? State whether it may choose between return and destruction, whether destruction must be certified, and any retention exceptions (legal or regulatory requirement, IT back-ups, board papers)."
+  - index: 11
+    name: "Intellectual Property and No Licence"
+    format: "text"
+    prompt: "Does the agreement state that no licence or ownership right passes, that no obligation to proceed with a transaction arises, and that no warranty is given as to accuracy or completeness? Note any feedback or residuals clause allowing use of information retained in unaided memory."
+  - index: 12
+    name: "Non-Solicitation and Standstill"
+    format: "text"
+    prompt: "Does the agreement contain a non-solicitation of employees or customers, a non-dealing restriction, a standstill, or a non-compete? State the scope, duration, and any carve-out for general advertisements. Quote the restriction exactly, because enforceability depends on its precise width."
+  - index: 13
+    name: "Personal Data"
+    format: "text"
+    prompt: "Does the agreement address personal data in the confidential information? State whether it allocates controller and processor roles, restricts transfers, or requires compliance with data protection law (UK data protection law). If it is silent, return Not found."
+  - index: 14
+    name: "Remedies"
+    format: "text"
+    prompt: "What remedies are stated for breach? Does the agreement acknowledge that damages may be an inadequate remedy, or consent to injunctive relief or specific performance? Is there an indemnity, liquidated damages or a limit on liability?"
+  - index: 15
+    name: "Whistleblowing and Protected Disclosures"
+    format: "text"
+    prompt: "Does the agreement preserve the right to make protected disclosures, to report to regulators or law enforcement, or to disclose information about criminal conduct? This matters especially where an individual is bound. If absent, return Not found."
+  - index: 16
+    name: "Assignment"
+    format: "text"
+    prompt: "May either party assign or transfer the agreement or the benefit of the confidentiality obligations? State any consent requirement and any carve-out for affiliates or a sale of the business."
+  - index: 17
+    name: "Third Party Rights"
+    format: "text"
+    prompt: "Does the document exclude or confer rights on third parties, for example by disapplying the Contracts (Rights of Third Parties) Act 1999 or naming a third party who may enforce a term? State who may enforce and whether the parties' consent is needed to vary or rescind."
+  - index: 18
+    name: "Entire Agreement and Variation"
+    format: "text"
+    prompt: "Does the document contain an entire agreement or non-reliance clause, and how may it be varied? State what the entire agreement clause excludes (for example prior representations), whether it excludes liability for fraud, and any requirement that a variation be in writing and signed."
+  - index: 19
+    name: "Governing Law and Jurisdiction"
+    format: "text"
+    prompt: "What law governs this document and the courts or forum with jurisdiction? State whether the law is that of England and Wales (or another law), whether the courts of England and Wales have exclusive, non-exclusive or asymmetric jurisdiction, any process agent, and whether the chosen law also covers non-contractual obligations. If the document is silent, return Not found."
+  - index: 20
+    name: "Dispute Resolution"
+    format: "text"
+    prompt: "How are disputes to be resolved? State any escalation or negotiation steps and their time limits, mediation, expert determination, or arbitration (seat, rules, number of arbitrators, language), and the courts if litigation is chosen. Note any carve-out for urgent or interim relief and any contractual condition that must be met before proceedings."
+  - index: 21
+    name: "Execution"
+    format: "text"
+    prompt: "How is the document executed? State whether it is signed as a deed or a simple contract, the signatories and capacity (director, authorised signatory, attorney), whether witnessed, and any missing signature, date or blank."
