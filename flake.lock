@@ -177,17 +177,17 @@
     "vaultSrc": {
       "flake": false,
       "locked": {
-        "lastModified": 1793265283,
-        "narHash": "sha256-7XMSLVofj/nWv+NFbTFFcGcRCpnnQf+0Xf8JtVMjoa4=",
+        "lastModified": 1796401238,
+        "narHash": "sha256-FNRipYrHbknRlUddtF8Oqz4W8RwupabUDx8vJRt+dME=",
         "owner": "DreamLab-AI",
         "repo": "VisionClaw",
-        "rev": "f3bbb430ea00a9a7828b2d86b43a34a0a21e200d",
+        "rev": "fc6ead2e0bec748b2d6fbd16274708713baa35bd",
         "type": "github"
       },
       "original": {
         "owner": "DreamLab-AI",
         "repo": "VisionClaw",
-        "rev": "f3bbb430ea00a9a7828b2d86b43a34a0a21e200d",
+        "rev": "fc6ead2e0bec748b2d6fbd16274708713baa35bd",
         "type": "github"
       }
     }
