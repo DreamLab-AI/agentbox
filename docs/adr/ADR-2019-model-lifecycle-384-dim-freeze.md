@@ -7,7 +7,7 @@ implementation_status: none
 activation_status: inactive
 supersedes: []
 superseded_by: []
-verified_commit: 9516b9cb30ead73da53f83f4848dd89c1e0d04e3
+verified_commit: 943aa98e3662994c0cd202611b516a66437b3d11
 verified_paths: [mcp/servers/lib/aggregate-effectiveness.js, scripts/ruvector-sona-feeder.mjs, agentbox.toml]
 owner: jjohare
 review_trigger: A SONA binary with configurable embedding_dim (384-capable) ships, or a dimension migration is planned
@@ -484,3 +484,7 @@ Reviewed the governed delta through `7903ea59bcda09fa6bf8387434bc87baabd5913d`: 
 ## Scoped qwen4 model-id verification — 2026-12-04
 
 Reviewed the governed delta through `9516b9cb30ead73da53f83f4848dd89c1e0d04e3`: `agentbox.toml` changes three model ids from Qwen3.8 names to `qwen4-35b-a3b` (`[skills.ontology.condense].model`, the Loom rung of the `diagram-polish` route, `[poker_coach].model`); no key is added or removed. The Loom now serves Qwen4-35B-A3B and its façade answers any model name, so these are naming changes behind the model-swap door. Nothing this record governs (Model-lifecycle freeze — 384-dim bge is the active column, SONA and attention-rerank stay off) changes meaning; the decision holds. Activation is not claimed by this source check.
+
+## Scoped never-ran filter re-verification — 2026-12-05
+
+Reviewed the governed delta through `943aa98e3662994c0cd202611b516a66437b3d11`: `mcp/servers/lib/aggregate-effectiveness.js` gains one SQL predicate (`RAN_SQL`) that leaves steps tagged `not-executed-*` out of the aggregation query (ADR-2228). `EMBEDDING_DIM = 384` and the embedding transport are untouched; `scripts/ruvector-sona-feeder.mjs` and `agentbox.toml` are unchanged since the previous stamp. The decision holds. Re-run: `git diff 9516b9cb3..943aa98e3 -- mcp/servers/lib/aggregate-effectiveness.js`.
