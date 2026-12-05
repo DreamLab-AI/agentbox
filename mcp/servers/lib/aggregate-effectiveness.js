@@ -219,6 +219,15 @@ function maxEvidenceAgeDays() {
 // `result->>'command'` (no such operator on text: every sweep failed from 2026-09-05
 // to 2026-12-03) and not a cast to jsonb (one malformed row would abort the sweep).
 // It is only counted DISTINCT, so the still-escaped form is as good as the decoded one.
+// A step tagged `not-executed-*` is a call the harness refused or the operator rejected:
+// the command never ran, so it says nothing about whether the command works. Such steps
+// are left out of every count here, the denominator included (17.6% of failed shell calls
+// measured 2026-12-04; EXP-stuck-sessions-2026-12-04). The pattern is POSIX and JavaScript
+// compatible, and cannot match inside a recorded command, where the quotes are escaped.
+// Rows with no `result`, and rows recorded before the tag existed, are kept.
+const NEVER_RAN_PATTERN = '"error_class":\\s*"not-executed-';
+const RAN_SQL = `(result IS NULL OR result !~ '${NEVER_RAN_PATTERN}')`;
+
 const AGG_SQL = `
   SELECT action AS pattern,
          count(*)::bigint AS n,
@@ -234,6 +243,7 @@ const AGG_SQL = `
     FROM trajectory_steps
    WHERE action IS NOT NULL AND action <> ''
      AND created_at >= now() - ($3 || ' days')::interval
+     AND ${RAN_SQL}
    GROUP BY action`;
 
 /**
@@ -516,5 +526,5 @@ module.exports = {
   run, status, summariseGates, wilsonLower, aggregateKey, computeRows,
   promotionVerdict, isAttributableAction, NON_ATTRIBUTABLE_VERBS,
   successQualityMin, minTrajectories, maxEvidenceAgeDays,
-  AGG_NAMESPACE, AGG_SQL,
+  AGG_NAMESPACE, AGG_SQL, RAN_SQL, NEVER_RAN_PATTERN,
 };

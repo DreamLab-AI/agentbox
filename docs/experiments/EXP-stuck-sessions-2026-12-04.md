@@ -118,10 +118,24 @@ Rules added from the quoted fragments, each counted against the 1,406 outputs an
 39 as real errors, 9 as a trailing stage and 2 as probes: the class names what the output says, not whether it mattered.
 `jq: parse error` (5) was left alone: it means the input was not JSON, which no existing class describes.
 
-## 5. Not done
+## 5. Calls that never ran leave the learning jobs (2026-12-05)
 
-- **`quality` is unchanged.** A refused call and a silent probe still score 0.0, so the aggregate sweep and the distiller
-  still count them against the command. `failure_kind` lets analysis exclude them; changing the grade is a separate decision.
+The aggregate sweep and the pattern distiller now leave out every step tagged `not-executed-*`, from the denominator as
+well as the numerator. A refused call is not a success and not a failure of the command: it is no observation of it. One
+predicate, `RAN_SQL` in `mcp/servers/lib/aggregate-effectiveness.js`, is used by both queries. The stored `quality` of the
+step is not changed, so the views and `failure_kind` read as before.
+
+Measured on the live sidecar before the change shipped: 22 stored steps carry a `not-executed-*` tag (15 tool-input,
+6 permission, 1 operator-rejected), all graded 0.0. Leaving them out changes 12 action patterns in the 90-day window. The
+weighted success share of `cargo build [args:8 flags:3 pipe,redirect]` moves from 0.33 to 0.83 on 5 observations, and of
+`tail [args:1 flags:1]` from 0.80 to 0.85 on 268. The effect today is small because only rows recorded since ADR-2228
+carry the tag; on the transcripts, 247 of 1,406 failed shell calls never ran, so it grows as new rows arrive.
+
+## 6. Not done
+
+- **Probes and trailing-stage exits still score 0.0** and still count against the command in both jobs. The recorder
+  cannot identify them, so there is nothing to filter on.
+- **Old never-ran rows are still counted.** They carry no tag; the backfill below would fix that.
 - **6,649 of 6,714 stored failures are `unknown`**: recorded before ADR-2228, with no class and no error text. About 1,400
   could be given a class from the transcripts still on disk, keyed by `tool_use_id`. Not built.
 - **Probes and trailing-stage exits are not detected by the recorder.** Telling them from an error took a model reading the

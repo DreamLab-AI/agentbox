@@ -11,6 +11,7 @@ import {
   CURSOR_KEY, CURSOR_NS, CURSOR_TAG, PROVENANCE, PATTERN_SOURCE_DB,
   sha12, distillId, qualifies, deriveType, extractLabels, extractPaths,
   buildBody, serialiseBody, buildMetadata, computeClusters,
+  DISTILL_SQL,
 } from '../scripts/ruvector-pattern-distill.mjs';
 
 test('constants: distinct cursor identity + firewall provenance', () => {
@@ -133,4 +134,10 @@ test('computeClusters: floor filter, wilson sort, idempotent id + provenance sta
   assert.equal(grep.type, 'grep');
   assert.ok(grep.body.paths.includes('/home/x/a.rs'));
   assert.ok(grep.body.paths.includes('src/b.mjs'));
+});
+
+test('DISTILL_SQL: a call the harness refused is not counted for or against a command (ADR-2228)', () => {
+  // Same predicate as the aggregate sweep: one definition, in aggregate-effectiveness.js.
+  assert.match(DISTILL_SQL, /AND \(result IS NULL OR result !~ '"error_class":\\s\*"not-executed-'\)/);
+  assert.ok(DISTILL_SQL.indexOf('not-executed-') < DISTILL_SQL.indexOf('GROUP BY action'));
 });

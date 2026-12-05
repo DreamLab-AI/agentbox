@@ -1,10 +1,11 @@
 ---
 title: "Agentbox Memory & Learning — Ground Truth"
 doc_id: AB-LEARNING
-version: 0.1.12
+version: 0.1.13
 status: draft-for-ratification
 verified_commit: 
 changelog:
+  - "0.1.13 (2026-12-05): The aggregate sweep and the pattern distiller exclude steps tagged not-executed-* (calls the harness refused or the operator rejected) from numerator and denominator. Stored quality is unchanged. EXP-stuck-sessions-2026-12-04 section 5."
   - "0.1.12 (2026-12-04): ERROR_CLASSES gains git-state; harness refusals are matched in seven wordings; the telemetry views carry failure_kind. Checked against 1,406 failed shell calls with their real output (EXP-stuck-sessions-2026-12-04)."
   - "0.1.11 (2026-12-03): ADR-2228 cutover complete. Historical actions and rollups applied; aggregate_sweep and pattern_distillation re-enabled. The sweep query no longer uses a JSON operator on the text result column (every sweep had failed since 2026-09-05). Stale distilled patterns are removed by telemetry-backfill.mjs derived; stale aggregates stay in place."
   - "0.1.10 (2026-12-03): Owner-approved ADR-2228 deployment pause: aggregate_sweep and pattern_distillation off while the action vocabulary is mixed. Recording and existing retrieval stay on. Historical backfills, derived-pattern deletion and re-enablement require separate review; this change does not authorise them."
@@ -185,6 +186,7 @@ A scheduled, incremental, non-destructive sweep (gate `agentbox.toml [memory_lea
 30-min cadence from `.aggregate_sweep_interval_mins`) groups `trajectory_steps` by `action`
 pattern and produces one effectiveness aggregate per pattern. The sweep is a thin
 wrapper; the maths lives in `aggregate-effectiveness.js`:
+- steps tagged `not-executed-*` (the call never ran) are excluded before any counting;
 - successes are steps with `quality >= 0.5`, **recency-weighted** by half-life decay
   `weight = 0.5^(age_days / RECENCY_HALF_LIFE_DAYS)` (default 14 days,
   `agentbox.toml [memory_learning].recency_half_life_days`);
@@ -442,7 +444,8 @@ scheduler `scripts/ontology-condense-scheduler.mjs` follows the same house patte
    `[Tool result missing due to internal error]` writes no step. A failure's error text may
    inform a tag (`failure_mode`, `error_class`) but is never persisted; `error_class` is a
    member of `ERROR_CLASSES`, and a call the harness refused (`not-executed-*`) is still graded
-   failed but is separable.
+   failed in the stored row but is left out of every count in the aggregate sweep and the
+   pattern distiller (`RAN_SQL`, 2026-12-05): it is no observation of the command.
 17. **A rollup is derived from the rows it summarises (ADR-2228).** `step_count`,
    `mean_quality` and `success` on a trajectory are recomputed from `trajectory_steps` inside
    the posting transaction; the recorder's cumulative counters are advisory. `success` is a

@@ -155,7 +155,7 @@ if (process.env.RUVECTOR_TYPED_METADATA !== '1' && process.env.RUVECTOR_TYPED_ME
 }
 
 // ── CJS libs (required AFTER env bootstrap) ─────────────────────────────────────
-const { wilsonLower } = require(join(LIB_DIR, 'aggregate-effectiveness.js'));  // READ-only reuse
+const { wilsonLower, RAN_SQL } = require(join(LIB_DIR, 'aggregate-effectiveness.js'));  // READ-only reuse
 const { createMemoryTools } = require(join(LIB_DIR, 'memory-tools.js'));
 const { boolGate, intGate, params: gateParams } = require(join(LIB_DIR, 'ruvector-gates.js'));
 
@@ -359,6 +359,7 @@ const DISTILL_SQL = `
          (array_remove(array_agg(result ORDER BY created_at DESC), NULL))[1:8] AS sample_results
     FROM trajectory_steps
    WHERE action IS NOT NULL AND action <> '' AND quality IS NOT NULL
+     AND ${RAN_SQL}   -- a call the harness refused never ran: not evidence about the command
    GROUP BY action`;
 
 const HWM_SQL = `
@@ -667,5 +668,5 @@ if (isDirect) {
 export {
   CURSOR_KEY, CURSOR_NS, CURSOR_TAG, PROVENANCE, PATTERN_SOURCE_DB,
   sha12, distillId, qualifies, deriveType, extractLabels, extractPaths,
-  buildBody, serialiseBody, buildMetadata, computeClusters,
+  buildBody, serialiseBody, buildMetadata, computeClusters, DISTILL_SQL,
 };

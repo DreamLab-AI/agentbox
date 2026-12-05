@@ -342,6 +342,25 @@ describe('ADR-2016 promotion — attributable, independent, unambiguous evidence
     expect(agg.AGG_SQL).toMatch(/substring\(result::text from /);
   });
 
+  test('a call that NEVER RAN is not evidence about the command (ADR-2228)', () => {
+    const { ERROR_CLASSES } = util;
+    const neverRan = new RegExp(agg.NEVER_RAN_PATTERN);
+    // Every `not-executed-*` class is excluded and no other class is: the vocabulary and
+    // the filter cannot drift apart without this failing.
+    for (const c of ERROR_CLASSES) {
+      const stored = JSON.stringify({ command: 'git status', exit_code: 1, error_class: c });
+      expect(neverRan.test(stored)).toBe(c.startsWith('not-executed-'));
+    }
+    expect(ERROR_CLASSES.some((c) => c.startsWith('not-executed-'))).toBe(true);
+    // A command that merely mentions the tag is escaped in the stored JSON and is kept.
+    const mention = JSON.stringify({ command: 'grep \'"error_class":"not-executed-permission"\' x.json', error_class: 'unclassified' });
+    expect(neverRan.test(mention)).toBe(false);
+    // The filter keeps rows with no result (a bare `!~` on NULL would drop them) and sits
+    // in WHERE, so the refused call leaves the denominator as well as the numerator.
+    expect(agg.RAN_SQL).toMatch(/^\(result IS NULL OR result !~ '/);
+    expect(agg.AGG_SQL).toContain(`AND ${agg.RAN_SQL}\n   GROUP BY action`);
+  });
+
   test('STALE evidence is excluded by an explicit window, not just decayed', () => {
     expect(agg.AGG_SQL).toMatch(/created_at >= now\(\) - \(\$3 \|\| ' days'\)::interval/);
     expect(agg.maxEvidenceAgeDays()).toBe(90);
