@@ -7,7 +7,7 @@ implementation_status: complete
 activation_status: live
 supersedes: []
 superseded_by: []
-verified_commit: 1e192d592fb639bf6581c7c69d91d0dd6603a58d
+verified_commit: 2da5bddf8bcb370651986429769c8ee62cded775
 verified_paths: [flake.nix, config/nip98-proxy/proxy.mjs, config/lib/nip98-config.sh, config/entrypoint-unified.sh, services/agentbox-manifest/src/proxy.rs, tests/config/nip98-boot-failclosed.test.mjs, tests/config/nip98-config-projection.test.sh, config/nip98-proxy/config-path.mjs]
 owner: jjohare
 review_trigger: first host rebuild that bakes this change, or any change to where the nip98-config projection runs
