@@ -6,6 +6,7 @@ import subprocess
 from tempfile import TemporaryDirectory
 from uuid import uuid4
 
+from comfy import model_management
 import folder_paths
 from PIL import Image
 
@@ -34,10 +35,28 @@ class UnlimitedSVG:
         with TemporaryDirectory(dir=output) as tmp:
             work = Path(tmp)
             rgb.save(work / "input.png")
-            subprocess.run([
+            # The child has its own CUDA allocator, outside ComfyUI's VRAM manager.
+            model_management.unload_all_models()
+            model_management.soft_empty_cache()
+            command = [
                 "/opt/unlimited-svg/bin/python", str(Path(__file__).with_name("worker.py")),
                 str(Path(folder_paths.models_dir) / "unlimited_svg"), str(work),
-            ], check=True, env={**os.environ, "HF_HUB_OFFLINE": "1", "TRANSFORMERS_OFFLINE": "1"})
+            ]
+            env = {**os.environ, "HF_HUB_OFFLINE": "1", "TRANSFORMERS_OFFLINE": "1"}
+            with subprocess.Popen(command, env=env) as worker:
+                try:
+                    while worker.poll() is None:
+                        model_management.throw_exception_if_processing_interrupted()
+                        try:
+                            worker.wait(timeout=1)
+                        except subprocess.TimeoutExpired:
+                            continue
+                    if worker.returncode:
+                        raise subprocess.CalledProcessError(worker.returncode, command)
+                finally:
+                    if worker.poll() is None:
+                        worker.kill()
+
             svg = work / "output.svg"
             digest = hashlib.sha256(svg.read_bytes()).hexdigest()
             svg.replace(output / filename)
