@@ -568,6 +568,127 @@
         "LTXRegionalPromptFromImage"
       ],
       "notes": "Explicit opt-in profile. Requires existing LTX2.5 base/encoder/VAEs and ComfyUI-LTXVideo. Generation, overlap/occlusion and combination with layout LoRA require validation."
+    },
+    "unlimited-svg": {
+      "tier": "optional",
+      "purpose": "Raster image to editable SVG",
+      "required_nodes": [
+        "AgentboxUnlimitedSVG"
+      ],
+      "models": [
+        {
+          "repo": "baidu/Unlimited-SVG",
+          "revision": "b639846504cd82058351bd2db65da17c4a848b6c",
+          "file": "LICENSE",
+          "directory": "unlimited_svg",
+          "size": 1060,
+          "sha256": "574897fbc28338fab9e68c92e2ee17b5a011e0e7dca3dab94974a1db80863c56"
+        },
+        {
+          "repo": "baidu/Unlimited-SVG",
+          "revision": "b639846504cd82058351bd2db65da17c4a848b6c",
+          "file": "config.json",
+          "directory": "unlimited_svg",
+          "size": 2898,
+          "sha256": "3e2add1fd92fdb163f02be3af1ae9b765f3e1bf3cd018ea0b6fbce9207ca3f7f"
+        },
+        {
+          "repo": "baidu/Unlimited-SVG",
+          "revision": "b639846504cd82058351bd2db65da17c4a848b6c",
+          "file": "configuration.json",
+          "directory": "unlimited_svg",
+          "size": 76,
+          "sha256": "7f5e4dab8f262b1731914cb110764c86dbfc0459a136de7cc3ae4ae375edc828"
+        },
+        {
+          "repo": "baidu/Unlimited-SVG",
+          "revision": "b639846504cd82058351bd2db65da17c4a848b6c",
+          "file": "configuration_deepseek_v2.py",
+          "directory": "unlimited_svg",
+          "size": 10646,
+          "sha256": "6ab21f29a4722e26fa28c8e0d4277591689a598df17cf6c712330e8f62b3fc7c"
+        },
+        {
+          "repo": "baidu/Unlimited-SVG",
+          "revision": "b639846504cd82058351bd2db65da17c4a848b6c",
+          "file": "conversation.py",
+          "directory": "unlimited_svg",
+          "size": 9253,
+          "sha256": "ec7b6ce89bcda643de1f43269ffa66a7b2e65dc3ed30e427958f776546b4ba03"
+        },
+        {
+          "repo": "baidu/Unlimited-SVG",
+          "revision": "b639846504cd82058351bd2db65da17c4a848b6c",
+          "file": "deepencoder.py",
+          "directory": "unlimited_svg",
+          "size": 38008,
+          "sha256": "0ae2fb6d1e5ae8cf100fc32f854830acd08c821a0a1f23a94a76588c222ddcf2"
+        },
+        {
+          "repo": "baidu/Unlimited-SVG",
+          "revision": "b639846504cd82058351bd2db65da17c4a848b6c",
+          "file": "model-00001-of-000001.safetensors",
+          "directory": "unlimited_svg",
+          "size": 6672547088,
+          "sha256": "50b172bc0f6537cb5c941f3fd0e449e0a96758f2dafde79d42799c648f818cdc"
+        },
+        {
+          "repo": "baidu/Unlimited-SVG",
+          "revision": "b639846504cd82058351bd2db65da17c4a848b6c",
+          "file": "model.safetensors.index.json",
+          "directory": "unlimited_svg",
+          "size": 257611,
+          "sha256": "7176cc8c588a0f1e0bd4736f6dc0f507520adf197f0380d13a2aea3e4fcd2695"
+        },
+        {
+          "repo": "baidu/Unlimited-SVG",
+          "revision": "b639846504cd82058351bd2db65da17c4a848b6c",
+          "file": "modeling_deepseekv2.py",
+          "directory": "unlimited_svg",
+          "size": 82954,
+          "sha256": "fb290a754c1d7723114597a1b8f3401f5c10e07e0d8cfe590a91b707dd576597"
+        },
+        {
+          "repo": "baidu/Unlimited-SVG",
+          "revision": "b639846504cd82058351bd2db65da17c4a848b6c",
+          "file": "modeling_unlimitedsvg.py",
+          "directory": "unlimited_svg",
+          "size": 40143,
+          "sha256": "70441ac5ab818a2f0f20b310f82b928939e26dc32d0d2c3a4d1a7c1b8b3f2911"
+        },
+        {
+          "repo": "baidu/Unlimited-SVG",
+          "revision": "b639846504cd82058351bd2db65da17c4a848b6c",
+          "file": "processor_config.json",
+          "directory": "unlimited_svg",
+          "size": 460,
+          "sha256": "0fe7ba9aa6b967a90e4af40d43c8030cbdd3dbcfbb387b8907625d5e54f0dbbe"
+        },
+        {
+          "repo": "baidu/Unlimited-SVG",
+          "revision": "b639846504cd82058351bd2db65da17c4a848b6c",
+          "file": "special_tokens_map.json",
+          "directory": "unlimited_svg",
+          "size": 801,
+          "sha256": "ab4bd57ce17d62e39e0a39e739de1e407484f090f0b2c7e391312bca7a5b061a"
+        },
+        {
+          "repo": "baidu/Unlimited-SVG",
+          "revision": "b639846504cd82058351bd2db65da17c4a848b6c",
+          "file": "tokenizer.json",
+          "directory": "unlimited_svg",
+          "size": 10350376,
+          "sha256": "1c48b414abc79b697aeda45882188988393557ac349850e684fa1cd5c47304ad"
+        },
+        {
+          "repo": "baidu/Unlimited-SVG",
+          "revision": "b639846504cd82058351bd2db65da17c4a848b6c",
+          "file": "tokenizer_config.json",
+          "directory": "unlimited_svg",
+          "size": 760325,
+          "sha256": "6c0effa3f079bc97fb363e3813c0d272adde38d6c8645a06e0e1d554fef87f94"
+        }
+      ]
     }
   },
   "default_profiles": [

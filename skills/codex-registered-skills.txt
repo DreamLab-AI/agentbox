@@ -27,6 +27,7 @@ security-testing
 browser
 qgis
 blender
+comfyui
 open-design
 prose-sanitiser
 

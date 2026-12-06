@@ -1,0 +1,4 @@
+{
+  "source": {"class_type": "LoadImage", "inputs": {"image": "input.png"}},
+  "vectorise": {"class_type": "AgentboxUnlimitedSVG", "inputs": {"image": ["source", 0], "mask": ["source", 1]}}
+}

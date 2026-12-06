@@ -205,5 +205,11 @@ ENV TORCH_HOME=/opt/ComfyUI/models/torch_hub
 COPY comfyui-sidecar/nodes/agentbox_video /opt/ComfyUI/custom_nodes/agentbox_video
 COPY skills/comfyui/scripts/download_video_models.py /opt/agentbox-media/scripts/download_video_models.py
 COPY skills/comfyui/models/stopmotion-candidates.json /opt/agentbox-media/models/stopmotion-candidates.json
+# Isolate Baidu's Transformers stack from the ComfyUI interpreter.
+RUN --mount=type=cache,target=/root/.cache/pip /usr/bin/python3 -m venv /opt/unlimited-svg && \
+    /opt/unlimited-svg/bin/pip install torch==2.6.0 torchvision==0.21.0 transformers==4.46.3 tokenizers==0.20.3 \
+      safetensors==0.8.0 pillow==13.0.0 einops==0.8.2 addict==2.4.0 easydict==1.14 \
+      accelerate==1.16.0 requests==2.34.2 huggingface_hub==0.36.0 && /opt/unlimited-svg/bin/pip check
+COPY comfyui-sidecar/nodes/agentbox_svg /opt/ComfyUI/custom_nodes/agentbox_svg
 EXPOSE 8188
 CMD ["python", "main.py", "--listen", "0.0.0.0", "--port", "8188", "--disable-auto-launch"]

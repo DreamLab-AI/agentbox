@@ -4,6 +4,8 @@
 !comfyui-sidecar/nodes/
 !comfyui-sidecar/nodes/agentbox_video/
 !comfyui-sidecar/nodes/agentbox_video/**
+!comfyui-sidecar/nodes/agentbox_svg/
+!comfyui-sidecar/nodes/agentbox_svg/**
 **/__pycache__/
 **/*.pyc
 !skills/

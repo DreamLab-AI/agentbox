@@ -1,6 +1,6 @@
 ---
 name: comfyui
-description: "Generate AI images and video with ComfyUI's node-based workflows (FLUX, Stable Diffusion, video models) on a local GPU or distributed Salad Cloud compute. Use when a task needs text-to-image, image-to-image, or text/image-to-video generation, an instrumental music bed (text-to-music), an image or 360 panorama turned into a Gaussian-splat training dataset, ComfyUI workflow authoring, or scaling generation across GPUs."
+description: "Generate AI images and video with ComfyUI's node-based workflows (FLUX, Stable Diffusion, video models) on a local GPU or distributed Salad Cloud compute. Use when a task needs text-to-image, image-to-image, or text/image-to-video generation, a raster image redrawn as editable SVG (Unlimited-SVG), an instrumental music bed (text-to-music), an image or 360 panorama turned into a Gaussian-splat training dataset, ComfyUI workflow authoring, or scaling generation across GPUs."
 depends_on_mcps:
   - comfyui
 ---
@@ -55,6 +55,8 @@ curl -s http://comfyui:8188/system_stats | jq '.devices[0].name'
 > probe is inconclusive.
 
 ## Quick path
+
+For raster-to-vector conversion, use the [Unlimited-SVG workflow](references/unlimited-svg.md).
 
 To build or repair the local GPU service, follow
 [`references/sidecar-operations.md`](references/sidecar-operations.md).

@@ -29,6 +29,7 @@ chrome-cdp
 
 # --- 3D / GIS (GPU gui-tools-service sidecar) ---
 blender
+comfyui
 codebase-video
 qgis
 
