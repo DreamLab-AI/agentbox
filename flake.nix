@@ -2277,6 +2277,12 @@ default_days = ${toString (relayCfg.retention_days or 30)}
           cp -r ${./mcp} $out/opt/agentbox/mcp
 
           cp -r ${skillsTree} $out/opt/agentbox/skills
+          # The GPU worker lives in the sidecar. Both agent harnesses need its workflow.
+          for registry in registered-skills codex-registered-skills; do
+            grep -Fxq comfyui "$out/opt/agentbox/skills/$registry.txt"
+          done
+          test -s "$out/opt/agentbox/skills/comfyui/workflows/image-to-svg.api.json"
+          test -s "$out/opt/agentbox/skills/comfyui/references/unlimited-svg.md"
           # Hard cutover: one immutable upstream release owns executable and
           # portable skill. Local edits to the generated snapshot fail the bake.
           ${pkgs.diffutils}/bin/diff -r --no-dereference \
