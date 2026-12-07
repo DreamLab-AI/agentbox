@@ -6,13 +6,13 @@
 
 pkgs.rustPlatform.buildRustPackage rec {
   pname = "systemscape";
-  version = "0.5.0";
+  version = "0.5.1";
 
   src = pkgs.fetchFromGitHub {
     owner = "DreamLab-AI";
     repo = "systemscape";
-    rev = "7e5e842a071ca8d8058f0d652931e3ff3cb6852c";
-    hash = "sha256-9nVspcROJcP7Swa3DpmTo7Df+xUoMXqQ7rtadhNayc0=";
+    rev = "9593478439a3bcc5b3012e519399b1702d30e7d2";
+    hash = "sha256-PCu8bOyKR4lLXgBkJ8rBcNWi9rK/VKK88VgC8UNfN5g=";
   };
 
   # Exact upstream lock, copied locally to avoid fetching source during evaluation.
