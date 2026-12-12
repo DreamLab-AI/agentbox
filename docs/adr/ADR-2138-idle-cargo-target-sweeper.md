@@ -23,6 +23,10 @@ acceptance_boundary: Activation witnessed read-only on 2026-12-02 in the running
 
 Observed read-only in the running image `sha256:6aae0777…` (contents = main `0fd2b5c6c`), container started 2026-12-01T10:07:09Z: `target-gc --delete --loop --manifest /etc/agentbox.toml` runs under supervisord. Not claimed: The reclaim amounts over time were not reviewed. `verified_commit` is unchanged; this is runtime evidence, not a source re-verification. Probe and verbatim output: [`docs/estate-closeout/2026-12-02/activation.md`](../estate-closeout/2026-12-02/activation.md).
 
+## Amendment — 2026-12-08: idle window 7 days to 3
+
+The shipped `agentbox.toml` now sets `max_age_days = 3`. On 2026-12-08 the host disk reached 99% (33 GB free) while the sweeper was running: about 180 GB of scratch targets under `~/workspace/.tmp`, written on 4 and 5 December, were all younger than 7 days and so kept. A one-off `target-gc --delete --max-age-days 3` reclaimed 150.1 GiB across 50 directories. The Cargo-signature, lock and recheck conditions are unchanged, and so is the tool's built-in default of 7 for a manifest without the key. The cost moves from a cold rebuild after a week idle to one after three days. REBUILD-class: the running image keeps 7 until the next `./agentbox.sh rebuild`. Where the Decision and Consequences sections below say 7 days or a week, read 3 for the shipped manifest.
+
 ## Context
 
 Agents build in many git worktrees and scratch directories, and each gets its own Cargo `target/`, 5 to 50 GB apiece. A survey on 2026-10-12 found 99 of them totalling 707 GiB on a host disk at 95%. One manual sweep of the idle ones recovered 525 GiB. All of it is regenerable, and none of it is ever cleaned, so it refills.

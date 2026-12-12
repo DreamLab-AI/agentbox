@@ -1808,7 +1808,9 @@ roots         = ["/home/devuser/workspace"]     # absolute paths searched
 # Never touched. project/ is the host-bound checkout whose `launch.sh up dev`
 # reuses project/target; it stays out until the operator opts it in.
 exclude       = ["/home/devuser/workspace/project"]
-max_age_days  = 7
+# 3, not 7 (2026-12-08): parallel agents wrote ~180 GB of scratch targets in two
+# days, inside the 7-day window, and took the host disk to 99%.
+max_age_days  = 3
 interval_secs = 21600                           # one pass every 6 h
 
 [resources.services]
