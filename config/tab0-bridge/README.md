@@ -6,6 +6,15 @@ to every remote surface: the Unmute voice loop (OpenAI-compatible
 `/tab0/send`, read-only `/tabs/:n` captures, `/sessions` status list), and
 the Nostr plane (`/nostr/status`, `/nostr/events`, `/nostr/send`).
 
+## Personality
+
+The spoken replies take an optional operator personality (form of address, tone)
+from `~/workspace/tab0-bridge/persona.md` (`BRIDGE_PERSONA_FILE` overrides the
+path). It is plain text, capped at 2,000 characters, read on every turn, so an
+edit applies to the next reply with no restart. It is appended to the
+meta-controller prompt as style only and grants no capability. The file lives
+in the workspace volume and is never written by `deploy.sh`.
+
 ## Injection seam — owned session plane (ADR-2153)
 
 `sendToTab0()` sends `{op:"send", slug:"tab0", text}` to the peer-authorised

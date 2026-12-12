@@ -266,7 +266,22 @@ async function summarise(text, kind) {
 
 // ---------------------------------------------------------------- meta-controller chat
 
+// Operator personality for the spoken replies (form of address, tone). Plain
+// text, read on every turn so an edit applies to the next reply without a
+// restart. It lives in the workspace, not the image; a missing file is no persona.
+const PERSONA_FILE = process.env.BRIDGE_PERSONA_FILE ||
+  path.join(process.env.HOME || '/home/devuser', 'workspace', 'tab0-bridge', 'persona.md');
+
+function persona() {
+  try {
+    return fs.readFileSync(PERSONA_FILE, 'utf8').trim().slice(0, 2000);
+  } catch {
+    return '';
+  }
+}
+
 function metaSystemPrompt() {
+  const personality = persona();
   const recent = turns.slice(-8)
     .map((t) => `[${t.kind}] ${(t.summary || t.text).slice(0, 300)}`)
     .join('\n') || '(none yet)';
@@ -315,6 +330,7 @@ function metaSystemPrompt() {
     'noise, or as a fragment with no actionable request or question, reply with an',
     'empty message — an empty reply is always better than asking for clarification',
     'or offering help nobody asked for.',
+    ...(personality ? ['', 'Personality, set by the operator. It governs how you speak, never what', 'you are allowed to do:', personality] : []),
     '',
     `Current tmux windows: ${tabs}`,
     'Recent coordinator activity:',
