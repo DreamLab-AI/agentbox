@@ -286,6 +286,11 @@
       "name": "StatCraft headless statistics runner",
       "summary": "Bakes statcraft-run, the pure-Rust statistical analysis runner. No daemon or independent durable-state store."
     },
+    "skills.data_science.unsloth": {
+      "class": "rebuild",
+      "name": "Unsloth fine-tuning sidecar (GPU)",
+      "summary": "ADR-2232: opt-in CUDA container for LoRA fine-tuning and GGUF export with an internal job API (:9891, no published port); GPU pinned by UNSLOTH_GPU_UUID, bearer token UNSLOTH_RUNNER_TOKEN; shares the gui-tools exchange volume under unsloth/. The gate only offers the skill to the router, which reads the baked manifest, so it is rebuild-class; the sidecar itself is live-class and started by hand: ./agentbox.sh unsloth up."
+    },
     "skills.docs.latex": {
       "class": "rebuild",
       "name": "Docs toolchain (Mermaid + LaTeX)",
@@ -340,6 +345,11 @@
       "class": "boot",
       "name": "Routing teacher labels (PROPOSED)",
       "summary": "ADR-2110 (proposed): at Stop, config/hooks/routing-label-recorder.cjs writes one routing_labels row per real user turn — the prompt's LAN bge-small embedding (never its text), the skills the main model actually used, and the router's pick. Email-gateway turns are never embedded; an off-LAN embeddings URL is refused (E077). Off until the ADR is accepted: storing prompt embeddings changes the ADR-2090 retention contract. Boot registration is byte-identical when off."
+    },
+    "skills.routing.min_confidence": {
+      "class": "boot",
+      "name": "Skill router confidence floor",
+      "summary": "ADR-2090 amendment: a judge pick whose confidence is below [skills.routing].min_confidence (a number in [0, 1]; 0 = off, the default) becomes `none` — nothing injected, outcome still routed, the log line carrying the floor and the pick it replaced. It distrusts low confidence and never trusts high confidence, and the value is fitted to one judge's score scale (0.31 for local laya) so it must be re-fitted per judge. Cascade-local answers carry no confidence and are never floored. BOOT-class: the entrypoint inlines it into the hook command and runtime-env.sh only when above 0, so off is byte-identical. Validator E085."
     },
     "skills.routing.router": {
       "class": "boot",

@@ -63,7 +63,7 @@ handful, and why prompt lengths sit in the range the log records.
 | `single` | 10 | One skill obviously applies. A router that misses these is broken, not miscalibrated. |
 | `none` | 14 | No skill would change how a capable assistant approaches the turn. |
 
-## The `late_discriminative` subgroup — 62 of 205 cases
+## The `late_discriminative` subgroup — 60 of 205 cases
 
 `laya` truncates **every option to 48 tokens, unconditionally**, before any budget logic
 runs (`laya/common.py:build_sequence`; SSO contract §10.1). Our median skill description
@@ -89,8 +89,9 @@ correct. The computation is mechanical and re-derived on every test run
   explicitly states the boundary, the discriminative material is diffuse and truncation
   takes an unknown share of it.
 
-37 of the 120 distinct labelled skills are flagged, giving 62 of 205 cases —
-42 `near-neighbour`, 14 `single`, 6 `boundary`, 0 `none` (recomputed 2026-12-04).
+35 of the 114 distinct labelled skills are flagged, giving 60 of 205 cases —
+41 `near-neighbour`, 13 `single`, 6 `boundary`, 0 `none` (recomputed 2026-12-12, after 11 cases were
+relabelled when nine skills were removed or folded: five now expect `none` or another skill, three expect `agentdb`).
 
 **`system-one-eval` must report this subgroup separately.** It is the subgroup that
 distinguishes a façade which deliberately compresses each rubric (contract §10.1,

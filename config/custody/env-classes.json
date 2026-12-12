@@ -972,6 +972,8 @@
         "_SR_LABEL_EMBED_URL",
         "_SR_LABEL_LOG",
         "_SR_MIN_CHARS",
+        "_SR_MINCONF_EXPORT",
+        "_SR_MIN_CONFIDENCE",
         "_SR_MODEL",
         "_SR_PROXY",
         "_SR_ROUTER",

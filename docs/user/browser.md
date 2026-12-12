@@ -9,5 +9,5 @@ read-only web UI for agentbox's own emitted documents — is documented at
 
 Looking for browser *automation* (navigating pages, screenshots, WebGPU
 testing) instead? That's the external browsercontainer sidecar — see the
-`browser` / `browser-automation` skills and
+`browser` skill and
 [configuration.md](configuration.md#skills) `[skills.browser]`.

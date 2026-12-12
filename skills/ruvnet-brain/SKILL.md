@@ -4,8 +4,7 @@ description: "Source-grounded answers about the RuvNet ecosystem — ruflo, ruve
 version: 0.5.0
 related_skills:
   - lazy-fetch
-  - agentdb-memory-patterns
-  - agentdb-vector-search
+  - agentdb
   - ruvector-catalog
 depends_on_mcps:
   - ruvnet-brain

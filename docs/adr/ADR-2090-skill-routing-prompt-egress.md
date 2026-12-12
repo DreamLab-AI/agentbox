@@ -363,3 +363,13 @@ Reviewed the governed delta through `7903ea59bcda09fa6bf8387434bc87baabd5913d`: 
 ## Scoped qwen4 model-id verification — 2026-12-04
 
 Reviewed the governed delta through `9516b9cb30ead73da53f83f4848dd89c1e0d04e3`: `agentbox.toml` changes three model ids from Qwen3.8 names to `qwen4-35b-a3b` (`[skills.ontology.condense].model`, the Loom rung of the `diagram-polish` route, `[poker_coach].model`); no key is added or removed. The Loom now serves Qwen4-35B-A3B and its façade answers any model name, so these are naming changes behind the model-swap door. Nothing this record governs (Skill-routing prompts may egress to the judge; per-project gates are deferred, not waived) changes meaning; the decision holds. Activation is not claimed by this source check.
+
+## Amendment — 2026-12-12: an opt-in confidence floor, `[skills.routing].min_confidence`
+
+Decision. `[skills.routing].min_confidence` (a number in [0, 1], default `0`, validator E085) turns a judge pick whose reported confidence is below it into a `none` pick: nothing is injected, the outcome stays `routed`, and the log line gains `floor: {min, pick, confidence}` so live data can re-fit the value. At `0` nothing changes: no new log field, the same injected text, a registered hook command and `runtime-env.sh` that gain no variable. It is applied after the Jev verify/intent extras, so a pick they already vetoed is not floored twice. A `null` confidence, which is what a cascade-local BM25 answer carries, is never floored.
+
+What it does not do. It distrusts low confidence and does not trust high confidence. The 0.94 wrong pick that made this record say "reported, never used to gate" (ADR-2089) is untouched, and the header comment in `lib/skill-route.cjs` now says exactly that instead of "never used to gate".
+
+Evidence and its limit. Local laya, 205 labelled cases (`tests/system-one/routing-cases.json`), split deterministically into a development half (103) and a confirmation half (102): a floor of 0.31 moved the control tree from 63 to 66 correct on development and from 48 to 53 on confirmation, losing at most one skill case. The gain is real on both halves but small, and it is entirely on `none` turns. The number is fitted to laya's score scale. openjev scores each option in its own sequence and cloud Jev has its own calibration, so the value must be re-fitted per judge from the logged `floor` records, and the shipped default stays `0`. A top-two margin floor was tried and rejected: it cost more skill picks than it won `none` turns.
+
+Verified by `tests/config/skill-route.test.js` (floor, default-identity, cascade and entrypoint cases; E085) and `node scripts/gen-setup-apply.cjs --check`. Not re-measured against a running openjev.

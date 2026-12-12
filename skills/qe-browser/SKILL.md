@@ -33,6 +33,6 @@ When a finding requires choosing a replacement HTML/CSS/DOM pattern or browser f
 | Visual diff, accessibility, URL validation | **qe-browser** (this skill) |
 | Navigation, clicks, forms, screenshots | `browser` |
 | Raw Chrome DevTools Protocol, GPU tests | `chrome-cdp` |
-| Unsure which browser tool | `browser-automation` (via `/route`) |
+| Unsure which browser tool | `browser` ([tool-choice](../browser/references/tool-choice.md)) |
 
 Argument names above were checked against the live tool schemas on 2026-11-11; the tools themselves were not run. The URLs must be reachable from the agentic-qe server, which runs in this container.

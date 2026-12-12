@@ -455,6 +455,10 @@
             "statcraft": {
               "description": "Bake statcraft-run, a headless runner for the pure-Rust StatCraft SPSS-compatible statistics engine (skills/statcraft).",
               "type": "boolean"
+            },
+            "unsloth": {
+              "description": "ADR-2232: offer the unsloth skill (LoRA fine-tuning and GGUF export in the opt-in GPU sidecar, ./agentbox.sh unsloth up). Gates skill routing only and adds nothing to the image; the router reads the baked manifest, so a change applies after a rebuild.",
+              "type": "boolean"
             }
           }
         },
@@ -708,6 +712,13 @@
               "maximum": 1,
               "default": 0.3718,
               "description": "Relative top-two margin (s1-s2)/s1 at or above which the local ranker answers. 0.3718 is the measured parity point in front of the local openjev judge; 0.6786 in front of cloud Jev."
+            },
+            "min_confidence": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1,
+              "default": 0,
+              "description": "ADR-2090 amendment: a judge pick whose confidence is below this becomes `none` (nothing injected; logged with the floor and the original pick). 0 = off. Fitted to one judge's score scale: 0.31 for local laya, not meaningful for openjev or cloud Jev until re-fitted (E085)."
             },
             "label_log": {
               "type": "boolean",

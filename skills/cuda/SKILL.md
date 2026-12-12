@@ -1,6 +1,6 @@
 ---
 name: cuda
-description: "CUDA kernel development with the baked CUDA 13.4 toolchain: writing .cu/.cuh kernels, nvcc builds for sm_86 and sm_89, optimising (coalescing, shared memory, occupancy), and debugging races and memory errors with compute-sanitizer and CUDA event timing. Use when writing or tuning a custom GPU kernel. Not for PyTorch training without custom kernels (pytorch-ml), GPU-free Rust or C++ (rust-development), or CPU profiling (performance-analysis)."
+description: "CUDA kernel development with the baked CUDA 13.4 toolchain: writing .cu/.cuh kernels, nvcc builds for sm_86 and sm_89, optimising (coalescing, shared memory, occupancy), and debugging races and memory errors with compute-sanitizer and CUDA event timing. Use when writing or tuning a custom GPU kernel. Not for PyTorch training without custom kernels (pytorch-ml) or GPU-free Rust or C++ (rust-development)."
 tags: [cuda, gpu, nvidia, optimisation, kernel, parallel-computing, nvcc, debugging]
 compatibility:
   - cuda >= 13.0
@@ -15,7 +15,6 @@ Write, build, tune and debug CUDA kernels with the tools this image bakes: `nvcc
 
 - High-level PyTorch training without custom kernels -- use the pytorch-ml skill
 - General Rust or C++ without GPU involvement -- use the rust-development skill
-- CPU-only profiling of swarm operations -- use the performance-analysis skill
 
 ## Toolchain here
 

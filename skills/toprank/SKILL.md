@@ -39,7 +39,6 @@ AI-powered SEO and SEM automation through 6 specialised skills with Google Searc
   for when GEO work happens inside a toprank SEO engagement)
 - For general web research -- use `perplexity-research` instead
 - For URL content analysis -- use `gemini-url-context` instead
-- For LinkedIn/social media optimisation -- use `linkedin` instead
 
 ## Sub-Skills
 

@@ -7,7 +7,7 @@
 //   2. agentbox (docker-compose.override.yml) mounts the same volume at
 //      /home/devuser/exchange AND keeps /home/devuser/gui-tools, the alias skills use
 //   3. every compose file that declares gui-tools-exchange pins the identical name
-//      expression, and none marks it external except isaac-sim (which needs the
+//      expression, and none marks it external except isaac-sim and unsloth (which needs the
 //      volume to exist first, unchanged)
 //   4. the sidecar passes BROWSER_DISPLAY_SIZE through with the 1920x1080 default
 //      and its exchange directory to the bridge
@@ -61,11 +61,11 @@ for (const f of files) {
   const name = (block.match(/^ {4}name:\s*(\S+)\s*$/m) || [])[1];
   assert.equal(name, NAME_EXPR, `${f} pins gui-tools-exchange to ${NAME_EXPR}`);
   const external = /^ {4}external:\s*true\s*$/m.test(block);
-  assert.equal(external, f === 'docker-compose.isaac-sim.yml', `${f} external flag unchanged`);
+  assert.equal(external, ['docker-compose.isaac-sim.yml', 'docker-compose.unsloth.yml'].includes(f), `${f} external flag unchanged`);
   declaring.push(f);
 }
 for (const f of ['docker-compose.override.yml', 'docker-compose.browsercontainer.yml',
-  'docker-compose.gui-tools.yml', 'docker-compose.concat.yml', 'docker-compose.isaac-sim.yml']) {
+  'docker-compose.gui-tools.yml', 'docker-compose.concat.yml', 'docker-compose.isaac-sim.yml', 'docker-compose.unsloth.yml']) {
   assert.ok(declaring.includes(f), `${f} declares gui-tools-exchange`);
 }
 passed++;

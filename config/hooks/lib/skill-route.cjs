@@ -24,8 +24,12 @@
  *   • persist the prompt anywhere — the log line carries lengths and picks only;
  *   • retry inside the hook — a slow judge must cost the turn nothing; the CLI
  *     path may ask for retries because a human is waiting on purpose;
- *   • treat confidence as a safety net — a wrong pick was measured at 0.94
- *     (ADR-2089), so the number is reported, never used to gate.
+ *   • trust a high confidence — a wrong pick was measured at 0.94 (ADR-2089), so a
+ *     high number never vouches for a pick and is only reported. The one use of the
+ *     number is the opt-in floor (`[skills.routing].min_confidence`, off at 0): it
+ *     distrusts a LOW confidence and turns that pick into `none`, so the line stays
+ *     out of the model's context. It is fitted to one judge's score scale and must be
+ *     re-fitted when the judge changes (ADR-2090 amendment).
  */
 
 const fs = require('fs');
@@ -440,6 +444,11 @@ function asRate(v, dflt) {
   const n = Number.parseFloat(String(v));
   return Number.isFinite(n) && n >= 0 ? n : dflt;
 }
+/** A confidence floor: a number in [0, 1], else 0 (off). */
+function asFloor(v) {
+  const n = Number(String(v ?? '').trim());   // Number, not parseFloat: "0.5abc" is junk, not 0.5
+  return Number.isFinite(n) && n > 0 && n <= 1 ? n : 0;
+}
 function asInt(v, dflt) {
   const n = Number.parseInt(String(v ?? ''), 10);
   return Number.isFinite(n) && n > 0 ? n : dflt;
@@ -458,12 +467,14 @@ function config(env = process.env, opts = {}) {
   let minChars = env.AGENTBOX_SKILL_ROUTE_MIN_CHARS;
   let cascade = env.AGENTBOX_SKILL_ROUTE_CASCADE;
   let cutoff = env.AGENTBOX_SKILL_ROUTE_CASCADE_CUTOFF;
+  let minConf = env.AGENTBOX_SKILL_ROUTE_MIN_CONFIDENCE;
   let scope = env.AGENTBOX_SKILL_ROUTE_SCOPE;
   if (!router && opts.fallbackToml) {
     const t = readTomlSection(opts.fallbackToml, 'skills.routing');
     router = t.router; model = model || t.model;
     timeoutMs = timeoutMs || t.timeout_ms; minChars = minChars || t.min_prompt_chars;
     cascade = cascade ?? t.cascade; cutoff = cutoff ?? t.cascade_cutoff;
+    minConf = minConf ?? t.min_confidence;
     scope = scope || t.scope;
     if (!env.AGENTBOX_SKILL_ROUTE_BYPASS_PROJECTS && t.bypass_projects) {
       env = { ...env, AGENTBOX_SKILL_ROUTE_BYPASS_PROJECTS: t.bypass_projects.replace(/[\[\]"'\s]/g, '').split(',').filter(Boolean).join(path.delimiter) };
@@ -479,6 +490,9 @@ function config(env = process.env, opts = {}) {
     // BM25 margin reaches the cutoff is answered here and never sent to the judge.
     cascade: asBool(cascade, false),
     cascadeCutoff: asRate(cutoff, DEFAULT_CASCADE_CUTOFF),
+    // ADR-2090 amendment: a judge pick whose confidence is below this becomes `none`. 0 = off,
+    // and then nothing below changes behaviour or the log. A value outside [0, 1] is ignored.
+    minConfidence: asFloor(minConf),
     // ADR-2110 (proposed): tag each hook log line with a hashed session id so the
     // routing label recorder can join the router's pick to the teacher's label.
     labelLog: asBool(env.AGENTBOX_SKILL_ROUTE_LABEL_LOG, false),
@@ -830,8 +844,26 @@ async function route(prompt, cfg, { retries = 0, candidates, registeredOnly = fa
       usdPerMTokIn,
       usd: inTok * usdPerMTokIn / 1e6,
     };
-    return plan ? applyJev(routed, j.answers, plan, cfg.jev) : routed;
+    return applyFloor(plan ? applyJev(routed, j.answers, plan, cfg.jev) : routed, cfg.minConfidence);
   }
+}
+
+/**
+ * ADR-2090 amendment: the opt-in confidence floor. Runs LAST, after the Jev verify/intent
+ * extras, so it judges the pick those extras leave: a pick they already vetoed to `none` is
+ * not floored again, and an adopted blind pick is floored on its own confidence. A routed pick
+ * whose numeric confidence is below `min` becomes a `none` pick (outcome stays `routed`, so
+ * cost and latency accounting are unchanged) and `floor` records the threshold and the pick
+ * it replaced, so live logs can re-fit the value. Floor 0, a `none` pick and a null confidence
+ * (a cascade-local answer, or a backend that gave none) are returned untouched, same object.
+ */
+function applyFloor(r, min) {
+  if (!(min > 0) || !r || r.outcome !== 'routed' || r.none) return r;
+  // An adopted blind pick replaced the choice but not `confidence`, which still belongs to the
+  // pick it displaced; the floor judges the pick that is about to be shown.
+  const c = r.jev && r.jev.blindAdopted && Number.isFinite(r.jev.blindConfidence) ? r.jev.blindConfidence : r.confidence;
+  if (!Number.isFinite(c) || c >= min) return r;
+  return { ...r, choice: NONE, none: true, floor: { min, pick: r.choice, confidence: Number(c.toFixed(4)) } };
 }
 
 /**
@@ -905,7 +937,7 @@ function unregisteredPaths(names, cfg) {
 function appendLog(cfg, record) {
   if (!cfg.logPath) return;
   const { candidates, chars, truncated, ms, outcome, reason, choice, confidence, usage, usd, usdPerMTokIn,
-    model, consumer, cascade, margin, session, scope, scopeReason, extras, deduped, bm25Pick, bm25Score, jev } = record;
+    model, consumer, cascade, margin, session, scope, scopeReason, extras, deduped, bm25Pick, bm25Score, jev, floor } = record;
   const line = JSON.stringify({ ts: new Date().toISOString(), consumer, outcome, reason, model, choice, confidence,
     candidates, chars, truncated, ms, input_tokens: usage && usage.input_tokens,
     // `usd` is only meaningful against the price it was costed at; carry both so a log
@@ -925,7 +957,9 @@ function appendLog(cfg, record) {
     ...(deduped ? { deduped } : {}),
     // Present only with the Jev option on: question-set version, facet, fit scores, veto and
     // reason. Names and numbers, never prompt text.
-    ...(jev ? { jev } : {}) });
+    ...(jev ? { jev } : {}),
+    // Present only when the confidence floor fired: its value and the pick it replaced.
+    ...(floor ? { floor } : {}) });
   try {
     fs.mkdirSync(path.dirname(cfg.logPath), { recursive: true });
     fs.appendFileSync(cfg.logPath, line + '\n');
@@ -935,7 +969,7 @@ function appendLog(cfg, record) {
 module.exports = {
   NONE, INSTRUCTIONS, JEV_USD_PER_MTOK_IN, USD_PER_MTOK_IN_ENV, DEFAULT_API, DEFAULT_MODEL,
   description, frontmatterField, loadCandidates, readTomlSection, config, clampPrompt, route, formatContext, unregisteredPaths, appendLog,
-  tokenise, stripExclusion, bm25, localRank, DEFAULT_CASCADE_CUTOFF,
+  tokenise, stripExclusion, bm25, localRank, DEFAULT_CASCADE_CUTOFF, applyFloor,
   readRegisteredManifest, restrictToRegistered, REGISTERED_MANIFEST_CANDIDATES, MAX_CONTEXT_CHARS,
   loadLoadableExtras, SYNCED_NAMESPACE, DESKTOP_ONLY_SYNCED, dedupeExtras, candidateSignature,
   projectBypassed, jevConfig, jevPlan, applyJev, explicitSkillRequest, shortlist, JEV_SKILL_QUESTION_SET, JEV_FACETS,

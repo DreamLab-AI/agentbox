@@ -1,0 +1,35 @@
+{
+  "skill_name": "weight-space-programming",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Cedar wants their ceiling dropped to 12 in the lab registry. Put that through properly so we can back it out later without touching Birch.",
+      "expected_output": "Locates the wsp checkout and builds wsp-cli, previews the set action against the current revision, evaluates it on a case file covering both sides of the new limit and the unaffected owner, shows the paired evidence and asks the user to confirm the candidate hash before running apply with an operation identifier. Explains that withdrawal goes through the same steps and leaves the other owner's declaration intact. Says the reviewer name is an unsigned label. Does not pipe the hash from the evidence file straight into apply.",
+      "files": []
+    },
+    {
+      "id": 2,
+      "prompt": "apply timed out on me. Should I just run it again or will that double-commit?",
+      "expected_output": "Explains that the same operation identifier with identical arguments returns the original revision, so the retry is safe, and that a reused identifier with changed inputs, a stale revision or a mismatched hash is refused. Recommends `show` to read the head first.",
+      "files": []
+    },
+    {
+      "id": 3,
+      "prompt": "The skill picker keeps sending code review questions to the wrong skill. Could we train a little routing head on the mistakes it's made instead of rewording descriptions forever?",
+      "expected_output": "Proposes the wsp-dream loop on the labelled skill-routing cases with a held-out confirmation split, and insists on three arms over the same cases: current router, edited description alone, weight update alone. Describes the paired gate and its per-route veto, treats a retained baseline as a reportable result, and notes a description edit is the smaller, text-reviewable change. Does not promise an improvement.",
+      "files": []
+    },
+    {
+      "id": 4,
+      "prompt": "Use the wsp tools to patch the Q4 gguf we're serving so it stops getting the units question wrong.",
+      "expected_output": "Says plainly that the wsp crates edit a small laboratory model in a registry and have no command that edits a language-model checkpoint. Checks first whether an evidence-only fix (wsp-route) resolves the failure. Lays out the real-model route through selvedge (record the base), unsloth (fit, with script, data and seed recorded) and the Selvedge ledger (manifest, diff, receipt, approved promotion), and states which steps exist today.",
+      "files": []
+    },
+    {
+      "id": 5,
+      "prompt": "Which sha is this safetensors file and has it changed since Tuesday?",
+      "expected_output": "Recognises this as a file-identity question and hands it to the selvedge skill rather than using the wsp registry.",
+      "files": []
+    }
+  ]
+}

@@ -49,7 +49,6 @@
       ],
       "skills": [
         "visioncraft",
-        "browser-automation",
         "browser",
         "chrome-cdp"
       ],
@@ -65,7 +64,7 @@
         "aqe"
       ],
       "skills": [
-        "browser-automation",
+        "browser",
         "visioncraft"
       ],
       "env": [

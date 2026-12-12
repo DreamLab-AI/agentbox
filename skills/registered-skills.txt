@@ -13,7 +13,9 @@
 #
 # WHY a curated subset and not every baked skill: the native Skill list is always in
 # context, so keeping it small preserves the token budget; heavier/rarer skills are
-# discovered on demand through the router.
+# discovered on demand through the router. skill-router itself is deliberately NOT
+# registered (2026-12-12): the routing hook and /route reach it without a per-turn
+# description in the native Skill list.
 #
 # This list is NOT the router's candidate set. With [skills.routing].scope = "all"
 # (ADR-2192) the routing hook offers every baked skill to the judge and injects the
@@ -22,8 +24,8 @@
 # its description in every turn's context.
 
 # --- browser / web automation (GPU browsercontainer sidecar) ---
-# qe-browser (live via agentic-qe MCP)
-# and browser-automation (router, reached via /route) were demoted 2026-09-09.
+# qe-browser (live via agentic-qe MCP) was demoted 2026-09-09; browser-automation
+# was folded into browser (references/tool-choice.md) on 2026-12-12.
 browser
 chrome-cdp
 
@@ -43,8 +45,7 @@ design-audit
 open-design
 prose-sanitiser
 
-# --- knowledge / dispatch / misc ---
-skill-router
+# --- knowledge / misc ---
 explainer
 diagrams-as-code
 sealmap-review

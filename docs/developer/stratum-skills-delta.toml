@@ -1,0 +1,119 @@
+# Stratum skill catalogue delta, from the Agentbox skills audit of 2026-12-12.
+#
+# A hand-off, not an edit: nothing in the Stratum repository was changed.
+# Part 1 holds new `[[skill]]` blocks in the catalogue's exact schema, ready to
+# append to deploy/skills/catalogue.toml. Part 2 lists entries to delete because
+# the skill no longer exists upstream. Part 3 lists proposed amendments to
+# existing entries, as comments, for a reviewer to accept or reject.
+#
+# Baseline: Agentbox main a61b6e9b2 (128 skills) and the 128-entry catalogue
+# (22 keep, 69 adapt, 4 merge, 33 drop).
+
+# ---------------------------------------------------------------- Part 1: new
+
+[[skill]]
+name = "selvedge"
+action = "keep"
+merge_into = ""
+class = "toolchain"
+tier0 = false
+commands = ["selvedge"]
+python = []
+node = []
+sidecars = []
+mcp = []
+credentials = []
+egress_hosts = []
+rewrites = []
+notes = "Manifests, diffs, declared patches and a revision ledger for GGUF and safetensors files. One static Rust binary (selvedge 0.1.1, MIT OR Apache-2.0, public), no GPU, no network. The skill text is host-neutral: no host paths, no install step in the main workflow. Useless unless the `selvedge` binary is in the image."
+
+[[skill]]
+name = "weight-space-programming"
+action = "drop"
+merge_into = ""
+class = "toolchain"
+tier0 = false
+commands = []
+python = []
+node = []
+sidecars = []
+mcp = []
+credentials = []
+egress_hosts = []
+rewrites = []
+notes = "Method and command shapes for the wsp-* laboratory crates (wsp-cli, wsp-route, wsp-dream). The crates live in a private repository and are not published, so the skill needs that checkout plus cargo, or prebuilt binaries. Change to adapt with commands = [\"wsp-cli\", \"wsp-route\"] once the node image carries the binaries; `wsp-route ask` and `relation` also need a model and a graph endpoint, which a network-isolated workspace reaches only through a sidecar."
+
+[[skill]]
+name = "unsloth"
+action = "drop"
+merge_into = ""
+class = "sidecar"
+tier0 = false
+commands = []
+python = []
+node = []
+sidecars = []
+mcp = []
+credentials = []
+egress_hosts = []
+rewrites = []
+notes = "LoRA fine-tuning and GGUF export as jobs on a GPU sidecar (logical name `unsloth`, port 9891, bearer token UNSLOTH_RUNNER_TOKEN, client tools/unsloth-job.js under node). Dropped for the same reason as isaac-sim: the target has no GPU and the sidecar is not in the sidecar table. To carry it later: action adapt, node = [], commands = [\"node\"], sidecars = [\"unsloth\"], credentials = [\"UNSLOTH_RUNNER_TOKEN\"]; the skill already addresses the sidecar by logical name and makes no network fetch from the workspace."
+
+[[skill]]
+name = "agentdb"
+action = "drop"
+merge_into = ""
+class = "agentbox"
+tier0 = false
+commands = []
+python = []
+node = []
+sidecars = []
+mcp = []
+credentials = []
+egress_hosts = []
+rewrites = []
+notes = "One skill replacing agentdb-advanced, agentdb-memory-patterns and agentdb-vector-search, all three of which the catalogue already drops for the same reason: AgentDB is a standalone package, not the memory path here."
+
+# ------------------------------------------------- Part 2: entries to delete
+#
+# These skills no longer exist in Agentbox. Every one was already `drop` or
+# `merge` in the catalogue, so the carried set does not change.
+#
+#   agentdb-advanced            drop   -> replaced by `agentdb` (above)
+#   agentdb-memory-patterns     drop   -> replaced by `agentdb`
+#   agentdb-vector-search       drop   -> replaced by `agentdb`
+#   browser-automation          merge  -> folded into `browser` upstream; the
+#                                         merge_into is now done at source
+#   podcast-bulk-ingest         merge  -> folded into `youtube-transcript-archiver`
+#   bencium-code-conventions    drop   -> deleted
+#   hive-mind-advanced          drop   -> deleted
+#   linkedin                    drop   -> deleted
+#   performance-analysis        drop   -> deleted
+#
+# `skill-router` still exists but is no longer always-loaded in Agentbox
+# (removed from registered-skills.txt). Its catalogue action (drop) stands.
+
+# --------------------------------------------- Part 3: proposed amendments
+#
+# From the audit's per-skill scorecards. Each is a disagreement with the
+# current entry, with the evidence; none is applied.
+#
+#   cost-estimation   keep -> drop
+#       The entry's own note says "estate-specific and not useful in Stratum".
+#       The body prices one estate's pod worker; it gives a Stratum user nothing.
+#
+#   gcloud            drop -> adapt (class toolchain, commands ["gcloud"],
+#                     egress_hosts ["*.googleapis.com"])
+#       Only if a node profile grants that egress and an operator signs in.
+#       Without egress the drop is right; record the condition in the note.
+#
+#   godot-development merge(game-dev) -> adapt, kept separate
+#       Live routing picked it 28 times against 1 for game-dev since
+#       2026-11-12. Folding the more-used skill into the less-used one loses
+#       the trigger that works. The host-path rewrite in the entry still applies.
+#
+#   ontology-enrich   keep/toolchain -> adapt/agentbox, with the same override
+#                     as ontology-core
+#       It drives the same ontomark CLI against the same corpus as
+#       ontology-core, which is adapt/agentbox. The two should not differ.

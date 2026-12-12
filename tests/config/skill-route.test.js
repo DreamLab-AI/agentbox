@@ -322,7 +322,8 @@ describe('hook — registered candidate set (skills/registered-skills.txt)', () 
     const cfg = lib.config({ HOME: tmp });
     const set = lib.readRegisteredManifest(cfg.registeredManifests);
     expect(set).not.toBeNull();
-    expect(set.has('skill-router')).toBe(true);
+    expect(set.has('browser')).toBe(true);
+    expect(set.has('skill-router')).toBe(false);
     expect(cfg.registeredManifests[0]).toBe(path.resolve(__dirname, '../../skills/registered-skills.txt'));
   });
 
@@ -785,6 +786,139 @@ describe('/route CLI', () => {
   });
 });
 
+describe('hook — confidence floor ([skills.routing].min_confidence; off by default)', () => {
+  const low = () => { behaviour.reply = answer('alpha-diagrams', { 'alpha-diagrams': 0.3, 'beta-harden': 0.2, none: 0.1 }, 0.3); };
+  const floored = (v) => baseEnv({ AGENTBOX_SKILL_ROUTE_MIN_CONFIDENCE: String(v) });
+
+  test('default 0: config says so, and a low-confidence pick is injected and logged exactly as before', async () => {
+    expect(lib.config(baseEnv()).minConfidence).toBe(0);
+    low();
+    const out = await runHook(PROMPT, baseEnv());
+    expect(out).toBe('[route] alpha-diagrams 0.30 · beta-harden 0.20 — advisory; load a skill only if it fits this turn.');
+    const l = logLines()[0];
+    expect(l).toMatchObject({ outcome: 'routed', choice: 'alpha-diagrams', confidence: 0.3 });
+    expect(Object.keys(l)).not.toContain('floor');
+  });
+
+  test('an explicit 0 is byte-identical to unset', async () => {
+    low();
+    const a = await runHook(PROMPT, baseEnv());
+    const b = await runHook(PROMPT, floored(0));
+    expect(b).toBe(a);
+    expect(Object.keys(logLines()[1]).sort()).toEqual(Object.keys(logLines()[0]).sort());
+  });
+
+  test('a pick below the floor becomes none: nothing injected, outcome routed, floor and original pick logged', async () => {
+    low();
+    expect(await runHook(PROMPT, floored(0.31))).toBeNull();
+    expect(seen).toHaveLength(1);
+    expect(logLines()[0]).toMatchObject({
+      outcome: 'routed', choice: 'none', confidence: 0.3,
+      floor: { min: 0.31, pick: 'alpha-diagrams', confidence: 0.3 },
+    });
+  });
+
+  test('a pick at or above the floor is untouched and carries no floor field', async () => {
+    low();
+    expect(await runHook(PROMPT, floored(0.3))).toMatch(/^\[route\] alpha-diagrams 0\.30/);
+    expect(logLines()[0].floor).toBeUndefined();
+  });
+
+  test('a judge pick of none is left alone (nothing to floor)', async () => {
+    behaviour.reply = answer('none', { none: 0.9, 'alpha-diagrams': 0.1 }, 0.05);
+    expect(await runHook(PROMPT, floored(0.5))).toBeNull();
+    expect(logLines()[0].floor).toBeUndefined();
+  });
+
+  test('a null confidence is never floored (backend gave none)', async () => {
+    behaviour.reply = answer('alpha-diagrams', { 'alpha-diagrams': 0.9, none: 0.1 }, undefined);
+    expect(await runHook(PROMPT, floored(0.99))).toMatch(/^\[route\] alpha-diagrams/);
+    expect(logLines()[0].floor).toBeUndefined();
+  });
+
+  test('cascade-local answers (confidence null) are never floored; escalated ones are', async () => {
+    const env = floored(0.99); env.AGENTBOX_SKILL_ROUTE_CASCADE = '1';
+    expect(await runHook(PROMPT, env)).toMatch(/^\[route\] alpha-diagrams/);
+    expect(seen).toHaveLength(0);
+    low();
+    expect(await runHook('please could you look into the thing we talked about yesterday afternoon', env)).toBeNull();
+    expect(logLines()[1]).toMatchObject({ cascade: 'escalated', choice: 'none', floor: { pick: 'alpha-diagrams' } });
+  });
+
+  test('the Jev extras run first: a floor applies to the pick they leave, and a vetoed none is not floored again', async () => {
+    const r = { outcome: 'routed', choice: 'none', none: true, confidence: 0.01, ranked: [] };
+    expect(lib.applyFloor(r, 0.5)).toBe(r);
+    const p = { outcome: 'routed', choice: 'alpha-diagrams', none: false, confidence: 0.2, ranked: [['alpha-diagrams', 0.2]] };
+    const f = lib.applyFloor(p, 0.5);
+    expect(f).toMatchObject({ choice: 'none', none: true, floor: { min: 0.5, pick: 'alpha-diagrams', confidence: 0.2 } });
+    expect(lib.applyFloor(p, 0)).toBe(p);
+  });
+
+  test('a confidence that is not a finite number is never floored', () => {
+    const p = { outcome: 'routed', choice: 'alpha-diagrams', none: false, confidence: NaN, ranked: [] };
+    expect(lib.applyFloor(p, 0.5)).toBe(p);
+  });
+
+  test('an adopted blind pick is floored on its own confidence, not the displaced pick\'s', () => {
+    const weakBlind = { outcome: 'routed', choice: 'beta', none: false, confidence: 0.9, ranked: [], jev: { blindAdopted: true, blindConfidence: 0.2 } };
+    expect(lib.applyFloor(weakBlind, 0.5)).toMatchObject({ none: true, floor: { pick: 'beta', confidence: 0.2 } });
+    const strongBlind = { outcome: 'routed', choice: 'beta', none: false, confidence: 0.2, ranked: [], jev: { blindAdopted: true, blindConfidence: 0.9 } };
+    expect(lib.applyFloor(strongBlind, 0.5)).toBe(strongBlind);
+  });
+
+  test('the system view reports the floor on above 0 and off at 0', () => {
+    const { buildSystemView } = require('../../management-api/lib/system-manifest.js');
+    const find = (o, d = 0) => {
+      if (!o || typeof o !== 'object' || d > 5) return null;
+      if (o.id === 'skill-router-floor') return o;
+      for (const k of Object.keys(o)) { const r = find(o[k], d + 1); if (r) return r; }
+      return null;
+    };
+    const state = (v) => find(buildSystemView({ skills: { routing: { router: 'jev', min_confidence: v } } })).state;
+    expect(state(0.31)).toBe('on');
+    expect(state(0)).toBe('off');
+  });
+
+  test('config: a number with trailing junk is not a floor', () => {
+    expect(lib.config(floored('0.5abc')).minConfidence).toBe(0);
+    expect(lib.config(floored('0.5;id')).minConfidence).toBe(0);
+  });
+
+  test('entrypoint: only a plain decimal in (0, 1] reaches runtime-env.sh; shell metacharacters never do', () => {
+    const src = fs.readFileSync(path.resolve(__dirname, '../../config/entrypoint-unified.sh'), 'utf8');
+    const a = src.indexOf('_SR_MIN_CONFIDENCE="$(_ab_toml_val skills.routing min_confidence)"');
+    const endMark = '_SR_MINCONF_EXPORT="export AGENTBOX_SKILL_ROUTE_MIN_CONFIDENCE=$_SR_MIN_CONFIDENCE"';
+    const b = src.indexOf(endMark, a);
+    expect(a).toBeGreaterThan(0); expect(b).toBeGreaterThan(a);
+    const block = src.slice(a, b + endMark.length);
+    const project = (v) => require('child_process').execFileSync('bash', ['-c',
+      `_ab_toml_val() { printf '%s' "$V"; }\n${block}\nprintf '%s' "$_SR_MINCONF_EXPORT"`], { env: { ...process.env, V: v }, encoding: 'utf8' });
+    expect(project('0.31')).toBe('export AGENTBOX_SKILL_ROUTE_MIN_CONFIDENCE=0.31');
+    expect(project('1')).toBe('export AGENTBOX_SKILL_ROUTE_MIN_CONFIDENCE=1');
+    expect(project('1.000')).toBe('export AGENTBOX_SKILL_ROUTE_MIN_CONFIDENCE=1');
+    expect(project('5e-1')).toBe('export AGENTBOX_SKILL_ROUTE_MIN_CONFIDENCE=0.5');
+    for (const bad of ['0', '0.0', '', '1.5', '0.5;id', '0.5 $(id)', '0.5`id`', '0.5\nexport X=1', 'abc', '.5x', '0.5e1', '1e', '0.5-3', '-0.5', '..', '5.'])
+      expect(project(bad)).toBe('');
+  });
+
+  test('config: env wins, out-of-range or junk falls back to 0, toml fallback is read', () => {
+    expect(lib.config(floored(0.31)).minConfidence).toBe(0.31);
+    expect(lib.config(floored(1.5)).minConfidence).toBe(0);
+    expect(lib.config(floored('abc')).minConfidence).toBe(0);
+    const toml = path.join(tmp, 'floor.toml');
+    fs.writeFileSync(toml, '[skills.routing]\nrouter = "jev"\nmin_confidence = 0.31\n');
+    const env = baseEnv(); delete env.AGENTBOX_SKILL_ROUTER;
+    expect(lib.config(env, { fallbackToml: toml }).minConfidence).toBe(0.31);
+  });
+
+  test('entrypoint projects it into runtime-env.sh and the hook command only when set (off is byte-identical)', () => {
+    const src = fs.readFileSync(path.resolve(__dirname, '../../config/entrypoint-unified.sh'), 'utf8');
+    expect(src).toMatch(/_SR_MIN_CONFIDENCE="\$\(_ab_toml_val skills\.routing min_confidence\)"/);
+    expect(src).toMatch(/AGENTBOX_SKILL_ROUTE_MIN_CONFIDENCE=/);
+    expect(src).toMatch(/process\.env\.SR_MIN_CONFIDENCE/);
+  });
+});
+
 describe('validator — E076 / W074 (ADR-2095 addendum)', () => {
   const VALIDATOR = path.resolve(__dirname, '../../scripts/agentbox-config-validate.js');
   const { spawnSync } = require('child_process');
@@ -813,6 +947,14 @@ describe('validator — E076 / W074 (ADR-2095 addendum)', () => {
     expect(validate('[skills.routing]\nrouter = "jev"\ncascade_cutoff = 1.5\n')).toMatch(/E076: \[skills\.routing\]\.cascade_cutoff/);
   });
 
+  test('min_confidence outside [0, 1] or not a number is E085; 0 and 0.31 pass', () => {
+    expect(validate('[skills.routing]\nrouter = "jev"\nmin_confidence = 1.5\n')).toMatch(/E085: \[skills\.routing\]\.min_confidence/);
+    expect(validate('[skills.routing]\nrouter = "jev"\nmin_confidence = -0.1\n')).toMatch(/E085/);
+    expect(validate('[skills.routing]\nrouter = "jev"\nmin_confidence = "high"\n')).toMatch(/E085|E016/);
+    expect(validate('[skills.routing]\nrouter = "jev"\nmin_confidence = 0\n')).not.toMatch(/E085|E016/);
+    expect(validate('[skills.routing]\nrouter = "jev"\nmin_confidence = 0.31\n')).not.toMatch(/E085|E016/);
+  });
+
   test('bypass_projects: absolute paths pass; relative, colon, quote or non-list values are E083 (or a schema error)', () => {
     expect(validate('[skills.routing]\nrouter = "jev"\nbypass_projects = ["/home/devuser/workspace/p", "/srv/x"]\n')).not.toMatch(/E083/);
     expect(validate('[skills.routing]\nrouter = "jev"\nbypass_projects = []\n')).not.toMatch(/E083/);
@@ -838,6 +980,12 @@ describe('validator — E076 / W074 (ADR-2095 addendum)', () => {
 
   test('the shipped values (off, 0.3718) are clean', () => {
     expect(validate('[skills.routing]\nrouter = "jev"\ncascade = false\ncascade_cutoff = 0.3718\n')).not.toMatch(/E076|W074/);
+  });
+
+  test('W074 also covers the vendor slot: [system_one] on the laya backend with the façade engine set to openjev', () => {
+    const SLOT = '[system_one]\nenabled = true\nbackend = "laya"\nlocal_backend = "laya"\n[system_one.backends.laya]\nurl = "http://systemone:8097/v1/systemone"\nmodel = "laya-typed-decisions"\nkey_env = ""\nlocal = true\ntimeout_ms = 20000\nusd_per_mtok_in = 0.0\n[features.sovereign_system_one]\nenabled = false\nengine = "openjev"\n';
+    expect(validate(`[skills.routing]\nrouter = "jev"\ntimeout_ms = 4000\n${SLOT}`)).toMatch(/W074/);
+    expect(validate(`[skills.routing]\nrouter = "jev"\ntimeout_ms = 8000\n${SLOT}`)).not.toMatch(/W074/);
   });
 
   test('openjev as the judge under a 4000 ms budget is W074; 6000 clears it', () => {

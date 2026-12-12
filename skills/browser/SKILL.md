@@ -5,8 +5,7 @@ description: >-
   browsercontainer sidecar over MCP SSE (`browser-gpu`). Use when a task needs a live
   browser — navigate, click, fill forms, screenshot, read the accessibility tree, run
   JavaScript in-page, or validate WebGPU/WebGL rendering. Canonical owner of the
-  sidecar connection details. Not for raw CDP scripting (use chrome-cdp); when unsure
-  which browser tool fits, `/route` reaches the unregistered browser-automation router.
+  sidecar connection details. Not for raw CDP scripting (use chrome-cdp).
 version: 2.0.0
 triggers:
   - /browser
@@ -26,7 +25,7 @@ in the agentbox image.
 ## Connection (canonical)
 
 This is the canonical sidecar-connection block; the `chrome-cdp`
-and `browser-automation` skills point here rather than restating it.
+skill points here rather than restating it.
 
 ```
 MCP SSE:  http://browsercontainer:8931/sse   (chrome-devtools-mcp)
@@ -152,3 +151,7 @@ curl -s http://browsercontainer:9223/json/list | jq '.[].url'
 Rendering Mermaid `.mmd` files with Pele (`mmdc` / `pele-render`, no sidecar) and
 comparing or spot-checking compiled LaTeX/PDF pages via the sidecar are covered in
 [`references/latex-diagram-workflows.md`](references/latex-diagram-workflows.md).
+
+## Choosing a browser tool
+
+Which tool fits a task (sidecar, `chrome-cdp`, `qe-browser`, plain fetch), with the decision tree: [`references/tool-choice.md`](references/tool-choice.md); full sidecar reference: [`references/sidecar.md`](references/sidecar.md).

@@ -1,6 +1,6 @@
 ---
 name: ruvector-catalog
-description: "Architect's playbook for the RuVector monorepo (Rust crates, npm packages, WASM builds): recommends a RuVector capability and the migration path off aging tech. Use when a task could use vector or hybrid search, graph intelligence, self-learning embeddings, attention or coherence checks, or when replacing external embedding APIs, JSON vector indexes, pgvector or cloud vector DBs. Not for how a RuvNet repo behaves in its source (ruvnet-brain) or AgentDB application code (agentdb-vector-search)."
+description: "Architect's playbook for the RuVector monorepo (Rust crates, npm packages, WASM builds): recommends a RuVector capability and the migration path off aging tech. Use when a task could use vector or hybrid search, graph intelligence, self-learning embeddings, attention or coherence checks, or when replacing external embedding APIs, JSON vector indexes, pgvector or cloud vector DBs. Not for how a RuvNet repo behaves in its source (ruvnet-brain) or AgentDB application code (agentdb)."
 ---
 
 # RuVector Catalog — Architect's Playbook
@@ -80,5 +80,5 @@ vertical-specific and architectural detail.
   ruvector, safla, agentdb, agentic-flow, sparc); reach for this catalog instead
   when the question is specifically "what RuVector capability solves X" or a
   migration off aging vector tech.
-- `agentdb-memory-patterns` / `agentdb-vector-search` — AgentDB is a separate
+- `agentdb` — AgentDB is a separate
   RuvNet package, not a RuVector capability; this catalog does not cover it.

@@ -159,19 +159,27 @@ with. The candidate invocation points — knowledge-graph annotation and contrad
 detection via `ontology-augment`, retrieval reranking in `deep-research`, guardrails
 and semantic lints under `visioncraft`, model routing, email triage — are
 mapped, with their egress posture and their open questions, in
-`references/estate-integration.md`. **None of them are wired yet**; that file is the
-design surface for the next pass, not a description of running code.
+`references/estate-integration.md`. **One is live: skill routing.** A prompt hook asks
+a typed judge which skill fits each turn, through a local decision service by default,
+so no prompt leaves the host. The other candidates are not wired; for them that file is
+a design surface, not a description of running code.
 
 `references/routing-cost-and-scope.md` — measured unit economics of using these
 judgments to route the skill fleet (15.8k input tokens and ~636 ms per route, 92%
 accuracy over the full 131-skill estate), and what still blocks doing it live.
-`scripts/route-eval.mjs` + `scripts/items.json` — the measurement rig and its labelled
-items. It sends only this repo's own skill descriptions, never a live user turn.
+`scripts/route-eval.mjs` + `scripts/items.json` — the rig behind those cloud figures and
+its labelled items. It sends only this repo's own skill descriptions, never a live user
+turn. Those figures are for the cloud model and an earlier estate. To measure the router
+that is actually running (whichever judge is configured), use the estate
+repository's skill-route scorer (`skill-route-score.mjs`, in its top-level scripts) over
+its labelled routing cases: it scores a
+skills tree through the same code path as the hook and reports changed picks against a
+previous run, which is how a description edit is accepted or rejected.
 
 ## Status
 
 Foundation layout (2026-09-16). The judgment-design and composition guidance is
-distilled and usable now; the estate integration points, the local-backend fallback
-remain scaffolded and unbuilt; the routing-eval harness under `scripts/` is built and
-measured. See
+distilled and usable now. Skill routing and a local backend are built and running; the
+other estate integration points remain designs. The routing-eval harness under
+`scripts/` is built and measured. See
 `references/estate-integration.md` §Open questions before extending.

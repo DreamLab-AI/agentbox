@@ -1,17 +1,6 @@
 ---
 name: prose-sanitiser
-description: >
-  De-slop prose for AI writing tells (lexical, structural, narrative), strip
-  invisible-Unicode carriers and container provenance metadata (C2PA, EXIF, XMP,
-  document properties) losslessly and verifiably, decode smuggled Unicode
-  payloads, and enforce UK English with sense-aware rules. Use when writing or
-  editing public-facing content, blog posts, docs, tutorials, articles,
-  presentations, short fiction, or when asked to "sanitise this", "de-slop",
-  "remove AI tells", "strip metadata", "clean provenance", "check for hidden
-  characters" or "make this read human". Also covers substance-first editing,
-  draft review without rewriting, and interview-driven co-writing: use when a
-  piece reads generic or hollow, or when asked to "review this draft" or
-  "co-write this with me".
+description: "De-slop prose for AI writing tells, strip invisible-Unicode carriers and provenance metadata (C2PA, EXIF, XMP, document properties) losslessly and verifiably, decode smuggled Unicode payloads, and enforce UK English. Use when writing or editing public-facing content (blog posts, docs, articles, presentations, short fiction), or when asked to 'sanitise this', 'de-slop', 'remove AI tells', 'strip metadata', 'check for hidden characters' or 'make this read human'. Also covers substance-first editing, draft review without rewriting and co-writing ('review this draft', 'co-write this with me')."
 ---
 
 # Prose Sanitiser

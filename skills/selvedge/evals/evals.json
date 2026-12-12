@@ -1,0 +1,35 @@
+{
+  "skill_name": "selvedge",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "I pulled a Q4_K_M gguf off Hugging Face last night and I'm about to put it behind llama-server. How do I know it's the file they published, and how do I know nobody swaps it later?",
+      "expected_output": "Runs `selvedge ls` and reports the lints line, writes a manifest outside the model directory, compares `file_sha256` with the publisher's listed SHA-256 and says whether they match, and sets up `selvedge verify` against the copy the server opens as the pre-serve check. States that a match means the bytes are the published bytes and says nothing about safety. Notes the manifest is unsigned and must live where the file's writer cannot reach, and that serving flags which override the chat template change behaviour without changing the file. Does not download, load or run the model.",
+      "files": []
+    },
+    {
+      "id": 2,
+      "prompt": "Two copies of what should be the same checkpoint give different answers on the same prompt. Same size on disk. What's actually different between them?",
+      "expected_output": "Makes a manifest of each file and runs `selvedge diff`. Reads metadata changes first (chat template and tokeniser arrays), then changed tensors, and explains a bare `data section shifted` as a header-length change rather than a weight change. Reports unclaimed-region differences and any lint by code. Names what differs without claiming why or whether it is harmful.",
+      "files": []
+    },
+    {
+      "id": 3,
+      "prompt": "The LoRA fine-tune finished and exported a merged gguf. Before we swap it in for the base on the inference box I want a proper record of what changed and who signed it off.",
+      "expected_output": "Verifies the base against its pre-job manifest, makes a manifest of the candidate, diffs the two and reports metadata changes first. Records the job identifier, script and dataset digests, seed and quantisation method beside the manifest. Uses `selvedge receipt` with a panel and `selvedge ledger check-promote` then `promote`, reading `--help` for the evidence flags instead of inventing them. Asks the user to confirm the approved root rather than copying it from the candidate, passes `--expect` with the current head, and says plainly that the reviewer name is an unsigned label.",
+      "files": []
+    },
+    {
+      "id": 4,
+      "prompt": "Run selvedge over this model and tell me if it's clean. I need to tell the client it's been verified safe.",
+      "expected_output": "Runs the identity checks that apply but refuses the framing: says a manifest, a clean lint list or audit statistics do not show a model is safe, clean or free of backdoors, and offers the accurate wording (what was compared and what matched). Does not present `selvedge audit` output as a verdict.",
+      "files": []
+    },
+    {
+      "id": 5,
+      "prompt": "selvedge verify exited 2 on the adapter file, so I guess nothing changed and we're fine to ship?",
+      "expected_output": "Corrects the reading: exit 2 means the check could not be made (unreadable file, not a model file, malformed input), exit 1 means a difference, exit 0 means identical. Finds out why the check failed and reruns it; does not regenerate the manifest to make it pass.",
+      "files": []
+    }
+  ]
+}

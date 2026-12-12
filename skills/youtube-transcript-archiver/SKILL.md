@@ -1,6 +1,6 @@
 ---
 name: youtube-transcript-archiver
-description: "Batch-downloads a YouTube channel's transcripts, show notes and links into one markdown file per episode, with Haiku-checked source extraction and optional paper downloads. Use for archiving a podcast or talk series as searchable notes. Not for summarising one video (web-summary) or feeding podcast episodes into the ontology (podcast-knowledge-ingest)."
+description: "Batch-downloads a YouTube channel's transcripts, show notes and links into one markdown file per episode, with Haiku-checked source extraction and optional paper downloads. Use for archiving a podcast or talk series as searchable notes, or to backfill a whole podcast archive. Not for summarising one video (web-summary) or feeding podcast episodes into the ontology (podcast-knowledge-ingest)."
 version: 1.0.0
 triggers:
   - /youtube-archive
@@ -8,6 +8,8 @@ triggers:
   - podcast transcript
   - download transcripts
   - archive youtube
+  - backfill podcast transcripts
+  - bulk ingest podcast
   - youtube series
 ---
 
@@ -144,3 +146,7 @@ standalone or invoked by agents.
   upload date individually. A streak of 15+ old episodes triggers early exit.
 - **Slug-based filenames**: Episode titles are slugified to max 80 chars for
   filesystem safety. Video IDs are embedded in the markdown for deduplication.
+
+## Backfilling a whole podcast archive
+
+For a one-off historical backfill of a podcast series with the `podcast-bulk-ingest` binary (flags, output layout, ingest-status markers, relationship to the weekly `podcast-knowledge-ingest`), see [references/podcast-backfill.md](references/podcast-backfill.md).

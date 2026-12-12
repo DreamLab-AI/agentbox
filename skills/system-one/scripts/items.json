@@ -87,7 +87,7 @@
       "prompt": "There's a 12-acre field outside Penrith we might buy. Could it take a solar farm, and roughly how many megawatts?"
     },
     {
-      "truth": "browser-automation",
+      "truth": "browser",
       "tier": "B-directory-derived",
       "prompt": "Log into the staging site as a test user, click all the way through checkout, and grab a screenshot at each step."
     },
@@ -182,7 +182,7 @@
       "prompt": "This repo is 4,000 files and I'm lost. Give me the architecture and the main call chains."
     },
     {
-      "truth": "browser-automation",
+      "truth": "browser",
       "tier": "B-directory-derived",
       "prompt": "Check whether our WebGL scene actually renders in a real browser, not just in tests."
     },

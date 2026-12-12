@@ -1,20 +1,6 @@
 ---
 name: diagrams-as-code
-description: >-
-  Build, extend, verify and render a citation-verified Mermaid corpus for a whole
-  repository: one topic file per subsystem, every diagram citing the code it was
-  drawn from as path:line, every topic stamped with the revision it was verified
-  against, and every tension, debt item, doc drift, open question and invariant
-  marked in place and collected into a register. Ships the generator that gates it
-  — structure, citations at the declared revision, Pele grammar, 4500px
-  legibility, generated indexes and a JSON report. Use whenever someone wants a
-  repository or estate mapped, catalogued or cartographed in diagrams, asks for
-  "diagrams as code", an architecture diagram set, a diagram corpus or a
-  state-of-play audit of a codebase, or wants an existing docs/diagrams tree
-  re-verified against HEAD, re-stamped or rendered — even if they only say
-  "diagram this repo". Not for one standalone diagram (mermaid-diagrams), a
-  published visual (diagram-design), or an audience-facing explainer built ON a
-  corpus (explainer).
+description: "Build, extend, verify and render a citation-verified Mermaid corpus for a whole repository: one topic file per subsystem, every diagram citing its code as path:line and stamped with the revision it was verified against. Use when someone wants a repository or estate mapped in diagrams, asks for 'diagrams as code', an architecture diagram set or a state-of-play audit, or wants a docs/diagrams tree re-verified against HEAD, even if they only say 'diagram this repo'. Not for one standalone diagram (mermaid-diagrams) or a published visual (diagram-design)."
 compatibility: "Claude Code and Codex both read this SKILL.md; the generator is zero-dependency Node >= 18 and harness-agnostic. Authoring a new corpus at scale uses the Agent tool to run an opus area lead with sonnet researchers (references/authoring-mesh.md); a Codex/GPT-6 Astra session runs the same phases sequentially in one session, one area at a time, and leans harder on --cite-check as the gate."
 related_skills: [explainer, mermaid-diagrams, diagram-design, docs-alignment, codebase-memory]
 ---

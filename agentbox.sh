@@ -57,6 +57,7 @@ Local lifecycle commands:
   ${GREEN}browsercontainer${NC} Manage GPU browser container [up|down|logs|health|status|rebuild|shell|gpu|diagnose]
   ${GREEN}gui-tools${NC}        Manage GPU Blender + QGIS sidecar [up|down|logs|health|status|rebuild|shell|gpu]
   ${GREEN}isaac-sim${NC}        Manage headless Isaac Sim physics sidecar [up|down|logs|health|status|preflight|smoke|rebuild]
+  ${GREEN}unsloth${NC}          Manage optional Unsloth LoRA fine-tuning and GGUF export sidecar [up|build|down|logs|health|status|preflight]
   ${GREEN}openmed${NC}          Manage optional clinical-PHI redaction sidecar [up|down|logs|health|status|rebuild|shell]
   ${GREEN}homeassistant${NC}    Manage optional Home Assistant sidecar (tenant directory contract) [up|down|restart|logs|status|health|validate|rebuild|shell]
   ${GREEN}bonsai${NC}           Manage optional Ternary Bonsai 27B LLM sidecar (OpenAI API, one GPU) [up|down|logs|health|status|rebuild|shell]
@@ -589,6 +590,8 @@ GUI_TOOLS_FILE="${SCRIPT_DIR}/docker-compose.gui-tools.yml"
 GUI_TOOLS_COMPOSE_ARGS=(--project-name agentbox -f "$GUI_TOOLS_FILE")
 ISAAC_SIM_FILE="${SCRIPT_DIR}/docker-compose.isaac-sim.yml"
 ISAAC_SIM_COMPOSE_ARGS=(--project-name agentbox -f "$ISAAC_SIM_FILE")
+UNSLOTH_FILE="${SCRIPT_DIR}/docker-compose.unsloth.yml"
+UNSLOTH_COMPOSE_ARGS=(--project-name agentbox -f "$UNSLOTH_FILE")
 OPENMED_FILE="${SCRIPT_DIR}/docker-compose.openmed.yml"
 OPENMED_COMPOSE_ARGS=(--project-name agentbox -f "$OPENMED_FILE")
 HOMEASSISTANT_FILE="${SCRIPT_DIR}/docker-compose.homeassistant.yml"
@@ -2058,7 +2061,7 @@ while [[ $# -gt 0 ]]; do
             usage
             exit 0
             ;;
-        ssh|vnc|browser|code|api|all|status|ip|provision|setup|start-browser|backup|restore|up|down|build|prepare|activate|rebuild|update|ruvector|ruvnet-brain|logs|shell|health|browsercontainer|gui-tools|isaac-sim|openmed|homeassistant|bonsai|voice|config|systemone|model-router|xr-runtime|android|concat|migrate-workspace|migrate-claude-home|preflight|security)
+        ssh|vnc|browser|code|api|all|status|ip|provision|setup|start-browser|backup|restore|up|down|build|prepare|activate|rebuild|update|ruvector|ruvnet-brain|logs|shell|health|browsercontainer|gui-tools|isaac-sim|unsloth|openmed|homeassistant|bonsai|voice|config|systemone|model-router|xr-runtime|android|concat|migrate-workspace|migrate-claude-home|preflight|security)
             CMD="$1"
             shift
             break
@@ -2245,6 +2248,72 @@ cmd_isaac_sim() {
             echo "  $0 isaac-sim preflight  Versions, GPU, storage, executed capabilities, health levels"
             echo "  $0 isaac-sim smoke      Run the free-fall and pendulum fixtures"
             echo "  $0 isaac-sim health|status|logs"
+            ;;
+    esac
+}
+
+# ── Unsloth sidecar (ADR-2232) ─────────────────────────────────────────────────
+# A value from the environment, else from the gitignored .env, else empty. The value is never printed.
+unsloth_env_value() {
+    local name="$1"
+    if [ -n "${!name:-}" ]; then printf '%s' "${!name}"; return; fi
+    grep -s "^${name}=" "${UNSLOTH_ENV_FILE:-${SCRIPT_DIR}/.env}" | tail -1 | cut -d= -f2- | tr -d "\"' " || true
+}
+
+cmd_unsloth() {
+    # ADR-2232. Opt-in Unsloth sidecar: no published ports, GPU pinned by UUID, bearer-token job API.
+    local subcmd="${1:-help}"
+    shift 2>/dev/null || true
+    local job="${SCRIPT_DIR}/skills/unsloth/tools/unsloth-job.js"
+    case "$subcmd" in
+        up|build)
+            # Host bind paths resolve on the host: building from inside the agent container would
+            # silently bake stale code. Override only for a deliberate in-container build.
+            if [ -f /.dockerenv ] && [ -z "${AGENTBOX_ALLOW_INNER_BUILD:-}" ]; then
+                echo -e "${RED}Run '$0 unsloth $subcmd' from the HOST shell, not inside the agent container.${NC}"
+                echo "  (host bind paths resolve on the host; see docs/developer/unsloth.md)"
+                exit 1
+            fi
+            local uuid
+            uuid="$(unsloth_env_value UNSLOTH_GPU_UUID)"
+            if [ -z "$uuid" ]; then
+                echo -e "${RED}UNSLOTH_GPU_UUID is not set.${NC} There is no all-GPU default."
+                echo "  Add UNSLOTH_GPU_UUID=<uuid from nvidia-smi -L> to .env, then re-run."
+                exit 1
+            fi
+            export UNSLOTH_GPU_UUID="$uuid"
+            if [ -z "$(unsloth_env_value UNSLOTH_RUNNER_TOKEN)" ]; then
+                echo -e "${YELLOW}UNSLOTH_RUNNER_TOKEN is not set: the runner will start closed and refuse every request except /healthz.${NC}"
+                echo "  Generate one with: openssl rand -hex 32   and save UNSLOTH_RUNNER_TOKEN=<value> in .env (mode 0600)."
+            fi
+            _ensure_visionclaw_network
+            if [ "$subcmd" = "build" ]; then
+                docker compose "${UNSLOTH_COMPOSE_ARGS[@]}" build unsloth
+            else
+                docker compose "${UNSLOTH_COMPOSE_ARGS[@]}" up -d --no-deps --build unsloth
+                echo -e "${GREEN}unsloth started.${NC} Control plane: http://unsloth:9891 (container network only)"
+                echo "  Next: $0 unsloth preflight   (run it inside the agentbox container)"
+            fi
+            ;;
+        down)    docker compose "${UNSLOTH_COMPOSE_ARGS[@]}" stop unsloth && docker compose "${UNSLOTH_COMPOSE_ARGS[@]}" rm -f unsloth ;;
+        logs)    docker compose "${UNSLOTH_COMPOSE_ARGS[@]}" logs -f --tail 100 unsloth ;;
+        status)  docker compose "${UNSLOTH_COMPOSE_ARGS[@]}" ps ;;
+        health)
+            if node "$job" health >/dev/null 2>&1; then
+                echo -e "${GREEN}unsloth control plane reachable${NC}"
+            else
+                echo -e "${RED}unsloth control plane unreachable${NC}"; exit 1
+            fi
+            ;;
+        preflight) node "$job" preflight ;;
+        *)
+            echo -e "${CYAN}unsloth: LoRA fine-tuning and GGUF export sidecar (ADR-2232)${NC}"
+            echo "  $0 unsloth up         Build + start on UNSLOTH_GPU_UUID (host shell only)"
+            echo "  $0 unsloth build      Build the image only"
+            echo "  $0 unsloth down       Stop and remove the container (volumes kept)"
+            echo "  $0 unsloth status|logs"
+            echo "  $0 unsloth health     Control plane answers (run inside the agentbox container)"
+            echo "  $0 unsloth preflight  Versions, GPU, free VRAM, free space on every volume"
             ;;
     esac
 }
@@ -3064,6 +3133,7 @@ case "${CMD:-}" in
     browsercontainer)  cmd_browsercontainer "$@" ;;
     gui-tools)         cmd_gui_tools "$@" ;;
     isaac-sim)         cmd_isaac_sim "$@" ;;
+    unsloth)           cmd_unsloth "$@" ;;
     openmed)           cmd_openmed "$@" ;;
     homeassistant)     cmd_homeassistant "$@" ;;
     bonsai)            cmd_bonsai "$@" ;;

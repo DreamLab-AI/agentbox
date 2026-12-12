@@ -1,6 +1,6 @@
 # Skill Directory -- Comprehensive Inventory and Decision Tree
 
-> **128 active skills**. Categorised inventory (Artefact 1), decision tree (Artefact 2), composition patterns, MCP summary. Skills self-trigger from their frontmatter `description`; the always-loaded subsets are `registered-skills.txt` (Claude Code) and `codex-registered-skills.txt` (Codex); everything else is reached through `skill-router` (`/route`) and its generated `references/routing-table.md`. Facts here are gated: `scripts/skill-count-check.js` (count), `lint-skills.sh` (every skill named here, section map, routing table current).
+> **123 active skills**. Categorised inventory (Artefact 1), decision tree (Artefact 2), composition patterns, MCP summary. Skills self-trigger from their frontmatter `description`; the always-loaded subsets are `registered-skills.txt` (Claude Code) and `codex-registered-skills.txt` (Codex); everything else is reached through `skill-router` (`/route`) and its generated `references/routing-table.md`. Facts here are gated: `scripts/skill-count-check.js` (count), `lint-skills.sh` (every skill named here, section map, routing table current).
 > Updated 2026-09-09 (estate re-audit for Fable 5.1 / GPT-6 Astra workloads; history in `CHANGELOG.md` and `docs/adr/`). Reference this file from CLAUDE.md for intelligent routing.
 
 ---
@@ -9,8 +9,17 @@
 
 | Skill | Status | Replacement |
 |-------|--------|-------------|
-| `agentdb-learning` | REMOVED (2026-11-11) | `agentdb-advanced` (RL section) |
-| `agentdb-optimization` | DEPRECATED | `agentdb-vector-search` |
+| `agentdb-learning` | REMOVED (2026-11-11) | `agentdb` (RL plugins reference) |
+| `agentdb-optimization` | DEPRECATED | `agentdb` |
+| `agentdb-advanced` | REMOVED (2026-12-12) | `agentdb` (folded; QUIC, search features, RL references) |
+| `agentdb-memory-patterns` | REMOVED (2026-12-12) | `agentdb` (references/pattern-examples.md) |
+| `agentdb-vector-search` | REMOVED (2026-12-12) | `agentdb` (references/api-and-rag.md, cli-cookbook.md) |
+| `bencium-code-conventions` | REMOVED (2026-12-12) | None (no successor) |
+| `browser-automation` | REMOVED (2026-12-12) | `browser` (references/tool-choice.md) |
+| `hive-mind-advanced` | REMOVED (2026-12-12) | None; `swarm-advanced` for ordinary swarms |
+| `linkedin` | REMOVED (2026-12-12) | None (its MCP entry is gone from `skills/mcp.json`) |
+| `performance-analysis` | REMOVED (2026-12-12) | None (`autoresearch` for benchmark loops, `cuda`/`pytorch-ml` for GPU perf) |
+| `podcast-bulk-ingest` | REMOVED (2026-12-12) | `youtube-transcript-archiver` (references/podcast-backfill.md; the binary remains) |
 | `bencium-impact-designer` | REMOVED (2026-11-11) | `bencium-creative` |
 | `bencium-innovative-ux-designer` | REMOVED (2026-11-11) | `bencium-creative` |
 | `pair-programming` | DEPRECATED | `visioncraft` |
@@ -32,13 +41,13 @@
 
 ---
 
-## Artefact 1: Categorised Skill Inventory (128 Active Skills)
+## Artefact 1: Categorised Skill Inventory (123 Active Skills)
 
 ### Context, Discovery, and Session Management
 
 | Skill | MCP | Key Capability | When to Choose |
 |-------|-----|----------------|----------------|
-| `skill-router` | No | **Unified dispatcher** for 128 skills. `/route [task]` classifies intent and routes to optimal skill. Single entry point | Don't know which skill to use — describe your task and get routed |
+| `skill-router` | No | **Unified dispatcher** for 123 skills. `/route [task]` classifies intent and routes to optimal skill. Single entry point | Don't know which skill to use — describe your task and get routed |
 | `lazy-fetch` | Yes | 25 MCP tools: context hydration, plan tracking, blueprints, PRD-to-sprints, security scanning, persistent memory | Starting a new session, managing context across tasks, tracking phased plans, running autonomous PRD execution |
 | `skill-builder` | No | Create new Claude Code skills with YAML frontmatter and progressive disclosure | Building new custom skills for the skills directory |
 | `skill-tuning` | No | Empirically optimize an existing skill against a measurable reward via the SkillOpt loop + noise-robust held-out A/B (single-optimizer vs mesh arms). Live harness in skillopt-lab | Tuning a skill by evidence — raising an agent's success rate on a bounded scoreable task, not eyeballing prose |
@@ -93,7 +102,6 @@ Testing is integrated into `visioncraft` (TDD agents) and `sparc-methodology` (T
 | Skill | MCP | Key Capability | When to Choose |
 |-------|-----|----------------|----------------|
 | `swarm-advanced` | No | Advanced swarm patterns: mesh, hierarchical, adaptive topologies, fault tolerance | Local multi-agent orchestration for research, dev, and testing |
-| `hive-mind-advanced` | No | Queen-led hierarchical coordination, Byzantine consensus, collective memory | When you need consensus-driven multi-agent decisions |
 | `stream-chain` | No | Sequential multi-agent pipelines where output chains between steps | When each agent's output feeds the next (sequential, not parallel) |
 | `hooks-automation` | No | Pre/post task hooks, session management, Git hooks, neural training | Automating development operations with intelligent hooks |
 
@@ -101,28 +109,28 @@ Testing is integrated into `visioncraft` (TDD agents) and `sparc-methodology` (T
 
 | Skill | MCP | Key Capability | When to Choose |
 |-------|-----|----------------|----------------|
-| `agentdb-advanced` | No | QUIC sync, multi-database, custom distance metrics, hybrid search, MMR diversity, **9 RL algorithms** (Decision Transformer, Q-Learning, SARSA, Actor-Critic, Federated, etc.) | Distributed AI systems, cross-network AgentDB sync, self-learning agents with RL |
+| `agentdb` | No | RuvNet's standalone AgentDB package (not the estate memory path): vector search and RAG, HNSW/quantization, memory patterns, QUIC sync, multi-database, hybrid search, MMR, **9 RL algorithms** | Working with AgentDB itself; estate memory goes to the `memory_*` tools and `ruvector-catalog` |
 | `ruvector-catalog` | No | Architect's playbook for 200+ RuVector capabilities across 14 domains, migration paths, 3 access paths (npm/WASM/NAPI) | "What RuVector tools can help with X?", technology recommendations, migration from aging tech |
 | `ruvnet-brain` | Yes | Source-grounded RuvNet-ecosystem corpus (~90k chunks, 21+ repos: ruflo, ruvector, safla, agentdb, agentic-flow, sparc, …) living in the ruvector-postgres sidecar under write-protected namespace `ruvnet-kb`. `search_ruvnet` (repo filter, file attribution) + `ruvnet_brain_status`; same data via `memory_search({namespace: "ruvnet-kb"})`. Grounding hook auto-injects search-first directives on RuvNet mentions | Any question about how a RuvNet tool actually works — search before asserting; verifying capability claims before substituting classical alternatives (Pinecone/LangChain/hnswlib) |
 | `token-audit` | No | Comprehensive Claude Code usage audit from local transcripts (`~/.claude/projects/**/*.jsonl`): tokens by day/model/project, tool + MCP usage, subagent fan-out, cache efficiency, startup context tax, hourly activity, runaway-daemon cross-reference. Rust binary `token-audit` (ported from stdlib-only Python adapted MIT from pacphi/agentic-kit). Companions: `ruflo-daemon-gc` (pid-reuse-guarded reap), `npx-stale-scan.sh` | "Where are my tokens going", hitting plan limits, suspected runaway automation, usage breakdown requests |
-| `agentdb-memory-patterns` | No | Session memory, long-term storage, pattern learning, context management | Stateful agents, chat systems, intelligent assistants |
-| `agentdb-vector-search` | No | HNSW indexing (150x faster), quantization, caching, batch ops, RAG pipelines | Semantic search, RAG systems, scaling to millions of vectors |
 
 ### AI/ML and Neural Networks
 
 | Skill | MCP | Key Capability | When to Choose |
 |-------|-----|----------------|----------------|
 | `pytorch-ml` | No | PyTorch, CUDA GPU, data science stack, distributed training | Deep learning model training and research |
+| `unsloth` | No (needs `[skills.data_science].unsloth` and the `unsloth` GPU sidecar) | LoRA/QLoRA fine-tuning and GGUF export as jobs on the Unsloth sidecar | Fine-tune a model on the user's data, export an adapter to GGUF. NOT for diffing or identifying weight files (`selvedge`) or from-scratch PyTorch (`pytorch-ml`) |
 | `cuda` | No | Four specialist roles, kernel optimisation, `nvcc` builds, `compute-sanitizer`, CUDA-event timing (Nsight runs on the host) | Custom CUDA kernel development and GPU programming |
 | `deepseek-reasoning` | Yes | DeepSeek special model endpoint, structured chain-of-thought, multi-step reasoning | Complex reasoning tasks requiring DeepSeek's reasoning model |
 | `codex-companion` | No | Full OpenAI Codex plugin: code review, adversarial review, rescue agent, GPT-6 Astra structured prompting, stop-review gate | Cross-model validation, when Claude is stuck, adversarial design review, substantial code delegation |
 | `system-one` | No | Typed AI judgments as programming primitives via TypeSafe's System One API (model Jev): `Choice` / `Score` / `Noul` questions evaluated in parallel against one `state`, returning a typed value plus a probability distribution your code branches on — no prose, no parsing. Live vendor docs are the source of truth and are read per task; `references/` holds the estate's egress boundary, integration map and calibration discipline. **Foundation — no integration wired yet** | Replacing an LLM prompt-and-parse step with a structured decision; routing, reranking, extraction, moderation, guardrails, verification, ML feature extraction, KG annotation; or the user asks for TypeSafe or Jev by name. NOT for generating text or code, and NOT before the egress decision in `references/data-boundary.md` |
+| `selvedge` | No | `selvedge` CLI: SHA-256 manifests of GGUF and safetensors files (whole file, header, every metadata value, tensor and unclaimed byte), verify, diff, declared byte-level patches, receipts and a hash-chained revision ledger. No GPU, no model runtime. Identity only: reaches no safety verdict | A model file arrives, moves, is converted or is about to be served; which tensors or metadata differ between two files; a record of which weights are approved to serve. NOT for fine-tuning (`unsloth`) or the owned-edit lab (`weight-space-programming`) |
+| `weight-space-programming` | No | The `wsp-*` Rust workspace: revision registry, paired before/after evidence bound to both model hashes, per-owner corrections with exact withdrawal, evidence-route policy, offline gated routing-head loop. Works on a small laboratory model; needs a checkout of the private repository | Proposing, evidencing, approving or withdrawing a declared weight edit; fitting a routing head from past routing errors. NOT for real model files (`selvedge`) or GPU fine-tuning (`unsloth`) |
 
 ### Browser Automation and Web
 
 | Skill | MCP | Key Capability | When to Choose |
 |-------|-----|----------------|----------------|
-| `browser-automation` | No | **Meta-skill**: decision framework for choosing between 6 browser tools + Claude in Chrome (official) | Unsure which browser tool to use -- start here |
 | `browser` | No | Browser automation via the external browsercontainer sidecar (chrome-devtools-mcp SSE) | Page navigation, screenshots, form fills, JS eval |
 | `qe-browser` | No | Visual diff, accessibility and URL checks through the live agentic-qe MCP tools, with the `browser` sidecar for navigation and snapshots | QE-grade checks of a running page |
 | `chrome-cdp` | No | CDP CLI for live Chromium sessions, 100+ tabs, no Puppeteer dependency | Inspecting already-open browser tabs, logged-in sessions |
@@ -148,14 +156,12 @@ Testing is integrated into `visioncraft` (TDD agents) and `sparc-methodology` (T
 | `web-researcher` | Yes | **You pick the engine + trusted-domain LENSES; real, verifiable citations.** v1.43.0, 21 live tools: web/image/news/academic/patent/structured search, search_and_scrape, sequential; domain search (clinical/legal-CourtListener/econ-WorldBank+FRED/filing-SEC EDGAR); full scrape (PDF/DOCX/PPTX/YouTube/HN); **citation integrity** (verify_citation, audit_bibliography, citation_graph, archive_source/Wayback, format_bibliography); grounded `answer`; session memory+export. Backends Google PSE/Brave/Serper/SearXNG/SearchAPI/Exa; browser tier OFF → delegates to `browser` sidecar | **Reputation-attached** research needing verifiable citations: client work, filings, publications, legal/medical/finance; restrict to trusted sources via lenses; verify/audit citations |
 | `gemini-url-context` | Yes | Gemini 3.8 Flash URL expansion, up to 20 URLs per request, grounding metadata | Analysing or summarising specific known URLs |
 | `web-summary` | Yes | URL summarisation, YouTube transcript extraction, Obsidian vault topic links | Summarising articles, YouTube videos, generating note links |
-| `linkedin` | Yes | LinkedIn profile/job/company scraping, messaging, people search via browser automation | LinkedIn research, recruitment, networking, company analysis |
 | `reddit` | Yes | Reddit browsing, search, user analysis, post details with comment threads | Reddit research, community analysis, content discovery |
 | `toprank` | No | 6 SEO sub-skills: GSC audit, E-E-A-T content writing, keyword research, meta tags, schema markup, GEO | SEO audit, content optimisation, keyword research, schema markup, AI search visibility |
 | `context7` | Yes | Version-specific documentation for 800+ libraries (Next.js, Supabase, React, etc.). `resolve-library-id` + `query-docs`. Eliminates hallucination from stale training data | Writing code with external libraries, "use context7", needing current API docs |
 | `email-search` | Yes | Single tool `ask_email` over a local Private Email MCP Gateway (dreamlab-AI/email-mcp-gateway) on the LAN. Local-model synthesis + privacy filter — returns schema-abstracted, PII-masked evidence, never raw mail. Gated by `[skills.email_search] enabled = true` + `AGENTBOX_EMAIL_GATEWAY_TOKEN`; entrypoint auto-registers the streamable-HTTP server when `/health` is reachable | Questions about the owner's **personal** email — invoices, threads, "did X email me", "search for anyone called <name>". NOT for work mail, calendar, or sending |
-| `podcast-bulk-ingest` | No | One-off backfill of a whole podcast archive through the same Rust crate (`podcast-bulk-ingest`); the OntoCast domain bootstrap is optional and not in the image | Bulk/backfill ingest of an archive, not the weekly cron |
 | `podcast-knowledge-ingest` | No | Weekly cron ingest of podcast feeds into the vault via the Rust `podcast-ingest`/`podcast-promote` binaries: transcripts, evidence packets, promotion proposals with V2 frontmatter (`[skills.podcast_ingest]`, ADR-2028 `[vault]` paths) | Standing podcast → knowledge-graph pipeline; promoting podcast evidence into pages |
-| `youtube-transcript-archiver` | No | Archive YouTube transcripts and assets to the vault with the `yt-transcript-archive` binary; optional enrichment and summarisation | Capturing talks/interviews as searchable notes |
+| `youtube-transcript-archiver` | No | Archive YouTube transcripts and assets to the vault with the `yt-transcript-archive` binary; optional enrichment and summarisation | Capturing talks/interviews as searchable notes; one-off backfill of a whole podcast archive (`podcast-bulk-ingest` binary, references/podcast-backfill.md) |
 
 ### Security and Compliance
 
@@ -211,7 +217,6 @@ Testing is integrated into `visioncraft` (TDD agents) and `sparc-methodology` (T
 | Skill | MCP | Key Capability | When to Choose |
 |-------|-----|----------------|----------------|
 | `vanity-engineering-review` | No | Detects ego-driven engineering: unnecessary abstractions, resume-driven tech choices | Code review, architecture review, complexity audit |
-| `bencium-code-conventions` | No | React/Next.js/TypeScript/TailwindCSS stack conventions, style guide | Projects using Bencium's preferred tech stack |
 | `bencium-aeo` | No | Answer Engine Optimisation for AI search visibility (ChatGPT, Claude, Gemini) | Optimising content for AI citations, not traditional SEO |
 | `architecture-studio` | No | AEC studio: 36 skills, 7 agents — site planning, NYC zoning, sustainability (EPD), materials, FF&E, specs, presentations. `/studio` dispatcher | Architecture/construction: site analysis, zoning, sustainability, materials research, specifications |
 
@@ -287,12 +292,6 @@ Testing is integrated into `visioncraft` (TDD agents) and `sparc-methodology` (T
 | `wasm-js` | No | High-performance WASM graphics, JS interop, Canvas/WebGL with WASM compute | Performance-critical web graphics, real-time animations, hybrid JS/WASM |
 | `leptos` | No | **Leptos full-stack Rust web playbook + current 0.7/0.8 reference**: fine-grained signals/memos/effects, server functions, SSR/islands/hydration, leptos_router, the ecosystem "eye candy" (Thaw/Leptodon/Tailwind v4/charts/icons) with maintenance verdicts, feature-flag + cargo-leptos discipline, hydration/disposal/build-break pitfalls, copy-paste scaffold. Includes a verified mid-2026 **Rust web-UI framework comparison** (Leptos vs Dioxus/Yew/Sycamore/egui/Slint/Maud+htmx). Pairs with `open-design`/`design-audit` (visual layer) | Building or debugging any Leptos app — components/`view!`, signals, `#[server]`, SSR/hydration mismatch, choosing a Leptos UI/styling/chart library, ssr/hydrate/csr build breaks, WASM size tuning, 0.6→0.7→0.8 migration; OR comparing Rust web frameworks / deciding Leptos vs Dioxus vs Yew vs egui vs server-rendered htmx |
 
-### Performance
-
-| Skill | MCP | Key Capability | When to Choose |
-|-------|-----|----------------|----------------|
-| `performance-analysis` | No | Bottleneck detection, profiling, reporting, optimisation recommendations for swarms | Profiling swarm operations and identifying performance issues |
-
 ### Data Science and Notebooks
 
 | Skill | MCP | Key Capability | When to Choose |
@@ -312,7 +311,7 @@ Answer these questions in order. Stop at the first match.
 
 ```
 Q0: Unsure which skill handles your task?
-    --> /route [describe task]  (skill-router — intelligent dispatcher for all 128 skills)
+    --> /route [describe task]  (skill-router — intelligent dispatcher for all 123 skills)
 
 Q1: Is the task about an EXISTING skill that is deprecated?
     YES --> Use its replacement (see Deprecated table above)
@@ -405,9 +404,6 @@ Q3: How complex is the task?
     +-- CUDA GPU kernel development
     |   --> cuda
     |
-    +-- React/Next.js/TypeScript/Tailwind stack conventions
-    |   --> bencium-code-conventions
-    |
     +-- Validate documentation against the codebase
         --> docs-alignment
 ```
@@ -441,9 +437,6 @@ Q3: What coordination pattern?
     +-- Local swarm with parallel agents (mesh, hierarchical, adaptive)
     |   --> swarm-advanced
     |
-    +-- Queen-led consensus with Byzantine fault tolerance
-    |   --> hive-mind-advanced
-    |
     +-- Sequential pipeline (output of step N feeds step N+1)
     |   --> stream-chain
     |
@@ -474,9 +467,6 @@ Q3: What do you need?
     |
     +-- Summarise articles or YouTube videos for notes
     |   --> web-summary
-    |
-    +-- LinkedIn profiles, jobs, companies, messaging
-    |   --> linkedin
     |
     +-- Reddit browsing, search, user analysis
     |   --> reddit
@@ -569,7 +559,7 @@ Q3: What media type?
 ```
 Q3: Do you know which tool you need?
     |
-    +-- No / unsure --> browser-automation (meta-skill, guides selection)
+    +-- No / unsure --> browser (references/tool-choice.md guides selection)
     |
     +-- Any browser automation (navigation, forms, screenshots, WebGPU, visual testing)
     |   --> browsercontainer sidecar (chrome-devtools-mcp 40+ tools, Chrome Beta 149+)
@@ -608,7 +598,7 @@ Q3: What ML task?
     |   --> jupyter-notebooks
     |
     +-- Self-learning agents with RL algorithms (Decision Transformer, Q-Learning, SARSA, etc.)
-    |   --> agentdb-advanced (RL Plugins section)
+    |   --> agentdb (RL plugins reference)
     |
     +-- Delegate reasoning to DeepSeek R1
     |   --> deepseek-reasoning
@@ -653,32 +643,23 @@ Q3: What do you need?
 ```
 Q3: What memory operation?
     |
-    +-- Session/long-term agent memory patterns
-    |   --> agentdb-memory-patterns
-    |
-    +-- Semantic vector search, RAG, HNSW tuning
-    |   --> agentdb-vector-search
-    |
-    +-- Distributed multi-DB sync, QUIC, hybrid search
-    |   --> agentdb-advanced
+    +-- AgentDB itself (the RuvNet package): vector search, RAG, HNSW tuning, memory patterns, QUIC sync, hybrid search
+    |   --> agentdb  [NOT the estate memory path; that is the memory_* MCP tools]
     |
     +-- Reinforcement learning (Decision Transformer, Q-Learning, SARSA, Actor-Critic, etc.)
-    |   --> agentdb-advanced (RL Plugins section)  [also appears in [H]]
+    |   --> agentdb (RL plugins reference)  [also appears in [H]]
     |
     +-- Session context and plan tracking (single session only — not cross-session)
-    |   --> lazy-fetch  [for persistent cross-session memory use agentdb-* or ruvector-catalog]
+    |   --> lazy-fetch  [for persistent cross-session memory use the memory_* tools or ruvector-catalog]
     |
     +-- "What RuVector tool helps with X?" (200+ capabilities across 14 domains)
-        --> ruvector-catalog  [broader than agentdb-*; covers all RuVector access patterns]
+        --> ruvector-catalog  [covers all RuVector access patterns; AgentDB is a separate package]
 ```
 
 ### [J] Infrastructure / Platform / DevOps
 
 ```
 Q3: What infrastructure task?
-    |
-    +-- Swarm performance profiling and bottleneck detection
-    |   --> performance-analysis
     |
     +-- GitHub Actions CI/CD pipelines
     |   --> github-workflow-automation
@@ -898,7 +879,6 @@ Generated 2026-09-09 from `skills/mcp.json` (the boot-projection registry; 28 se
 | `host-webserver-debug` | declared in frontmatter only (not in the boot registry) | see SKILL.md | manual |
 | `imagemagick` | registered in `skills/mcp.json` | `agentbox-mcp imagemagick` | env:ENABLE_IMAGEMAGICK |
 | `lazy-fetch` | declared in frontmatter only (not in the boot registry) | see SKILL.md | manual |
-| `linkedin` | registered in `skills/mcp.json` | `uvx linkedin-scraper-mcp` | always |
 | `meta-xr-sdk` | registered in `skills/mcp.json` | `npx @meta-quest/hzdb mcp server` | always |
 | `qgis` | registered in `skills/mcp.json` | `python3 -u /opt/agentbox/skills/qgis/mcp-server/server.py` | env:ENABLE_QGIS |
 | `reddit` | registered in `skills/mcp.json` | `npx -y reddit-mcp-buddy` | always |
@@ -916,15 +896,15 @@ Generated 2026-09-09 from `skills/mcp.json` (the boot-projection registry; 28 se
 
 **2. Swarm Orchestration**: `swarm-orchestration` is deprecated; `swarm-advanced` is the active replacement. Complete.
 
-**3. AgentDB Optimization**: `agentdb-optimization` is deprecated; merged into `agentdb-vector-search`. Complete.
+**3. AgentDB Optimization**: `agentdb-optimization` is deprecated; merged into `agentdb` (the three AgentDB skills became one on 2026-12-12). Complete.
 
 **4. ReasoningBank + Pair Programming**: Both `reasoningbank-agentdb`, `reasoningbank-intelligence`, and `pair-programming` are deprecated; all merged into `visioncraft`. Complete.
 
-**5. AgentDB Learning → Advanced**: `agentdb-learning` deprecated; RL Plugins section added to `agentdb-advanced`. All 9 algorithms accessible from a single skill. Complete.
+**5. AgentDB Learning → Advanced**: `agentdb-learning` deprecated; RL plugins reference now lives in `agentdb`. All 9 algorithms accessible from a single skill. Complete.
 
 **6. Bencium Creative Consolidation**: `bencium-innovative-ux-designer` and `bencium-impact-designer` deprecated; merged into `bencium-creative` with `--design`/`--build` modes. Complete.
 
-**7. Browser Tools (4 active + 1 meta)**: Well-differentiated. `browser-automation` serves as the meta-skill decision layer. No merge needed.
+**7. Browser Tools (4 active)**: Well-differentiated. The tool-choice decision table lives in `browser/references/tool-choice.md` (the `browser-automation` router was folded into `browser` on 2026-12-12).
 
 **8. V3 Implementation Skills (9 archived)**: All archived. Serve as reference only. Could be moved to a `/skills/archive/` subdirectory to reduce clutter.
 
@@ -940,7 +920,7 @@ Generated 2026-09-09 from `skills/mcp.json` (the boot-projection registry; 28 se
 
 **13. AEO/GEO**: `bencium-aeo` and toprank's nested `geo-content-optimizer` taught the same technique. `bencium-aeo` is the single owner; the nested skill is a pointer. Complete.
 
-**14. Browser (5), research (4), methodology (5), GitHub (5), ontology (3), podcast (2), thinking-lens (4), agentdb (3 + stub)**: audited for merge and kept — each cluster is differentiated by tier or object type with reciprocal when-not-to-use links; the defects were stale facts (CDP port, dead CLI commands, missing-binary caveats, memory-doctrine banners), now fixed. No merge.
+**14. Browser (5), research (4), methodology (5), GitHub (5), ontology (3), podcast (2), thinking-lens (4), agentdb (3 + stub)** (cluster sizes as audited 2026-09-09; browser is now 4 and agentdb 1 after the 2026-12-12 folds, podcast 2 after `podcast-bulk-ingest` folded into the archiver): audited for merge and kept — each cluster is differentiated by tier or object type with reciprocal when-not-to-use links; the defects were stale facts (CDP port, dead CLI commands, missing-binary caveats, memory-doctrine banners), now fixed. No merge.
 
 **15. Codex pair**: `codex-companion` was a hand-patched mirror of the baked `codex-plugin-cc` plugin (the live `/codex:*` commands never ran from it); trimmed to SKILL.md + references. `openai-codex` keeps its legacy bridge only for the Nix closure; the live GPT-6 Astra tool is `consultant-codex`. `deepseek-reasoning` likewise re-pointed at `consultant-deepseek`. Complete (runtime closure retirement is a follow-up).
 
@@ -959,7 +939,7 @@ explicit boundary was written. Item 15 recorded the codex pair "Complete" — it
 
 | Pair | Before | After | Fix |
 |---|---|---|---|
-| `browser` ↔ `browser-automation` | 0.80 | cleared | `browser-automation` declared the entry point for all browser work; `browser` states it is reached via it |
+| `browser` ↔ `browser-automation` | 0.80 | cleared | boundary written; since resolved by merge: `browser-automation` folded into `browser` (2026-12-12) |
 | `bencium-creative` ↔ `ui-ux-pro-max-skill` | 0.75 | cleared | `ui-ux-pro-max-skill` scoped to the reference/lookup tier it actually occupies |
 | `design-audit` ↔ `ui-ux-pro-max-skill` | 0.69 | cleared | as above |
 | `open-design` ↔ `ui-ux-pro-max-skill` | 0.66 | cleared | as above |
@@ -1025,5 +1005,4 @@ offered as a candidate. Egress: ADR-2090.
 
 ### Potential Future Consolidation
 
-- **AgentDB family** (4 skills): Consider a meta-skill `agentdb` that routes to the correct sub-skill, similar to how `browser-automation` routes browser tools.
-- **GitHub family** (5 skills): Consider a `github` meta-skill dispatcher — similar to how `browser-automation` routes browser tools. Routes via operation type: review/release/workflow/project/multi-repo.
+- **GitHub family** (5 skills): Consider a `github` meta-skill dispatcher — similar to how `browser` routes browser tools. Routes via operation type: review/release/workflow/project/multi-repo.

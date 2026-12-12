@@ -40,7 +40,7 @@ Apply this review to any of:
 - For domain modelling, bounded contexts, and strategic design -- use the **visioncraft** skill instead
 - For systematic code quality improvement with testing and quality gates -- use the **visioncraft** skill instead
 - For simple code formatting or style fixes -- standard linting and formatting tools suffice
-- For general performance profiling and optimisation -- use the **performance-analysis** skill; **pytorch-ml**/**cuda** only for GPU-kernel- or training-specific perf work
+- For GPU-kernel- or training-specific perf work -- use **pytorch-ml**/**cuda**
 
 ## The Review Process
 

@@ -187,6 +187,9 @@ const CATALOGUE = [
   { id: 'isaac-sim-sidecar', name: 'Isaac Sim sidecar (headless physics)', layer: 'module', heavy: true,
     gate: null, service: 'isaac-sim', apply_class: 'live',
     summary: 'ADR-2149: opt-in NVIDIA Isaac Sim container with an internal job API (:9890, no published port); GPU pinned by ISAAC_SIM_GPU_UUID; shares the gui-tools exchange volume with Blender. ./agentbox.sh isaac-sim.' },
+  { id: 'unsloth-sidecar', name: 'Unsloth fine-tuning sidecar (GPU)', layer: 'module', heavy: true,
+    gate: 'skills.data_science.unsloth', service: 'unsloth', apply_class: 'rebuild',
+    summary: 'ADR-2232: opt-in CUDA container for LoRA fine-tuning and GGUF export with an internal job API (:9891, no published port); GPU pinned by UNSLOTH_GPU_UUID, bearer token UNSLOTH_RUNNER_TOKEN; shares the gui-tools exchange volume under unsloth/. The gate only offers the skill to the router, which reads the baked manifest, so it is rebuild-class; the sidecar itself is live-class and started by hand: ./agentbox.sh unsloth up.' },
   { id: 'home-assistant-sidecar', name: 'Home Assistant sidecar (optional)', layer: 'module', heavy: true,
     gate: 'home_assistant.enabled', service: 'homeassistant', apply_class: 'live',
     summary: 'ADR-2223: upstream Home Assistant Core as its own compose sidecar (docker-compose.homeassistant.yml), not part of the agentbox image. Bridge network, config on the agentbox-homeassistant-config volume, other repositories plug in through a read-only tenants directory; [home_assistant.llm] adds a local OpenAI-compatible model scaffold. ./agentbox.sh homeassistant; refuses to start unless enabled.' },
@@ -360,6 +363,9 @@ const CATALOGUE = [
   { id: 'skill-router-cascade', name: 'Skill router local BM25 cascade', layer: 'module',
     gate: 'skills.routing.cascade', apply_class: 'boot',
     summary: 'ADR-2095 addendum: a BM25 ranker over the skill rubrics answers a routing turn in-process when its relative top-two margin reaches [skills.routing].cascade_cutoff (default 0.3718); only the rest escalate to the judge. Off by default; boot inlines the variables into the hook command and runtime-env.sh only when on, so off is byte-identical. The JS ranker is held to system-one-eval by tests/system-one/cascade-parity. Validator E076.' },
+  { id: 'skill-router-floor', name: 'Skill router confidence floor', layer: 'module',
+    gate: 'skills.routing.min_confidence', apply_class: 'boot',
+    summary: 'ADR-2090 amendment: a judge pick whose confidence is below [skills.routing].min_confidence (a number in [0, 1]; 0 = off, the default) becomes `none` — nothing injected, outcome still routed, the log line carrying the floor and the pick it replaced. It distrusts low confidence and never trusts high confidence, and the value is fitted to one judge\'s score scale (0.31 for local laya) so it must be re-fitted per judge. Cascade-local answers carry no confidence and are never floored. BOOT-class: the entrypoint inlines it into the hook command and runtime-env.sh only when above 0, so off is byte-identical. Validator E085.' },
   { id: 'routing-teacher-labels', name: 'Routing teacher labels (PROPOSED)', layer: 'module',
     gate: 'skills.routing.label_log', apply_class: 'boot',
     summary: 'ADR-2110 (proposed): at Stop, config/hooks/routing-label-recorder.cjs writes one routing_labels row per real user turn — the prompt\'s LAN bge-small embedding (never its text), the skills the main model actually used, and the router\'s pick. Email-gateway turns are never embedded; an off-LAN embeddings URL is refused (E077). Off until the ADR is accepted: storing prompt embeddings changes the ADR-2090 retention contract. Boot registration is byte-identical when off.' },
@@ -495,6 +501,8 @@ function stateOf(manifest, entry) {
   const value = resolveGate(manifest, entry.gate);
   if (value === true) return 'on';
   if (value === false) return 'off';
+  // Numeric gates (skill-router-floor: a threshold where 0 means off).
+  if (typeof value === 'number') return value > 0 ? 'on' : 'off';
   // Mode-string gates (e.g. linked_data.viewer.mode, vault.tui): any mode other
   // than an explicit off-mode means the surface is active. Both spellings count
   // as off — "none" is the conventional disabled value for a mode string that

@@ -66,7 +66,7 @@ flowchart TD
 
 Since ADR-2196 no skill in the tree carries `not-installed` or `superseded`: a skill whose tool is
 missing is either baked (semgrep, gitleaks, trivy, jj) or deleted. `router-only` remains for index
-skills that sit behind another (`skill-router`, `browser-automation`), and `gate:` is the only way
+skills that sit behind another (`skill-router`), and `gate:` is the only way
 to ship a skill that is deliberately off (`payment-router`, gate off; `voyager-skill-library`,
 gate on).
 

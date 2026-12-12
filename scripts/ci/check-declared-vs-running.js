@@ -53,6 +53,8 @@ const ON_DEMAND = {
   // ADR-2149: ungated and opt-in, brought up and down from the host with
   // `./agentbox.sh isaac-sim up|down`; the manifest has no key that declares it.
   'isaac-sim-sidecar': 'opt-in sidecar started and stopped by hand (./agentbox.sh isaac-sim up|down)',
+  // ADR-2232: the gate only offers the skill; the GPU sidecar is brought up by hand.
+  'unsloth-sidecar': 'opt-in sidecar started and stopped by hand (./agentbox.sh unsloth up|down)',
 };
 
 /** Supervisor programs that run once and exit 0 by design: EXITED means it ran. */

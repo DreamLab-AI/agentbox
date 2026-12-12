@@ -31,7 +31,6 @@ reviewed, deployed code, or running a spec→design→TDD→review pipeline.
 
 - Full quality engineering with 34 agents, coverage gates, and defect prediction — use **visioncraft**.
 - GitHub-specific code-review swarms on PRs — use **github-code-review**.
-- Queen-led hive-mind / Byzantine consensus without a full dev lifecycle — use **hive-mind-advanced**.
 - PRD-to-documentation generation without the SPARC lifecycle — use **prd2build**.
 - Raw swarm-coordination primitives (quick mesh/star/ring, load balancing) without methodology overhead — use **swarm-advanced**.
 - Simple single-file changes that need no multi-phase orchestration — edit directly.

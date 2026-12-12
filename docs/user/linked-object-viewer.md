@@ -4,8 +4,8 @@
 > linked-data viewer (`[linked_data.viewer]`, PRD-006 §15/S12) — a read-only
 > web UI for agentbox's own emitted documents. Looking for browser
 > *automation* (navigating pages, screenshots, WebGPU testing)? That's the
-> external browsercontainer sidecar — see the `browser` / `browser-automation`
-> skills and [configuration.md](configuration.md#skills) `[skills.browser]`.
+> external browsercontainer sidecar — see the `browser` skill
+> and [configuration.md](configuration.md#skills) `[skills.browser]`.
 
 When the viewer slot is on, every JSON-LD document agentbox emits has a clickable URL. Point a browser tab at a pod resource, a credential, an agent-event stream, an MCP capability descriptor — anything PRD-006 emits — and you get an interactive view, with `@type`-dispatched panes, `@id`-following navigation, and copy-pasteable deeplinks. No backend coordination, no SDK, no per-deployment client. One URI, one renderer.
 

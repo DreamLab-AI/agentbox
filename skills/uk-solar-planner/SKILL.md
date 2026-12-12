@@ -1,6 +1,6 @@
 ---
 name: uk-solar-planner
-description: "Plan UK ground-mounted (utility-scale) solar farms end-to-end: site suitability, tilt and inter-row spacing, array capacity and annual yield, 3D layout with shadow review, generation forecasting, and DNO grid-connection feasibility. Use whenever a task involves a UK solar farm / solar site / ground-mount PV array — assessing a field or parcel for solar, sizing MW capacity, choosing panel tilt or row spacing, estimating kWh/yield or land use, visualising an array layout, checking inter-row shading, forecasting generation, or grid-connection pre-checks. UK-specific (latitude, ALC land grades, DNO); not for rooftop domestic PV or non-UK sites without adjustment."
+description: "Plan UK ground-mounted (utility-scale) solar farms end to end: site suitability, tilt and inter-row spacing, array capacity and annual yield, 3D layout with shadow review, generation forecasting and DNO grid-connection feasibility. Use whenever a task involves a UK solar farm, solar site or ground-mount PV array: assessing a field or parcel, sizing MW capacity, choosing tilt or row spacing, estimating yield or land use, visualising a layout, checking inter-row shading, or grid-connection pre-checks. UK-specific (latitude, ALC land grades, DNO); not for rooftop domestic PV or non-UK sites."
 ---
 
 # UK Ground-Mounted Solar Planner

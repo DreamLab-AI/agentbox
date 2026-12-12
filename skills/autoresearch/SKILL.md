@@ -1,6 +1,6 @@
 ---
 name: autoresearch
-description: "Runs an autonomous measure-mutate-repeat loop on code: tries a change, runs your benchmark, keeps what improves the metric and discards what does not, recording experiments in RuVector. Use when optimising latency, throughput, bundle size, GPU kernel time or accuracy iteratively, or for a benchmark sweep. Not web or literature research despite the name (deep-research), nor swarm profiling (performance-analysis)."
+description: "Runs an autonomous measure-mutate-repeat loop on code: tries a change, runs your benchmark, keeps what improves the metric and discards what does not, recording experiments in RuVector. Use when optimising latency, throughput, bundle size, GPU kernel time or accuracy iteratively, or for a benchmark sweep. Not web or literature research despite the name (deep-research)."
 args: <idea or metric to optimize>
 section: Research Workflows
 triggers:

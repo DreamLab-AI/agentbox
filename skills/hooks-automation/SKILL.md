@@ -29,7 +29,6 @@ configuration templates and Git hook scripts.
 - Full development pipelines with quality gates -- use `visioncraft` instead
 - Single-agent plan/memory/security-scan hooks -- use `lazy-fetch` instead (see Related Skills for the ownership split)
 - GitHub-specific CI/CD workflow authoring -- use a GitHub workflow-automation skill instead
-- Standalone performance profiling -- use a performance-analysis skill instead
 
 ## Prerequisites
 

@@ -81,5 +81,4 @@ The full catalogs and workflows are in [`references/reference.md`](references/re
 
 - **browser** — canonical sidecar path (chrome-devtools-mcp SSE). Owns the shared
   sidecar setup block; start here for ordinary browser automation.
-- **browser-automation** — meta skill routing to the right browser tool.
 - **host-webserver-debug** — HTTPS bridge for Docker-to-host servers.

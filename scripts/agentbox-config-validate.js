@@ -1464,10 +1464,30 @@ if (ldEnabled) {
   }
   const sso = (manifest.features || {}).sovereign_system_one || {};
   const timeout = typeof rt.timeout_ms === 'number' ? rt.timeout_ms : 4000;
-  if (rt.router === 'jev' && sso.enabled && sso.engine === 'openjev' && timeout < 6000) {
+  // The judge is the openjev façade either directly (ADR-2094 gate) or behind the vendor-slot
+  // proxy on the laya backend (ADR-2139), whose façade engine is the same key.
+  const slot = manifest.system_one || {};
+  const viaSlot = slot.enabled === true && (slot.backend === 'laya' || slot.backend === undefined);
+  if (rt.router === 'jev' && (sso.enabled || viaSlot) && sso.engine === 'openjev' && timeout < 6000) {
     warnings.push({
       code: 'W074',
       message: `W074: [skills.routing].timeout_ms=${timeout} but the routing judge is the local openjev engine (measured p50 4.9 s) — most hook calls will time out and inject nothing; raise timeout_ms to >= 6000${rt.cascade ? '' : ' and consider cascade = true'} (ADR-2095)`,
+    });
+  }
+}
+
+// ─── E085: the routing confidence floor (ADR-2090 amendment) ─────────────────
+//
+// E085 — [skills.routing].min_confidence must be a number in [0, 1]; 0 is off. The value is
+//         fitted to one judge's score scale, so an out-of-range value would silently floor
+//         every pick (above 1) or mean nothing (below 0).
+{
+  const rt = (manifest.skills || {}).routing || {};
+  if (rt.min_confidence !== undefined
+      && !(typeof rt.min_confidence === 'number' && rt.min_confidence >= 0 && rt.min_confidence <= 1)) {
+    errors.push({
+      code: 'E085',
+      message: `E085: [skills.routing].min_confidence must be a number in [0, 1] (got ${JSON.stringify(rt.min_confidence)}); 0 turns the floor off — ADR-2090 amendment`,
     });
   }
 }

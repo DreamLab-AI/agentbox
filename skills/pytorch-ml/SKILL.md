@@ -1,6 +1,6 @@
 ---
 name: pytorch-ml
-description: "Trains and fine-tunes PyTorch models on CUDA GPUs: nn.Module design, training loops, Dataset and DataLoader, AMP mixed precision, checkpointing, transfer learning from torchvision. Use for 'train a PyTorch model', '.to(device)', 'fine-tune ResNet', 'CUDA out of memory during training' or adding autocast and GradScaler. Not for custom CUDA kernels (cuda), Stable Diffusion or FLUX generation (comfyui), notebook exploration (jupyter-notebooks) or AgentDB RL plugins (agentdb-advanced)."
+description: "Trains and fine-tunes PyTorch models on CUDA GPUs: nn.Module design, training loops, Dataset and DataLoader, AMP mixed precision, checkpointing, transfer learning from torchvision. Use for 'train a PyTorch model', '.to(device)', 'fine-tune ResNet', 'CUDA out of memory during training' or adding autocast and GradScaler. Not for custom CUDA kernels (cuda), Stable Diffusion or FLUX generation (comfyui), notebook exploration (jupyter-notebooks) or AgentDB RL plugins (agentdb)."
 gate: skills.data_science.pytorch
 ---
 
@@ -11,7 +11,7 @@ Complete machine learning environment with PyTorch, CUDA, and the data science s
 ## When Not To Use
 
 - Custom CUDA kernel development and GPU profiling — use the **cuda** skill instead
-- AgentDB reinforcement learning plugins — use **agentdb-advanced** (RL Plugins section) instead
+- AgentDB reinforcement learning plugins — use **agentdb** (RL plugins reference) instead
 - Interactive data exploration in notebooks — use **jupyter-notebooks** instead
 - AI image generation (Stable Diffusion, FLUX) — use **comfyui** instead
 

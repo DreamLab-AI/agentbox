@@ -11,12 +11,12 @@
   },
   "qe-fleet": {
     "tools": ["agentic-qe", "aqe", "chromium"],
-    "skills": ["visioncraft", "browser-automation", "browser", "chrome-cdp"],
+    "skills": ["visioncraft", "browser", "chrome-cdp"],
     "env": ["DISPLAY", "SCREENSHOT_DIR"]
   },
   "nagual-qe": {
     "tools": ["nagual-qe", "agentic-qe", "aqe"],
-    "skills": ["browser-automation", "visioncraft"],
+    "skills": ["browser", "visioncraft"],
     "env": ["NAGUAL_API_KEY", "NAGUAL_BASE_URL"]
   },
   "rust-builder": {

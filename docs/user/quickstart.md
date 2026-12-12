@@ -208,6 +208,51 @@ updates the source manifest; rebuild to persist that selection in the image.
 `./agentbox.sh systemone proxy` shows counters and bounded request metadata logs.
 See [ADR-2139](../adr/ADR-2139-system-one-judge-as-a-vendor-slot.md).
 
+### Skill routing on the local openjev engine (runbook)
+
+The skill router dials the loopback proxy, and `[system_one].backend = "laya"` sends it to
+the façade at `systemone:8097`. Which engine answers there is the façade's own setting, chosen
+in `.env`, not in `agentbox.toml`. The route this runbook switches on is the BM25 cascade in
+front of the openjev judge (ADR-2095 addendum): recorded 86.0% on the 86 cases against 88.4%
+for openjev alone, with the hook budget raised to cover openjev's p50 of 4,937 ms. It is
+zero-egress. It is not yet measured on the 205-case set, so measure it (step 6) before relying on it.
+
+Run these on the HOST, in the agentbox checkout (never from inside the container):
+
+1. The config is already in `agentbox.toml` with `cascade = false`, `timeout_ms = 4000` and `min_confidence = 0`;
+   those two are flipped at step 5, never earlier, so the cascade is never in front of laya. Validate it:
+   `node scripts/agentbox-config-validate.js agentbox.toml`. Nothing is running differently yet.
+2. Add to `.env` (the engine selection is sticky only there; a command-line variable reverts to laya on the next `compose up`):
+   ```
+   SSO_ENGINE_URL=http://127.0.0.1:8099
+   SSO_MODEL=openjev
+   ```
+3. Build and start the engine (first build is slow; the weights are about 8.5 GiB on the `openjev-models` volume).
+   `up --force-recreate` recreates `systemone` too, because openjev shares its network namespace, so the façade is briefly down:
+   ```
+   C=docker-compose.system-one.yml
+   docker compose --project-name agentbox -f $C --profile openjev up -d --build --force-recreate
+   ```
+4. Verify the façade is on openjev and healthy (the symptom of a silent revert is `laya-typed-decisions`):
+   ```
+   curl -s http://localhost:8097/health | jq '{status, model, engine, scores: .capabilities.scores_options_independently}'
+   docker exec openjev curl -s http://127.0.0.1:8099/health | jq .
+   ```
+   Expect `model` `openjev`, `engine.status` `ok`, `engine.cpu_fallback` `false` and `scores` `true`
+   (laya reads `false`). Do not use `./agentbox.sh systemone health` for this: it probes laya's loopback :8098 only.
+5. Only now edit `agentbox.toml`: `[skills.routing] cascade = true`, `timeout_ms = 8000`, and `[features.sovereign_system_one].engine = "openjev"` (so W074 and the docs agree with what runs). Then restart the agentbox container (BOOT-class: the entrypoint re-inlines the cascade and the budget into the registered hook command and `runtime-env.sh`).
+6. Measure, from inside the agentbox container, in a scratch directory, on the 205 cases and both halves:
+   ```
+   node scripts/skill-route-score.mjs --skills skills --cases tests/system-one/routing-cases.json --timeout-ms 12000 --out <dir>/openjev-run1.json -q
+   ```
+   Add `--cases` ranges `#0:86`, `#86:184`, `#184:205` for the sets. The scorer sends no cascade (it sets `AGENTBOX_SKILL_ROUTE_CASCADE=0`), so this measures openjev alone; for the cascade add an env wrapper, or read the hook log (`~/.claude/skill-route.jsonl`: `cascade` is `local` or `escalated`).
+
+Revert if openjev alone scores below 76% of 205 on the 205-case set (the recorded 88.4% minus a margin for the larger, harder set; laya is at 54-55%), if the cascade route scores below 70%, or if the median hook time on escalated turns exceeds 6 s in the log. The recorded figures are 86.0% for the cascade and 88.4% alone on 86 cases.
+
+Failure modes. If the config lands before the container is up, the façade is still on laya, so routing keeps working on laya with the cascade in front; nothing fails. If `.env` points at 8099 but openjev is down, the façade's engine calls fail: the proxy returns an error, the hook records `failed` (`http-5xx`, or `timeout` after 8 s) and injects nothing, and the turn proceeds on the always-loaded skill descriptions. Cascade-local answers still inject. Nothing blocks the turn.
+
+Rollback: remove the two `.env` lines, `docker compose --project-name agentbox -f $C up -d --force-recreate systemone` (laya again), and in `agentbox.toml` set `[features.sovereign_system_one].engine` back to `"laya"`, `cascade = false` and `timeout_ms = 4000`, then restart the agentbox container. `docker compose ... --profile openjev down` stops openjev; the weights volume survives.
+
 ## 2. Build The Image
 
 Agentbox is built with Nix (a reproducible package manager). The `flake.nix` file composes packages, skills and toolchains into a Docker image based on your manifest — no Dockerfile, no layer drift between rebuilds. `nix build .#runtime` produces a [nix2container](https://github.com/nlewo/nix2container) OCI manifest at `./result`; the runtime exposes a `copyToDockerDaemon` helper that loads the image into the local Docker daemon via skopeo (no intermediate tarball, no layer copies).

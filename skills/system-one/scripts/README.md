@@ -40,8 +40,8 @@ biased upward — it is reported separately and excluded from headline figures.
 
 Two labels have been corrected by measurement rather than assumption: the
 client-handover item is a genuine dual-skill request, and the browser items were
-relabelled to `browser-automation` on operator policy after the judge picked it over the
-label. **A disagreement between the judge and a label is not automatically a model
+labelled `browser-automation` on operator policy after the judge picked it over the
+label, and relabelled back to `browser` on 2026-12-12 when that router was folded into it. **A disagreement between the judge and a label is not automatically a model
 error** — check the label first.
 
 ## The runtime path is measured separately

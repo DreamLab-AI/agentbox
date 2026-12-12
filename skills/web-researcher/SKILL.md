@@ -1,20 +1,7 @@
 ---
 name: web-researcher
 authority_class: recoverable   # REC-6: read-only research; proceeds without an escalation wait
-description: >
-  Multi-source web research via the web-researcher-mcp Go server — you pick the
-  search ENGINE and the trusted SOURCES, and every citation is a real, checkable
-  link. Covers web/image/news/academic/patent search, full-page scraping
-  (PDF/DOCX/PPTX/YouTube/HN), domain search (clinical/legal/econ),
-  citation-integrity (verify/audit/archive/format bibliography), and session
-  export. LENSES restrict results to trusted domains (academic, clinical, legal,
-  finance, government, journalism, devops, docs); pluggable backends (Google
-  PSE/Brave/Serper/SearXNG/SearchAPI/Exa) with DuckDuckGo fallback. Use for
-  reputation-attached research needing verifiable citations — the open,
-  auditable, private counterpart to perplexity-research (fast closed synthesis).
-  NOT for quick uncited lookups (use perplexity/ceramic), interactive browser
-  flows or JS-rendered pages (headless scrape tier DISABLED here → delegate to
-  `browser`), grounding in our own ontology (ontology-augment), or auditing a finished document's citations (citation-audit).
+description: "Multi-source web research through the web-researcher MCP server, where you pick the search engine and the trusted sources and every citation is a real, checkable link: web, image, news, academic, patent, clinical, legal and economic search, full-page scraping (PDF, DOCX, YouTube), citation checks (verify, audit, archive, format a bibliography) and session export. Use for research needing verifiable citations. Not for quick uncited lookups (ceramic-search, perplexity-research), interactive or JS-rendered pages (browser) or auditing a finished document's citations (citation-audit)."
 version: 1.50.3
 triggers:
   - /research

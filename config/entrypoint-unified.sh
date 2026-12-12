@@ -2845,6 +2845,18 @@ _SR_BYPASS_EXPORT=""
 _SR_SCOPE="$(_ab_toml_val skills.routing scope)"
 _SR_SCOPE_EXPORT=""
 [ "$_SR_SCOPE" = "all" ] && _SR_SCOPE_EXPORT="export AGENTBOX_SKILL_ROUTE_SCOPE=all"
+# ADR-2090 amendment: the confidence floor. Projected only when it is a number in (0, 1]; 0, unset
+# or junk leaves the hook command byte-identical and runtime-env.sh with only a comment line.
+_SR_MIN_CONFIDENCE="$(_ab_toml_val skills.routing min_confidence)"
+# The value is written unquoted into a file every shell sources. Only the characters of a number
+# are let through, and what is written is awk's own rendering of it, never the input text. An
+# exponent form (5e-1 is a valid TOML float) is normalised, so the hook and /route agree.
+case "$_SR_MIN_CONFIDENCE" in
+  ''|*[!0-9.eE+-]*) _SR_MIN_CONFIDENCE="" ;;
+  *) _SR_MIN_CONFIDENCE="$(awk -v v="$_SR_MIN_CONFIDENCE" 'BEGIN{ if (v ~ /^[0-9]*[.]?[0-9]+([eE][+-]?[0-9]+)?$/ && v+0 > 0 && v+0 <= 1) printf "%.6g", v+0 }')" ;;
+esac
+_SR_MINCONF_EXPORT=""
+[ -z "$_SR_MIN_CONFIDENCE" ] || _SR_MINCONF_EXPORT="export AGENTBOX_SKILL_ROUTE_MIN_CONFIDENCE=$_SR_MIN_CONFIDENCE"
 _SR_CASCADE_EXPORTS=""
 if [ "$_SR_CASCADE" = "1" ]; then
   _SR_CASCADE_EXPORTS="export AGENTBOX_SKILL_ROUTE_CASCADE=1
@@ -2867,7 +2879,7 @@ if [ "$_SR_ROUTER" = "jev" ] && [ "$_SR_HOOK" = "1" ] \
   SR_HOOK="$_SR_HOOK_FILE" SETTINGS="$_CLAUDE_SETTINGS" SR_MODEL="$_SR_MODEL" \
   SR_API="$_SSO_API" SR_PROXY="$_SR_PROXY" \
   SR_TIMEOUT="$_SR_TIMEOUT" SR_MIN_CHARS="$_SR_MIN_CHARS" \
-  SR_CASCADE="$_SR_CASCADE" SR_CASCADE_CUTOFF="$_SR_CASCADE_CUTOFF" \
+  SR_CASCADE="$_SR_CASCADE" SR_CASCADE_CUTOFF="$_SR_CASCADE_CUTOFF" SR_MIN_CONFIDENCE="$_SR_MIN_CONFIDENCE" \
   SR_LABEL_LOG="$_SR_LABEL_LOG" SR_BYPASS="$_SR_BYPASS" SR_SCOPE="$_SR_SCOPE" node <<'SRJS' || true
 const fs = require('fs');
 const f = process.env.SETTINGS, hook = process.env.SR_HOOK;
@@ -2884,6 +2896,8 @@ const pfx = `AGENTBOX_SKILL_ROUTER=jev AGENTBOX_SKILL_ROUTE_MODEL=${process.env.
   (process.env.SR_CASCADE === '1'
     ? ` AGENTBOX_SKILL_ROUTE_CASCADE=1 AGENTBOX_SKILL_ROUTE_CASCADE_CUTOFF=${Number(process.env.SR_CASCADE_CUTOFF) || 0.3718}`
     : '') +
+  // ADR-2090 amendment: the confidence floor. Absent when 0/unset, so the command is unchanged.
+  (process.env.SR_MIN_CONFIDENCE ? ` AGENTBOX_SKILL_ROUTE_MIN_CONFIDENCE=${Number(process.env.SR_MIN_CONFIDENCE) || 0}` : '') +
   // ADR-2192: the hook offers the whole baked tree. Absent for the registered set.
   (process.env.SR_SCOPE === 'all' ? ' AGENTBOX_SKILL_ROUTE_SCOPE=all' : '') +
   // ADR-2110 (proposed): hashed session tag on log lines, for the label join. Absent when off.
@@ -4214,6 +4228,8 @@ export AGENTBOX_SKILL_ROUTE_MIN_CHARS="${_SR_MIN_CHARS:-24}"
 $_SSO_EXPORTS
 # ADR-2095 addendum: the local routing cascade, only when [skills.routing].cascade.
 $_SR_CASCADE_EXPORTS
+# ADR-2090 amendment: the confidence floor, only when [skills.routing].min_confidence is in (0, 1].
+$_SR_MINCONF_EXPORT
 # ADR-2090: per-project routing bypass, only when [skills.routing].bypass_projects lists one.
 $_SR_BYPASS_EXPORT
 # ADR-2192: the hook's candidate scope, only when [skills.routing].scope = "all".

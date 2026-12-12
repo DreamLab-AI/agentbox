@@ -124,7 +124,6 @@ wasm-pack build --target web --release
 ## Related Skills
 
 - `rust-development` - Rust toolchain and patterns
-- `performance-analysis` - Profiling and optimization
 - `browser` - Visual testing of graphics output
 
 ## References

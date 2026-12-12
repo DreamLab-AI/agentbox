@@ -181,4 +181,3 @@ Combine with:
 - `perplexity-research`: Cross-reference Reddit discussions with broader web research
 - `gemini-url-context`: Expand URLs shared in Reddit posts
 - `report-builder`: Generate trend analysis reports from subreddit data
-- `linkedin`: Compare professional profiles discussed on Reddit

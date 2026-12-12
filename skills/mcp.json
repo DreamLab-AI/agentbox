@@ -203,22 +203,6 @@
       "x-agentbox-managed-by": "reference",
       "x-agentbox-note": "skill-local mcp-server (needs GOOGLE_API_KEY) — not boot-projected"
     },
-    "linkedin": {
-      "command": "uvx",
-      "args": [
-        "linkedin-scraper-mcp"
-      ],
-      "type": "stdio",
-      "env": {
-        "TIMEOUT": "${LINKEDIN_TIMEOUT}",
-        "DISPLAY": ":1"
-      },
-      "description": "LinkedIn profile, job, company scraping and messaging via browser automation",
-      "protocol": "stdio",
-      "version": "1.0.0",
-      "x-agentbox-managed-by": "reference",
-      "x-agentbox-note": "uvx network installer — not registrable offline"
-    },
     "reddit": {
       "command": "npx",
       "args": [

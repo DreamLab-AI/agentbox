@@ -13,7 +13,7 @@ version: 0.1.0
 related_skills:
   - codeact
   - voyager-skill-library
-  - agentdb-memory-patterns
+  - agentdb
 depends_on_mcps:
   - code-interpreter  # for ExecutionTrace evidence
 ---
@@ -86,7 +86,7 @@ ADR-015).
 
 - `expel-distil` (crate `services/agentbox-ops`) — post-task handler implementation.
 - `skills/voyager-skill-library/SKILL.md` — Phase 2 verified skill library.
-- `skills/agentdb-memory-patterns/SKILL.md` — memory_type discriminator details.
+- `skills/agentdb/references/khive-learnings.md` — memory_type discriminator details.
 - `ontology/code-harness.ttl` — OWL2 class declarations.
 - `docs/developer/code-harness-multi-tier-memory.md` — namespace / class table.
 - `docs/archive/adr/ADR-019-experiential-skill-learning.md` — canonical decision.

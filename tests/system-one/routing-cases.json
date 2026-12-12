@@ -48,6 +48,63 @@
         }
       ],
       "note": "1 of 7 disputed labels was a corpus error; 6 were judge errors. The corpus is self-authored by the estate that runs the router."
+    },
+    "relabel-2026-12-12": {
+      "method": "skills removed or folded on 2026-12-12 (bencium-code-conventions, hive-mind-advanced, linkedin, performance-analysis; agentdb-advanced, agentdb-memory-patterns, agentdb-vector-search into agentdb; browser-automation into browser); each case that expected one was relabelled to its successor or to none on the merits",
+      "relabelled": [
+        {
+          "index": 13,
+          "from": "browser",
+          "to": "browser",
+          "note": "rationale only"
+        },
+        {
+          "index": 14,
+          "from": "browser",
+          "to": "browser",
+          "note": "rationale only"
+        },
+        {
+          "index": 71,
+          "from": "hive-mind-advanced",
+          "to": "none"
+        },
+        {
+          "index": 86,
+          "from": "agentdb-advanced",
+          "to": "agentdb"
+        },
+        {
+          "index": 87,
+          "from": "agentdb-memory-patterns",
+          "to": "agentdb"
+        },
+        {
+          "index": 88,
+          "from": "agentdb-vector-search",
+          "to": "agentdb"
+        },
+        {
+          "index": 94,
+          "from": "bencium-code-conventions",
+          "to": "none"
+        },
+        {
+          "index": 121,
+          "from": "linkedin",
+          "to": "none"
+        },
+        {
+          "index": 125,
+          "from": "performance-analysis",
+          "to": "none"
+        },
+        {
+          "index": 168,
+          "from": "performance-analysis",
+          "to": "swarm-advanced"
+        }
+      ]
     }
   },
   "cases": [
@@ -158,7 +215,7 @@
     {
       "prompt": "Which of the browser tools should I be using for this job? I genuinely don't know where to start.",
       "expected_skill": "browser",
-      "rationale": "browser is the entry point for all browser work; browser-automation is a router-only index behind it, never offered on its own.",
+      "rationale": "browser is the entry point for all browser work, and its references/tool-choice.md holds the tool-choice table (the former browser-automation router was folded into it on 2026-12-12).",
       "class": "near-neighbour",
       "provenance": "directory-derived",
       "late_discriminative": false
@@ -166,7 +223,7 @@
     {
       "prompt": "Take a screenshot of the staging login page and fill in the demo credentials for me.",
       "expected_skill": "browser",
-      "rationale": "browser is the entry point for all browser work; browser-automation is a router-only index behind it, never offered on its own.",
+      "rationale": "browser is the entry point for all browser work, and its references/tool-choice.md holds the tool-choice table (the former browser-automation router was folded into it on 2026-12-12).",
       "class": "boundary",
       "provenance": "directory-derived",
       "late_discriminative": false
@@ -621,9 +678,9 @@
     },
     {
       "prompt": "I want the agents to reach Byzantine consensus on the design before any of them commit to code.",
-      "expected_skill": "hive-mind-advanced",
-      "rationale": "Consensus-driven decisions with a queen-led hierarchy is hive-mind-advanced, the other half of the swarm pair.",
-      "class": "near-neighbour",
+      "expected_skill": "none",
+      "rationale": "Relabelled 2026-12-12 when hive-mind-advanced was removed: queen-led Byzantine consensus before coding looks like swarm territory, but swarm-advanced's description covers parallel-stream coordination and fault tolerance, not consensus voting, so no remaining skill owns it.",
+      "class": "boundary",
       "provenance": "directory-derived",
       "late_discriminative": false
     },
@@ -741,24 +798,24 @@
     },
     {
       "prompt": "Sync our AgentDB instances across three nodes over QUIC and shard the collections by tenant.",
-      "expected_skill": "agentdb-advanced",
-      "rationale": "Cross-node QUIC sync and sharding are agentdb-advanced's stated scope; agentdb-vector-search and agentdb-memory-patterns both exclude distributed sync.",
+      "expected_skill": "agentdb",
+      "rationale": "Relabelled 2026-12-12 (agentdb-advanced folded into agentdb): QUIC sync and sharding of AgentDB instances is the standalone AgentDB package's scope; estate memory work would go to the memory_* tools instead.",
       "class": "near-neighbour",
       "provenance": "directory-derived",
-      "late_discriminative": true
+      "late_discriminative": false
     },
     {
       "prompt": "Give our support chatbot long-term memory in AgentDB, with consolidation of old sessions into summaries.",
-      "expected_skill": "agentdb-memory-patterns",
-      "rationale": "Persistent conversation memory and consolidation for a chat system is the 'stateful agents, chat systems' row; not vector-search tuning (agentdb-vector-search).",
+      "expected_skill": "agentdb",
+      "rationale": "Relabelled 2026-12-12 (agentdb-memory-patterns folded into agentdb): the prompt names AgentDB explicitly, so the AgentDB skill applies; without that name it would be estate memory (memory_* tools), not this skill.",
       "class": "near-neighbour",
       "provenance": "directory-derived",
       "late_discriminative": false
     },
     {
       "prompt": "Our local AgentDB RAG index has passed four million vectors and queries are slow; tune HNSW and quantisation.",
-      "expected_skill": "agentdb-vector-search",
-      "rationale": "Scaling to millions of vectors and HNSW/quantisation tuning is agentdb-vector-search; not distributed sync (agentdb-advanced).",
+      "expected_skill": "agentdb",
+      "rationale": "Relabelled 2026-12-12 (agentdb-vector-search folded into agentdb): HNSW and quantisation tuning of a local AgentDB index is agentdb's scope.",
       "class": "near-neighbour",
       "provenance": "directory-derived",
       "late_discriminative": false
@@ -805,9 +862,9 @@
     },
     {
       "prompt": "This is my own repo, I'm Bence. Scaffold the new settings module the way I normally lay out my projects.",
-      "expected_skill": "bencium-code-conventions",
-      "rationale": "The skill applies only when the user identifies the repository as Bence's own; the identity is stated here.",
-      "class": "single",
+      "expected_skill": "none",
+      "rationale": "Relabelled 2026-12-12 when bencium-code-conventions was removed: scaffolding a module in the user's usual layout looks like a conventions skill's territory, but no remaining skill covers it and a capable assistant follows the repo's own layout.",
+      "class": "boundary",
       "provenance": "directory-derived",
       "late_discriminative": false
     },
@@ -1021,11 +1078,11 @@
     },
     {
       "prompt": "Find recruiters at Graphcore on LI and draft a short connection note to the two most relevant.",
-      "expected_skill": "linkedin",
-      "rationale": "Profile search and messaging on LinkedIn is the linkedin row; generic page fetching would be browser.",
-      "class": "single",
+      "expected_skill": "none",
+      "rationale": "Relabelled 2026-12-12 when linkedin was removed: LinkedIn recruiter search and messaging has no remaining skill; browser drives pages generally but its description does not claim this task.",
+      "class": "boundary",
       "provenance": "directory-derived",
-      "late_discriminative": true
+      "late_discriminative": false
     },
     {
       "prompt": "Port our Three.js product viewer to the Quest 3 with passthrough and hand tracking.",
@@ -1053,16 +1110,16 @@
     },
     {
       "prompt": "Our eight-agent swarm has slowed to a crawl. Find which agent or channel is the bottleneck.",
-      "expected_skill": "performance-analysis",
-      "rationale": "Profiling a slow Claude Flow swarm is performance-analysis; GPU kernel profiling would be cuda.",
-      "class": "near-neighbour",
+      "expected_skill": "none",
+      "rationale": "Relabelled 2026-12-12 when performance-analysis was removed: finding WHICH agent or channel is the bottleneck is measurement and profiling, which no remaining skill owns (cuda is for GPU kernels, autoresearch for benchmark loops). Contrast case 168, which asks a topology and concurrency CONFIGURATION question that swarm-advanced's adaptive-topology scope answers.",
+      "class": "boundary",
       "provenance": "directory-derived",
       "late_discriminative": false
     },
     {
       "prompt": "The weekly podcast job landed nothing in the evidence ledger this week. Debug the cron and promote what's waiting.",
       "expected_skill": "podcast-knowledge-ingest",
-      "rationale": "The standing weekly pipeline and ledger promotion are podcast-knowledge-ingest; a backfill would be podcast-bulk-ingest.",
+      "rationale": "The standing weekly pipeline and ledger promotion are podcast-knowledge-ingest; a one-off backfill would be youtube-transcript-archiver (podcast-bulk-ingest folded into it 2026-12-12).",
       "class": "near-neighbour",
       "provenance": "directory-derived",
       "late_discriminative": false
@@ -1222,7 +1279,7 @@
     {
       "prompt": "Archive every talk on this conference's YouTube channel as markdown transcripts with the links they mention.",
       "expected_skill": "youtube-transcript-archiver",
-      "rationale": "Batch channel transcripts as standalone notes is the archiver; feeding them into the ontology would be podcast-bulk-ingest.",
+      "rationale": "Batch channel transcripts as standalone notes is the archiver; feeding them into the ontology would be podcast-knowledge-ingest.",
       "class": "near-neighbour",
       "provenance": "directory-derived",
       "late_discriminative": false
@@ -1397,8 +1454,8 @@
     },
     {
       "prompt": "Our swarm keeps timing out; is the mesh topology the problem, and what concurrency should we use?",
-      "expected_skill": "performance-analysis",
-      "rationale": "Sounds like swarm setup, but tuning topology and concurrency on a slow swarm is performance-analysis.",
+      "expected_skill": "swarm-advanced",
+      "rationale": "Relabelled 2026-12-12 when performance-analysis was removed: choosing a mesh topology and concurrency for a swarm that keeps timing out is a swarm configuration question, swarm-advanced's adaptive-topology scope. Contrast case 125, which asks for profiling to locate a bottleneck and has no owner.",
       "class": "near-neighbour",
       "provenance": "directory-derived",
       "late_discriminative": false
