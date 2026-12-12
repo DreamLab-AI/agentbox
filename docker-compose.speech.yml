@@ -14,7 +14,7 @@ services:
     shm_size: 2gb
     environment:
       ASR_MODEL: ${ASR_MODEL:-nvidia/nemotron-3.5-asr-streaming-0.6b}
-      ASR_LANGUAGE: ${ASR_LANGUAGE:-auto}
+      ASR_LANGUAGE: ${ASR_LANGUAGE:-en-GB}
       ASR_LOOKAHEAD_TOKENS: ${ASR_LOOKAHEAD_TOKENS:-3}
       HF_HOME: /models/huggingface
       TRANSFORMERS_CACHE: /models/huggingface

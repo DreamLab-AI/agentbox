@@ -40,8 +40,11 @@ def test_incremental_web_contract():
     with patch.object(server.TTSModel, 'load_model', return_value=FakeModel()), TestClient(server.app) as client:
         with client.websocket_connect('/api/tts_streaming?voice=alba') as ws:
             assert msgpack.unpackb(ws.receive_bytes())['type'] == 'Ready'
-            ws.send_bytes(msgpack.packb({'type': 'Text', 'text': 'Hello.'}))
+            # One stripped word per message, as the web backend sends them.
+            ws.send_bytes(msgpack.packb({'type': 'Text', 'text': 'Hello'}))
+            ws.send_bytes(msgpack.packb({'type': 'Text', 'text': 'there.'}))
             ws.send_bytes(msgpack.packb({'type': 'Eos'}))
-            assert msgpack.unpackb(ws.receive_bytes())['type'] == 'Text'
+            text = msgpack.unpackb(ws.receive_bytes())
+            assert text['type'] == 'Text' and text['text'] == 'Hello there.'
             audio = msgpack.unpackb(ws.receive_bytes())
             assert audio['type'] == 'Audio' and len(audio['pcm']) == 1920

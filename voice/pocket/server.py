@@ -227,7 +227,12 @@ async def streaming(ws: WebSocket):
                 return
             if message['type'] != 'Text':
                 raise ValueError('Only Text and Eos messages supported')
-            buffer += message['text']
+            # The web backend sends one stripped word per message, so the
+            # space between words has to be put back here.
+            word = message['text']
+            if buffer and word and not buffer[-1].isspace() and not word[0].isspace():
+                buffer += ' '
+            buffer += word
             if len(buffer) > 160 or re.search(r'[.!?]\s*$', buffer):
                 await queue.put(buffer)
                 buffer = ''

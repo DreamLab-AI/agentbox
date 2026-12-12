@@ -96,19 +96,26 @@ def test_marker_echo_follows_the_last_word_while_the_client_is_connected():
     stop = threading.Event()
     worker = threading.Thread(target=server._run_recognizer, args=(chunks, out.put, stop), daemon=True)
     worker.start()
-    for _ in TOKENS_PER_CHUNK:
-        chunks.put(np.zeros(4000, dtype=np.float32))
+    # Each chunk carries the Step for its audio, as the socket handler sends it.
+    for index, _ in enumerate(TOKENS_PER_CHUNK):
+        # The last chunk's Step reports a pause, as it does once the speaker stops.
+        pause = 0.95 if index == len(TOKENS_PER_CHUNK) - 1 else 0.02
+        chunks.put((np.zeros(4000, dtype=np.float32), [{"type": "Step", "step_idx": index, "prs": [0.0, 0.0, pause]}]))
     chunks.put({"type": "Marker", "id": 7})
 
     # The stream is still open (no None queued): this is the live session.
-    words = []
+    seen = []
     while True:
         message = out.get(timeout=5)
         if message["type"] == "Marker":
             break
-        assert message["type"] == "Word", message
-        words.append(message["text"])
-    assert "".join(words) == "Show callers of main."
+        seen.append(message["text"] if message["type"] == "Word" else message["step_idx"])
+    # Whole words, one per message, although the model decodes "call" + "ers"
+    # and " main" + "." as separate pieces. A Step is reported only once the
+    # model has processed its chunk, and the Step that reports the pause comes
+    # after the last word, so a client that starts its reply on the pause
+    # already has the whole transcript.
+    assert seen == [0, "Show", 1, "callers", "of", "main.", 2]
     assert message == {"type": "Marker", "id": 7}
 
     chunks.put(None)  # client disconnects
