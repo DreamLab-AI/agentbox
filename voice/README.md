@@ -51,9 +51,11 @@ unified speech plane (on visionclaw_network)
 | `unmute-override.yml` | Runtime overrides for shared speech, LLM = tab0-bridge, `KYUTAI_LLM_API_KEY=${BRIDGE_TOKEN}`, and traefik off :80. |
 | `nemotron/` | Nemotron 3.5 cache-aware streaming ASR image and compatibility service. |
 | `pocket/` | Pinned CPU Pocket TTS image, service API, cancellation patch and contract tests. |
+| `piper/` | Trial GPU Piper TTS image: third-party Piper voices (`<name>.onnx` + `<name>.onnx.json`) behind the Pocket HTTP/WS contract, resampled to 24 kHz. Bakes `jarvis-high`; more voices go in the `agentbox-piper-voices` volume. `bench.py` measures time to first audio. |
 | `ming/` | Experimental Ming-3.0 (SGLang-Omni) speech image, built on the published `hongccc/sglang-omni` image. |
 | `../docker-compose.speech.yml` | Unified Nemotron ASR + Pocket TTS plane, started with core AgentBox. |
 | `../docker-compose.speech-ming.yml` | Additive, profile-gated Ming-3.0 candidate (separate project, one GPU, one profile at a time). Not part of `agentbox.sh up`; promote over Nemotron/Pocket only if it measures faster. |
+| `../docker-compose.speech-piper.yml` | Additive Piper TTS trial (`piper-tts:8000`, host `127.0.0.1:8899`, GPU 0 via `PIPER_GPU`, `PIPER_DEVICE=cuda\|cpu\|race`; `race` loads the voice on both and serves the opening sentence from whichever finishes first). Separate project, started by `agentbox.sh voice up` when `VOICE_TTS_ENGINE=piper`, not by `agentbox.sh up`. `/health` reports the device the model really loaded on. |
 | `../docker-compose.voice.yml` | The Caddy console sidecar service (browsercontainer pattern). |
 
 The Kyutai Unmute fork itself is **not vendored** (26 GB, its own `.git`, an
@@ -88,6 +90,7 @@ still starts, while `/embed` and `/api` remain unavailable.
 |---|---|---|
 | `VOICE_UNMUTE_DIR` | `../voice-stack/unmute` (rel. to the agentbox checkout) | Source checkout used to build the web client and backend. |
 | `VOICE_HOST_ROOT` | `/mnt/mldata/githubs/AR-AI-Knowledge-Graph` | **Host** path mapping to the container's `~/workspace/project`. Every compose bind SOURCE resolves on the host daemon; override if your checkout is elsewhere. |
+| `VOICE_TTS_ENGINE` | `piper` | Speech sidecar the web backend talks to: `piper` (`piper-tts`, GPU Piper voices, started by `voice up` from `docker-compose.speech-piper.yml`) or `pocket` (`pocket-tts`, shared CPU plane). Also selects the mounted voice list, `voice/<engine>/voices.yaml`. |
 | `BRIDGE_TOKEN` | *(unset)* | Bearer the web backend presents to tab0-bridge (`KYUTAI_LLM_API_KEY`). Must match the bridge's token once it enforces global auth (Part A finding 1). |
 
 > **Host-path note.** The docker CLI here drives the **host** daemon, so every

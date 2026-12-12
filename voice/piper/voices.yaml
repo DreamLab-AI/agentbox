@@ -1,0 +1,5 @@
+- name: Jarvis
+  good: true
+  source:
+    source_type: file
+    path_on_server: jarvis-high

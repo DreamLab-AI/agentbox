@@ -1,0 +1,57 @@
+# Piper speech sidecar (trial, additive): third-party Piper voices on a GPU,
+# behind the same HTTP/WS contract as pocket-tts. It does NOT replace or modify
+# the shared speech plane in docker-compose.speech.yml.
+#
+# Separate compose project so the `agentbox.sh` speech lifecycle is unaffected.
+#
+#   docker compose -p agentbox-speech-piper -f docker-compose.speech-piper.yml up -d --build --wait
+#   curl -s http://127.0.0.1:8899/health          # "device":"cuda" when the GPU path is live
+#
+# Consumers on visionclaw_network reach it at http://piper-tts:8000.
+name: agentbox-speech-piper
+services:
+  piper-tts:
+    image: agentbox-piper-tts:local
+    build:
+      context: ./voice/piper
+    container_name: piper-tts
+    ports: ["127.0.0.1:8899:8000"]
+    restart: unless-stopped
+    init: true
+    mem_limit: 6g
+    # Race mode adds a CPU copy with one thread per core.
+    pids_limit: 768
+    environment:
+      # cuda | cpu | race (both; the opening sentence uses whichever finishes first).
+      # /health reports the device the model really loaded on.
+      PIPER_DEVICE: ${PIPER_DEVICE:-cuda}
+      PIPER_DEFAULT_VOICE: ${PIPER_DEFAULT_VOICE:-jarvis-high}
+      # fallback: a voice name this sidecar does not hold (a Pocket voice a
+      # consumer still sends) speaks in the default voice. reject: HTTP 400.
+      PIPER_UNKNOWN_VOICE: ${PIPER_UNKNOWN_VOICE:-fallback}
+      PIPER_SENTENCE_SILENCE: ${PIPER_SENTENCE_SILENCE:-0.2}
+      CUDA_DEVICE_ORDER: PCI_BUS_ID
+    volumes:
+      - piper-voices:/voices
+    networks: [visionclaw]
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              # PCI-order index 0: the RTX A6000. Override with PIPER_GPU.
+              device_ids: ["${PIPER_GPU:-0}"]
+              capabilities: [gpu]
+    healthcheck:
+      test: [CMD, /app/.venv/bin/python, -c, "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 10s
+      timeout: 3s
+      start_period: 2m
+      retries: 30
+networks:
+  visionclaw:
+    external: true
+    name: visionclaw_network
+volumes:
+  piper-voices:
+    name: agentbox-piper-voices

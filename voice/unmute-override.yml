@@ -21,7 +21,8 @@
 # dirs — silently wrong; keep these absolute-via-env.
 #
 # What it configures:
-#   - uses shared Nemotron ASR + Pocket TTS; no local model containers
+#   - uses shared Nemotron ASR + the VOICE_TTS_ENGINE speech sidecar (piper by
+#     default, pocket as the fallback); no local model containers
 #   - backend "LLM" = tab0-bridge http://agentbox:8971 on visionclaw_network
 #   - carries BRIDGE_TOKEN as the OpenAI-style key so the bridge's global auth
 #     (Part A finding 1) admits the backend's /v1/chat/completions calls
@@ -35,7 +36,11 @@ services:
     restart: unless-stopped
     environment:
       - KYUTAI_LLM_URL=http://agentbox:8971
-      - KYUTAI_TTS_URL=ws://pocket-tts:8000
+      # VOICE_TTS_ENGINE picks the speech sidecar: piper (piper-tts, GPU Piper
+      # voices, docker-compose.speech-piper.yml) or pocket (pocket-tts, the
+      # shared CPU plane). Both serve the same /api/tts_streaming contract. The
+      # voice list mounted below follows the same choice.
+      - KYUTAI_TTS_URL=ws://${VOICE_TTS_ENGINE:-piper}-tts:8000
       # tab0-bridge now enforces global auth (Part A finding 1). The Unmute
       # backend is an on-network caller of /v1/chat/completions — it must
       # present the bearer. Unmute forwards KYUTAI_LLM_API_KEY as the OpenAI
@@ -63,10 +68,14 @@ services:
       #   the embed also hard-resets its buffer on the interrupt event)
       - UNMUTE_UNINTERRUPTIBLE_SEC=0.5
       - UNMUTE_INTERRUPT_PAUSE_THRESHOLD=0.6
-      - UNMUTE_AUDIO_LEAD_FRAMES=2
+      # Playback buffer in the browser, in 80 ms frames (about 1 s). The console
+      # flushes it on a barge-in, so a deep buffer does not slow interruptions;
+      # 2 and 4 both dropped out on a LAN browser. Must stay above the voice
+      # sidecar's own lead (PIPER_WS_LEAD_SECONDS).
+      - UNMUTE_AUDIO_LEAD_FRAMES=${UNMUTE_AUDIO_LEAD_FRAMES:-12}
     volumes: !override
       - ${VOICE_HOST_ROOT:?set VOICE_HOST_ROOT to your host workspace path (agentbox.sh voice sets it; see voice/README.md)}/voice-stack/unmute/unmute:/app/unmute
-      - ${VOICE_HOST_ROOT:?set VOICE_HOST_ROOT}/agentbox/voice/pocket/voices.yaml:/app/voices.yaml:ro
+      - ${VOICE_HOST_ROOT:?set VOICE_HOST_ROOT}/agentbox/voice/${VOICE_TTS_ENGINE:-piper}/voices.yaml:/app/voices.yaml:ro
     networks:
       - visionclaw
 

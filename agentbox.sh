@@ -602,6 +602,13 @@ SYSTEMONE_FILE="${SCRIPT_DIR}/docker-compose.system-one.yml"
 SYSTEMONE_COMPOSE_ARGS=(--project-name agentbox -f "$SYSTEMONE_FILE")
 SPEECH_FILE="${SCRIPT_DIR}/docker-compose.speech.yml"
 SPEECH_COMPOSE_ARGS=(--project-name agentbox-speech -f "$SPEECH_FILE")
+# The web voice backend's speech sidecar: piper (GPU Piper voices, its own
+# compose project) or pocket (the shared CPU plane). voice/unmute-override.yml
+# reads the same variable for the TTS URL and the voice list.
+PIPER_FILE="${SCRIPT_DIR}/docker-compose.speech-piper.yml"
+PIPER_COMPOSE_ARGS=(--project-name agentbox-speech-piper -f "$PIPER_FILE")
+VOICE_TTS_ENGINE="${VOICE_TTS_ENGINE:-piper}"
+export VOICE_TTS_ENGINE
 # Voice operator console sidecar (its own lifecycle, like browsercontainer).
 # The Caddy console lives in docker-compose.voice.yml. The web client/backend
 # sources come from an external checkout and are layered via compose.web.yml plus
@@ -2965,7 +2972,15 @@ cmd_voice() {
         up)
             _voice_ensure_certs || exit 1
             _ensure_visionclaw_network
+            case "$VOICE_TTS_ENGINE" in
+                piper|pocket) ;;
+                *) echo -e "${RED}VOICE_TTS_ENGINE must be piper or pocket, not '${VOICE_TTS_ENGINE}'.${NC}" >&2; exit 1 ;;
+            esac
             docker compose "${SPEECH_COMPOSE_ARGS[@]}" up -d --build --wait || return 1
+            if [[ "$VOICE_TTS_ENGINE" == "piper" ]]; then
+                echo -e "${CYAN}Starting the Piper speech sidecar (piper-tts)...${NC}"
+                docker compose "${PIPER_COMPOSE_ARGS[@]}" up -d --build --wait || return 1
+            fi
             if [[ ! -f "${VOICE_UNMUTE_DIR}/docker-compose.yml" ]]; then
                 echo -e "${YELLOW}Unmute clone not found at ${VOICE_UNMUTE_DIR}.${NC}"
                 echo -e "${YELLOW}Bringing up the console only — the /embed voice strip and /api routes"
@@ -3039,10 +3054,14 @@ cmd_voice() {
                 echo -e "${RED}Web voice dependency check failed: ${voice_health}${NC}"
                 return 1
             fi
-            if curl -sf http://localhost:8898/health >/dev/null 2>&1; then
-                echo -e "${GREEN}Unified Pocket TTS service healthy${NC}"
+            # Probe the sidecar the backend is really pointed at, and say which
+            # device it synthesises on: Piper reports cpu when CUDA did not load.
+            local tts_port=8898 tts_health
+            [[ "$VOICE_TTS_ENGINE" == "piper" ]] && tts_port=8899
+            if tts_health=$(curl -sf --max-time 5 "http://localhost:${tts_port}/health"); then
+                echo -e "${GREEN}${VOICE_TTS_ENGINE}-tts healthy${NC} (device: $(printf '%s' "$tts_health" | jq -r '.device // "unknown"'))"
             else
-                echo -e "${RED}Unified Pocket TTS service unavailable${NC}"
+                echo -e "${RED}${VOICE_TTS_ENGINE}-tts unavailable on :${tts_port}${NC}"
                 exit 1
             fi
             if curl -sf http://localhost:8897/health >/dev/null 2>&1; then
@@ -3077,10 +3096,13 @@ Usage: $0 voice <command>
   ${GREEN}down${NC}      Stop the voice stack
   ${GREEN}logs${NC}      Follow logs
   ${GREEN}status${NC}    Compose ps
-  ${GREEN}health${NC}    Check console, backend, Nemotron ASR, and Pocket TTS
+  ${GREEN}health${NC}    Check console, backend, Nemotron ASR, and the selected TTS sidecar
   ${GREEN}certs${NC}     Regenerate the self-signed console TLS pair (certs/ is gitignored)
   ${GREEN}rebuild${NC}   Full rebuild (down + build --no-cache + up)
   ${GREEN}shell${NC}     Shell into the caddy console container
+
+Set VOICE_TTS_ENGINE=pocket to use the shared CPU Pocket voices instead of the
+default Piper sidecar (piper-tts, docker-compose.speech-piper.yml).
 
 The operator cockpit consolidates every surface same-origin on :8444:
   /embed voice strip · /feed+/bridge tab0-bridge ·
