@@ -64,7 +64,7 @@ services:
     # writable volumes (codeserver-config, ctm-config, nostr-relay-data,
     # tailscale-state, ./projects, /home/devuser/workspace bind).
     # Override owns: host bind mounts (project tree, the host .claude credential
-    # bind, .config/claude, Codex auth cache), the agentbox-claude-home volume,
+    # bind, .config/claude), the agentbox-claude-home volume,
     # the MAD workspace external alias (until migrated, Q43), and any
     # operator-specific paths.
     volumes:
@@ -87,11 +87,8 @@ services:
       - agentbox-claude-home:/home/devuser/.claude
       - ${HOME}/.claude:/var/lib/agentbox/host-claude:rw
       - ${HOME}/.config/claude:/home/devuser/.config/claude:rw
-      # Share only Codex's credential cache, not the complete host .codex tree.
-      # Container-specific state persists in agentbox-codex-home while
-      # ChatGPT/API login and token refresh are shared with the host. The host
-      # file must exist before compose starts (agentbox.sh preflight checks it).
-      - ${HOME}/.codex/auth.json:/home/devuser/.codex/auth.json:rw
+      # Codex signs in inside agentbox-codex-home. A file bind would pin the
+      # old inode and prevent atomic replacement of auth.json during refresh.
       # ADR-052 prerequisite #1 — SSH access to the isolated the connected node execution plane
       # (dream-machine annexe). Read-only bind of a DEDICATED orchestrator
       # keypair + config + pre-seeded known_hosts; the container rootfs is

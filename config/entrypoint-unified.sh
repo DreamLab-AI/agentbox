@@ -575,6 +575,14 @@ for _vol_root in \
   fi
 done
 
+# Docker left an empty root-owned mount point beneath the former Codex
+# auth.json bind. Remove only that placeholder so Codex can create a 0600 file.
+_codex_auth=/home/devuser/.codex/auth.json
+if [ -f "$_codex_auth" ] && [ ! -s "$_codex_auth" ] && ! mountpoint -q "$_codex_auth"; then
+  run_as_devuser find "$_codex_auth" -maxdepth 0 -type f -uid 0 -empty -delete \
+    || echo "[boot] WARNING: could not clear empty Codex credential placeholder" >&2
+fi
+
 # The workspace is special: if it's the legacy MAD volume, files inside
 # are already uid 1000. If it's a fresh agentbox-workspace volume, only
 # the root needs to be chowned (services creating new files will own

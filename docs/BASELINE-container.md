@@ -564,8 +564,8 @@ Codex's copied daemon executables live on the disk-backed
 `agentbox-codex-packages` volume at `/home/devuser/.codex/packages`, owned by
 UID/GID 1000. The parent `/home/devuser/.codex` is the disk-backed
 `agentbox-codex-home` volume (ADR-2147), retaining transcripts, archived
-sessions, history, session indexes and SQLite state. The host `auth.json`
-bind remains separate. Claude uses `agentbox-claude-home` in the standard
+sessions, history, session indexes, SQLite state and the Agentbox login.
+Codex replaces `auth.json` inside that volume. The host login stays separate. Claude uses `agentbox-claude-home` in the standard
 override; routed Claude profiles persist under the workspace volume.
 Antigravity's state dir `/home/devuser/.gemini` is the disk-backed
 `agentbox-antigravity-state` volume (ADR-2214), so its Google OAuth token,

@@ -670,7 +670,9 @@ docker exec agentbox ls -la /home/devuser/workspace
 
 Verify the volumes are mounted and the entrypoint bootstrap ran successfully.
 
-Codex sessions persist in `agentbox-codex-home`; existing tmpfs installations
+Run `codex login --device-auth` inside Agentbox as `devuser`. The
+[Codex login](configuration.md#codex-login) and sessions persist in
+`agentbox-codex-home` independently of the host. Existing tmpfs installations
 need a [one-time migration](../adr/ADR-2147-retain-codex-session-state.md) before replacement.
 
 With `toolchains.codex` enabled, sign in, then explicitly start remote control

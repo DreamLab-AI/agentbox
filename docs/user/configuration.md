@@ -822,7 +822,7 @@ Checks performed:
 - `docker compose config` succeeds (compose merges cleanly).
 - `nix build .#compose --no-link` succeeds (W021 audit gate satisfied).
 - Host bind target paths exist (`~/.claude/.credentials.json`, `~/.config/claude`,
-  `~/.codex/auth.json`, configured project path).
+  configured project path).
 - External volumes are present on the Docker daemon; a missing
   `agentbox-claude-home` fails preflight with the command that creates it.
 
@@ -971,7 +971,6 @@ services:
     volumes:
       - agentbox-claude-home:/home/devuser/.claude
       - ${HOME}/.claude:/var/lib/agentbox/host-claude:rw
-      - ${HOME}/.codex/auth.json:/home/devuser/.codex/auth.json:rw
     deploy:
       resources:
         limits:
@@ -989,16 +988,32 @@ The host's `~/.claude` is still bound, at `/var/lib/agentbox/host-claude`, for o
 
 Residual attack surface: the bind is writable, so a compromised in-container tool could still modify the host's `.claude` (for example its hooks) and re-enter the host on the next host-side session. What changed is that the container no longer depends on anything in that tree except the credential file, so the bind could be narrowed further (a dedicated host credential directory) without breaking agentbox.
 
-### `${HOME}/.codex/auth.json` bind mount
+### Codex login
 
-The override shares only Codex's file-backed credential cache as `:rw`. This
-lets the in-container CLI reuse the host's ChatGPT/API login and persist token
-refreshes without importing or modifying the host's `config.toml`, sessions,
-logs, or MCP definitions. Run `codex login` on the host first and confirm
-`~/.codex/auth.json` exists; keyring-only host credentials cannot be mounted.
-Treat this file as a secret. The container generates its own Codex configuration
-under `/home/devuser/.codex`, registers the shared RuVector MCP server there,
-and discovers the curated skill set independently from `/etc/codex/skills`.
+All Agentbox tabs share the login in `agentbox-codex-home`. The host login
+stays separate. A bind mount on `auth.json` pins the old file after a host
+refresh and blocks atomic replacement inside Docker. Treat volume backups
+as secrets because they now include credentials.
+
+For an existing file bind, save active work and recreate only Agentbox using
+the [mount migration procedure](../adr/ADR-2147-retain-codex-session-state.md#existing-container-migration)
+with the updated image and override. Skip the tmpfs archive steps if you
+already have the named volume. Restarting the same container keeps its mounts.
+The updated entrypoint clears the empty root-owned file Docker can leave
+behind. If reusing an older image, after recreation run this once as
+`devuser` inside Agentbox to clear only that placeholder.
+
+```sh
+find "$HOME/.codex/auth.json" -maxdepth 0 -type f -uid 0 -empty -delete
+```
+
+Sign in once as `devuser` inside Agentbox and check the interactive CLI too.
+
+```sh
+codex login --device-auth
+codex login status
+codex
+```
 
 ```toml
 [security]
@@ -1088,7 +1103,6 @@ The container runs with `read_only: true` on its root filesystem. All paths that
 | `/home/devuser/.local` | 128 MB | XDG data home — zoxide, fzf, atuin, pipx, npm globals |
 | `/home/devuser/.config` | 64 MB | XDG config home — git, gh, kube, and other CLI config |
 | `/home/devuser/.claude-flow` | 64 MB | Claude Flow / Ruflo plugin config (regenerated at boot) |
-| `/home/devuser/.codex` | 512 MB | OpenAI Codex CLI session state and git pack cache |
 | `/home/devuser/.antigravity` | 256 MB | Antigravity CLI model cache and session state |
 | `/var/cache` | 512 MB | Ruflo plugin git sparse-clone cache |
 | `/usr/local/bin` | 8 MB | Writable, exec-allowed bin for runtime-provisioned wrappers/MCP shims — no setuid binaries |

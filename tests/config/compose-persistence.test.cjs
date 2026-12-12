@@ -55,5 +55,10 @@ for (const target of ['/home/devuser/.codex', '/home/devuser/.claude', '/home/de
     (typeof entry === 'string' ? entry.split(':')[0] : entry.target) === target),
     `${target} must not be shadowed by tmpfs`);
 }
-const auth = model.services.agentbox.volumes.find(v => v.target === '/home/devuser/.codex/auth.json');
-assert.equal(auth?.type, 'bind');
+// Login and refresh must be able to replace auth.json inside the writable home.
+const codexHome = '/home/devuser/.codex';
+const mounts = model.services.agentbox.volumes;
+assert.ok(!mounts.find(v => v.target === codexHome).read_only);
+assert.ok(!mounts.some(v => v.target === codexHome + '/auth.json'),
+  'Codex credentials must stay in the home volume');
+console.log('PASS: Codex owns its login in the writable home volume');

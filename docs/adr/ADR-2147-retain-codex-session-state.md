@@ -153,6 +153,15 @@ Persist the entire home so SQLite indexes, WALs, archived sessions and new
 session metadata follow transcripts. Existing boot reconciliation owns the
 volume root as UID/GID 1000. No retention expiry or automated deletion applies.
 
+## Amendment — 2026-12-11
+
+The login now persists alongside sessions in the named home. This supersedes
+the credential bind above. A file mount kept a stale inode after a host token
+rotation and blocked replacement from inside Agentbox. Sign in independently
+as `devuser` after [removing the bind](../user/configuration.md#codex-login).
+Boot removes only the empty root-owned placeholder Docker left behind.
+The package mount stays unchanged.
+
 ## Existing-container migration
 
 Run these steps on the Docker host. Exit all Codex clients and its daemon
@@ -174,7 +183,7 @@ Compose migration above, then prepare again for subsequent fast activations.
 Never use `down -v`. New installations need no migration.
 
 The configuration gate checks resolved named-volume identities, absence of
-home tmpfs mounts and the separate credential bind. Nix regeneration must run
+home tmpfs mounts and absence of a credential mount. Nix regeneration must run
 on the host; Nix was unavailable in the implementation container.
 
 ## Re-verification — 2026-10-21 at 395380f71

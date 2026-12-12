@@ -157,7 +157,9 @@ Validate the manifest before changing build/runtime behaviour, classify apply be
 
 The core project uses [AGPL-3.0](LICENSE). Bundled tools and extracted libraries have their own terms; see [the licensing matrix](docs/developer/licensing.md) and third-party notices. Maintained by [John O'Hare](https://github.com/jjohare) / DreamLab AI, with upstream attribution in [MAINTAINERS.md](MAINTAINERS.md), including Melvin Carvalho's Solid/JSS work.
 
-Codex sessions persist in `agentbox-codex-home`; existing tmpfs installations
+Run `codex login --device-auth` inside Agentbox as `devuser`. The
+[Codex login](docs/user/configuration.md#codex-login) and sessions persist in
+`agentbox-codex-home` independently of the host. Existing tmpfs installations
 need a [one-time migration](docs/adr/ADR-2147-retain-codex-session-state.md) before replacement.
 
 Media control-plane update: Blender retains its socket/background-job path and
